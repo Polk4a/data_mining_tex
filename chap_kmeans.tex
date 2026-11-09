@@ -1,0 +1,158 @@
+% =====================================================================
+%  Chapitre « K-means »
+%  Fichier importé par main.tex avec \include{chap_kmeans}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Diapos 41--67 ; TSK1 §8.2 ; TSK2 §7.2 ; HKP §10.2 ; ZM ch.~13 ; TD §1 ; SOL ch.~8 ex.~3 à 14.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+% =====================================================================
+\section{K-means}\label{chap:kmeans}
+% =====================================================================
+
+\sourcesredac{Diapos 41--67 ; TSK1 §8.2 ; TSK2 §7.2 ; HKP §10.2 ; ZM ch.~13 ; TD §1 ; SOL ch.~8 ex.~3 à 14.}
+\aredi{Transition : le premier algorithme de clustering partitionnel, le plus utilisé. Annoncer le plan : principe, algorithme, erreur SSE, choix des centroïdes initiaux, questions pratiques, K-means bissecteur, limites, mise en œuvre en Python (TD §1).}
+
+% ---------------------------------------------------------------------
+\subsection{Principe du K-means}\label{sec:km-role}
+% ---------------------------------------------------------------------
+
+\begin{definition}{K-means}
+\aredi{Diapo 42 : clustering partitionnel ; chaque cluster est associé à un centroïde ; chaque point est affecté au centroïde le plus proche ; le nombre de clusters $K$ est fixé à l'avance.}
+\end{definition}
+
+\begin{itemize}
+  \item \textbf{Problème.} \aredil{Partitionner $n$ points en $K$ groupes compacts.}
+  \item \textbf{Place dans le cours.} \aredil{Premier algorithme de la partie II ; sert de base au chapitre~\ref{chap:etudecas}.}
+  \item \textbf{Exemple.} \aredil{Jeu de données 1D du TD §1 : [[1], [2], [18], [20], [31]].}
+\end{itemize}
+
+\aredi{Figure à prévoir : un clustering K-means en deux dimensions (diapo 42).}
+
+% ---------------------------------------------------------------------
+\subsection{L'algorithme de base}\label{sec:km-algorithme}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 42--43 ; TSK1 §8.2.1 : initialisation, affectation des points, recalcul des centroïdes, test de convergence ; complexité en temps et en espace ; origines de l'algorithme \parencite{macqueen-1967,lloyd-1982}.}
+
+\begin{algorithm}[!ht]
+\caption{K-means de base}\label{alg:km-base}
+\begin{algorithmic}[1]
+\State \aredil{Pseudo-code : initialiser $K$ centroïdes, répéter (affecter, recalculer) jusqu'à stabilité.}
+\end{algorithmic}
+\end{algorithm}
+
+\aredi{Exemple pas à pas à prévoir : le jeu 1D du TD §1 avec deux jeux de centroïdes initiaux (sorties du TD : erreurs 98,0 et 2,5).}
+
+\aredi{Figure à prévoir : deux clusterings K-means différents d'un même jeu de points (diapo 44).}
+
+% ---------------------------------------------------------------------
+\subsection{Évaluer un clustering : l'erreur SSE}\label{sec:km-sse}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Somme des carrés des erreurs (SSE)}
+\aredi{Diapo 47 ; TSK1 §8.2.6 : erreur de chaque point à son centroïde, élevée au carré, puis sommée ; le centroïde qui minimise le SSE d'un cluster est la moyenne ; $K$ plus grand donne un SSE plus petit.}
+\end{definition}
+
+\aredi{Lien avec la fonction objectif des clusters du chapitre~\ref{chap:clusters} (diapo 40).}
+
+% ---------------------------------------------------------------------
+\subsection{Le choix des centroïdes initiaux}\label{sec:km-init}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 43--55 : sensibilité à l'initialisation (figures « Importance of choosing initial centroids ») ; probabilité de tirer un centroïde dans chaque cluster (diapo 50, SOL ch.~8 ex.~4) ; exemple à dix clusters (diapos 51--54).}
+
+\aredi{Solutions (diapo 55) : exécutions multiples, échantillonnage et clustering hiérarchique, centroïdes bien séparés, K-means++ \parencite{arthur-2007}, post-traitement.}
+
+% ---------------------------------------------------------------------
+\subsection{Questions pratiques}\label{sec:km-pratique}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 56--58 : clusters vides, mise à jour incrémentale des centroïdes, prétraitement (normaliser, éliminer les valeurs aberrantes) et post-traitement (éclater ou fusionner des clusters). TSK1 §8.2.2.}
+
+% ---------------------------------------------------------------------
+\subsection{K-means bissecteur}\label{sec:km-bisecting}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 59--60 ; TSK1 §8.2.3 : principe, choix du cluster à scinder, exemple.}
+
+\begin{algorithm}[!ht]
+\caption{K-means bissecteur}\label{alg:km-bisect}
+\begin{algorithmic}[1]
+\State \aredil{Pseudo-code : partir d'un seul cluster, scinder répétitivement par K-means avec $K=2$.}
+\end{algorithmic}
+\end{algorithm}
+
+% ---------------------------------------------------------------------
+\subsection{Limites du K-means et remèdes}\label{sec:km-limites}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 61--67 ; TSK1 §8.2.4--8.2.5 : tailles différentes (diapo 62), densités différentes (63), formes non globulaires (64) ; remède : plus de clusters puis fusion (65--67) ; sensibilité aux valeurs aberrantes.}
+
+\aredi{Figures à prévoir : points originaux et K-means avec trois clusters pour chaque limite.}
+
+% ---------------------------------------------------------------------
+\subsection{Mise en œuvre en Python}\label{sec:km-python}
+% ---------------------------------------------------------------------
+
+\aredi{TD §1 : implémentation de K-means (points de dimension quelconque, distance euclidienne, centroïdes initiaux optionnels, affichage des itérations, retour du SSE) ; visualisation 2D des itérations ; comparaison avec scikit-learn (\texttt{KMeans(n\_init=1, init=...)}, attribut \texttt{labels\_}).}
+
+\par\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Python]
+# À rédiger : code Python de K-means (NumPy), puis appel à scikit-learn
+\end{lstlisting}
+\end{minipage}\par
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:km-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{K-means à la main}\label{ex:km-main}
+\aredi{Dérouler K-means sur un petit jeu 1D avec deux jeux de centroïdes initiaux ; comparer les SSE (TD §1 ex.~1--2).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : itérations, clusters finaux, SSE.}
+\end{correction}
+
+\begin{exercice}{Effet de l'initialisation}\label{ex:km-init}
+\aredi{Probabilité que chaque cluster reçoive un centroïde initial (SOL ch.~8 ex.~4).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calcul de la probabilité.}
+\end{correction}
+
+\begin{exercice}{Anticiper le résultat}\label{ex:km-limites}
+\aredi{Esquisser les clusters et les centroïdes de K-means sur des nuages de points donnés (SOL ch.~8 ex.~6).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : esquisses et explication.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:km-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Principe et algorithme de base de K-means.}
+  \item \aredil{SSE : définition et rôle de fonction objectif.}
+  \item \aredil{Sensibilité à l'initialisation et remèdes.}
+  \item \aredil{Limites : tailles, densités, formes.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : paramètres de K-means (K, init, n\_init, max\_iter) et fonctions Python.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Dérouler K-means à la main (exercice~\ref{ex:km-main}).}
+  \item \aredil{Évaluer l'effet des centroïdes initiaux (exercice~\ref{ex:km-init}).}
+  \item \aredil{Prévoir les cas où K-means échoue (exercice~\ref{ex:km-limites}).}
+\end{itemize}
+\end{savoirfaire}

@@ -1,0 +1,118 @@
+% =====================================================================
+%  Chapitre « Surapprentissage et évaluation des classifieurs »
+%  Fichier importé par main.tex avec \include{chap_surapprentissage}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Diapos 168--176 ; TSK1 §4.4--4.6 ; TSK2 §3.4--3.8 ; HKP §8.5 ; ZM ch.~22 ; \parencite{rissanen-1978,kohavi-1995} ; SOL ch.~4 ex.~8 à 12.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+% =====================================================================
+\section{Surapprentissage et évaluation des classifieurs}\label{chap:surapprentissage}
+% =====================================================================
+
+\sourcesredac{Diapos 168--176 ; TSK1 §4.4--4.6 ; TSK2 §3.4--3.8 ; HKP §8.5 ; ZM ch.~22 ; \parencite{rissanen-1978,kohavi-1995} ; SOL ch.~4 ex.~8 à 12.}
+\aredi{Transition : un arbre qui classe parfaitement le jeu d'apprentissage n'est pas forcément bon. Annoncer le plan : sous-apprentissage et surapprentissage, causes, estimation de l'erreur de généralisation, élagage, évaluation et comparaison de classifieurs (le complément aux diapos).}
+
+% ---------------------------------------------------------------------
+\subsection{Sous-apprentissage et surapprentissage}\label{sec:sa-sous-sur}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 168--169 ; TSK1 §4.4 : erreur d'apprentissage et erreur de test en fonction de la complexité du modèle ; sous-apprentissage et surapprentissage. Figure à prévoir : courbes d'erreur (diapo 169).}
+
+\begin{pointcle}
+\aredi{Une phrase à retenir : un bon modèle généralise, il ne mémorise pas.}
+\end{pointcle}
+
+% ---------------------------------------------------------------------
+\subsection{Causes du surapprentissage}\label{sec:sa-causes}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 170--171 : présence de bruit, manque d'exemples représentatifs ; TSK1 §4.4.3 pour les comparaisons multiples.}
+
+\aredi{Figures à prévoir : jeux de données bruité et à exemples insuffisants (diapos 170--171).}
+
+% ---------------------------------------------------------------------
+\subsection{Estimer l'erreur de généralisation}\label{sec:sa-generalisation}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 172--174 ; TSK1 §4.4.4 : estimation optimiste (erreur de resubstitution), estimation pessimiste, jeu de validation ; rasoir d'Occam (diapo 173), principe de longueur de description minimale (diapo 174, \parencite{rissanen-1978}). SOL ch.~4 ex.~8.}
+
+% ---------------------------------------------------------------------
+\subsection{Éviter le surapprentissage dans les arbres}\label{sec:sa-elagage}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 175--176 ; TSK1 §4.4.5 : pré-élagage (arrêt précoce) et post-élagage (arbre complet puis élagage, remplacement d'un sous-arbre par une feuille), critères d'arrêt (chapitre~\ref{chap:arbres}).}
+
+% ---------------------------------------------------------------------
+\subsection{Autres questions pratiques}\label{sec:sa-pratique}
+% ---------------------------------------------------------------------
+
+\aredi{Diapo 168 : valeurs manquantes (TSK1 §4.3.7), coût de la classification.}
+
+% ---------------------------------------------------------------------
+\subsection{Évaluer les performances d'un classifieur}\label{sec:sa-evaluation}
+% ---------------------------------------------------------------------
+
+\aredi{Complément aux diapos. TSK1 §4.5 ; HKP §8.5 \parencite{kohavi-1995} : méthode de la réserve (holdout), sous-échantillonnage aléatoire, validation croisée, bootstrap ; matrice de confusion, exactitude. SOL ch.~4 ex.~10.}
+
+\aredi{Figure à prévoir : schéma d'une validation croisée à $k$ plis.}
+
+% ---------------------------------------------------------------------
+\subsection{Comparer des modèles et des classifieurs}\label{sec:sa-comparaison}
+% ---------------------------------------------------------------------
+
+\aredi{Complément. TSK1 §4.6 : intervalle de confiance d'une exactitude, comparaison de deux modèles et de deux classifieurs. SOL ch.~4 ex.~11 et 12.}
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:sa-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{Pré-élagage ou post-élagage ?}\label{ex:sa-elagage}
+\aredi{Comparer les deux stratégies sur un arbre donné.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : arbre élagué et discussion.}
+\end{correction}
+
+\begin{exercice}{Estimer l'erreur de généralisation}\label{ex:sa-erreur}
+\aredi{Erreur optimiste et pessimiste d'un arbre (SOL ch.~4 ex.~8).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calculs détaillés.}
+\end{correction}
+
+\begin{exercice}{Validation croisée}\label{ex:sa-validation}
+\aredi{Déterminer les jeux d'apprentissage et de test d'une validation croisée à $k$ plis.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : découpage et estimation de l'exactitude.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:sa-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Sous-apprentissage, surapprentissage et complexité du modèle.}
+  \item \aredil{Causes du surapprentissage : bruit, exemples non représentatifs.}
+  \item \aredil{Pré-élagage et post-élagage.}
+  \item \aredil{Réserve, validation croisée, bootstrap.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : méthodes d'estimation des performances et leurs usages.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Choisir une stratégie d'élagage (exercice~\ref{ex:sa-elagage}).}
+  \item \aredil{Estimer l'erreur de généralisation (exercice~\ref{ex:sa-erreur}).}
+  \item \aredil{Organiser une validation croisée (exercice~\ref{ex:sa-validation}).}
+\end{itemize}
+\end{savoirfaire}

@@ -1,0 +1,116 @@
+% =====================================================================
+%  Chapitre « DBSCAN et évaluation d'un clustering »
+%  Fichier importé par main.tex avec \include{chap_dbscan}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Chapitre de complément (hors diapos ; la diapo 38 introduit les clusters basés sur la densité) : TSK1 §8.4--8.5 et ch.~9 (§9.1, 9.6) ; TSK2 §7.4--7.5 ; HKP §10.4 et 10.6 ; ZM ch.~15 et 17 ; \parencite{ester-1996,rousseeuw-1987} ; SOL ch.~8 ex.~20 à 25.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+% =====================================================================
+\section{DBSCAN et évaluation d'un clustering}\label{chap:dbscan}
+% =====================================================================
+
+\sourcesredac{Chapitre de complément (hors diapos ; la diapo 38 introduit les clusters basés sur la densité) : TSK1 §8.4--8.5 et ch.~9 (§9.1, 9.6) ; TSK2 §7.4--7.5 ; HKP §10.4 et 10.6 ; ZM ch.~15 et 17 ; \parencite{ester-1996,rousseeuw-1987} ; SOL ch.~8 ex.~20 à 25.}
+\aredi{Transition : K-means et le clustering hiérarchique ne détectent pas les formes quelconques ni le bruit. Annoncer le plan : clustering par densité, algorithme DBSCAN, forces et faiblesses, évaluation d'un clustering, choix d'un algorithme.}
+
+% ---------------------------------------------------------------------
+\subsection{Le clustering par densité}\label{sec:db-role}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Densité d'un point}
+\aredi{Diapo 38 ; TSK1 §8.4.1 : approche basée sur le centre, nombre de points dans un voisinage de rayon $\varepsilon$.}
+\end{definition}
+
+\begin{itemize}
+  \item \textbf{Problème.} \aredil{Trouver des clusters de forme quelconque et ignorer le bruit.}
+  \item \textbf{Place dans le cours.} \aredil{Troisième famille d'algorithmes, après K-means et le clustering hiérarchique.}
+  \item \textbf{Exemple.} \aredil{Figure à prévoir : clusters de forme non globulaire que K-means découpe mal.}
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\subsection{L'algorithme DBSCAN}\label{sec:db-dbscan}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §8.4.2 \parencite{ester-1996} : paramètres \texttt{Eps} et \texttt{MinPts} ; points cœurs, points de bordure, points de bruit ; clusters comme composantes connexes de points cœurs.}
+
+\begin{algorithm}[!ht]
+\caption{DBSCAN}\label{alg:db-algo}
+\begin{algorithmic}[1]
+\State \aredil{Pseudo-code : étiqueter les points, relier les points cœurs voisins, affecter les points de bordure.}
+\end{algorithmic}
+\end{algorithm}
+
+\aredi{Choix des paramètres : graphe des distances au $k$-ième plus proche voisin ; complexité.}
+
+% ---------------------------------------------------------------------
+\subsection{Forces et faiblesses}\label{sec:db-forces}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §8.4.3 : résistance au bruit, formes arbitraires ; difficultés avec des densités variables et les données de grande dimension ; sensibilité aux paramètres.}
+
+% ---------------------------------------------------------------------
+\subsection{Évaluer un clustering}\label{sec:db-evaluation}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §8.5 ; HKP §10.6. Mesures non supervisées : cohésion et séparation, SSE, coefficient de silhouette \parencite{rousseeuw-1987} (SOL ch.~8 ex.~23). Mesures fondées sur la matrice de proximité (SOL ch.~8 ex.~24). Nombre de clusters : coude du SSE, statistique d'écart \parencite{tibshirani-2001}. Tendance au clustering.}
+
+\aredi{Mesures supervisées quand des étiquettes existent : entropie, pureté, indice de Rand ajusté (SOL ch.~8 ex.~21).}
+
+% ---------------------------------------------------------------------
+\subsection{Quel algorithme de clustering choisir ?}\label{sec:db-choisir}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §9.1 et 9.6 : caractéristiques des données, des clusters, des algorithmes ; pistes : mélanges gaussiens, clustering spectral. Tableau à prévoir : K-means, hiérarchique, DBSCAN (type de cluster, bruit, passage à l'échelle, paramètres).}
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:db-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{DBSCAN à la main}\label{ex:db-dbscan}
+\aredi{Classer des points en cœur, bordure ou bruit pour \texttt{Eps} et \texttt{MinPts} donnés.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : classement et clusters obtenus.}
+\end{correction}
+
+\begin{exercice}{Coefficient de silhouette}\label{ex:db-silhouette}
+\aredi{Calculer la silhouette de chaque point puis du clustering (SOL ch.~8 ex.~23).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calculs détaillés.}
+\end{correction}
+
+\begin{exercice}{Entropie et pureté}\label{ex:db-purete}
+\aredi{Calculer entropie et pureté à partir d'une matrice de confusion (SOL ch.~8 ex.~21).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calculs détaillés.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:db-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Principe de DBSCAN : points cœurs, de bordure, de bruit.}
+  \item \aredil{Forces et faiblesses de DBSCAN.}
+  \item \aredil{Mesures internes et externes d'évaluation d'un clustering.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : mesures d'évaluation d'un clustering et leur usage.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Appliquer DBSCAN à la main (exercice~\ref{ex:db-dbscan}).}
+  \item \aredil{Calculer un coefficient de silhouette (exercice~\ref{ex:db-silhouette}).}
+  \item \aredil{Évaluer un clustering à partir d'étiquettes connues (exercice~\ref{ex:db-purete}).}
+\end{itemize}
+\end{savoirfaire}

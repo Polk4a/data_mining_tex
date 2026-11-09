@@ -1,0 +1,408 @@
+% =====================================================================
+%  sources.bib : références bibliographiques (chargé par main.tex via \addbibresource)
+%  Utilisation dans le texte : \parencite{tsk-2006} ou \cite{tsk-2006}
+%  Squelette : \nocite{*} dans main.tex imprime toutes les entrées ; une fois le cours rédigé,
+%  seules les références citées dans le texte sont imprimées.
+%  Compilation : pdflatex, biber, pdflatex, pdflatex.
+%  Les références ont été reprises de mémoire et des pages éditeur : à vérifier avant diffusion.
+% =====================================================================
+
+% ---- Supports du cours et livres de référence ---------------------------
+@online{ciucanu-slides,
+  author  = {Ciucanu, Radu},
+  title   = {Data Mining : supports de cours},
+  organization = {INSA Centre Val de Loire},
+  url     = {https://celene.insa-cvl.fr/course/view.php?id=479},
+  note    = {Diapositives du cours, adaptées de Tan, Steinbach et Kumar},
+  urldate = {2026-11-09},
+}
+
+@misc{ciucanu-td-clustering,
+  author  = {Ciucanu, Radu},
+  title   = {TD Clustering},
+  organization = {INSA Centre Val de Loire},
+  howpublished = {Sujet de travaux dirigés},
+}
+
+@book{tsk-2006,
+  author    = {Tan, Pang-Ning and Steinbach, Michael and Kumar, Vipin},
+  title     = {Introduction to Data Mining},
+  publisher = {Pearson Addison-Wesley},
+  date      = {2006},
+}
+
+@book{tsk-2019,
+  author    = {Tan, Pang-Ning and Steinbach, Michael and Karpatne, Anuj and Kumar, Vipin},
+  title     = {Introduction to Data Mining},
+  edition   = {2},
+  publisher = {Pearson},
+  date      = {2019},
+}
+
+@misc{tsk-solutions,
+  author  = {Tan, Pang-Ning and Steinbach, Michael and Kumar, Vipin},
+  title   = {Introduction to Data Mining: Instructor's Solution Manual},
+  publisher = {Pearson Addison-Wesley},
+  date    = {2006},
+}
+
+@online{tsk-site,
+  author  = {Tan, Pang-Ning and Steinbach, Michael and Karpatne, Anuj and Kumar, Vipin},
+  title   = {Introduction to Data Mining (Second Edition) : site du livre},
+  url     = {https://www-users.cse.umn.edu/~kumar001/dmbook/index.php},
+  urldate = {2026-11-09},
+}
+
+@book{han-2012,
+  author    = {Han, Jiawei and Kamber, Micheline and Pei, Jian},
+  title     = {Data Mining: Concepts and Techniques},
+  edition   = {3},
+  publisher = {Morgan Kaufmann},
+  date      = {2012},
+}
+
+@book{zaki-2020,
+  author    = {Zaki, Mohammed J. and Meira, Jr., Wagner},
+  title     = {Data Mining and Machine Learning: Fundamental Concepts and Algorithms},
+  edition   = {2},
+  publisher = {Cambridge University Press},
+  date      = {2020},
+}
+
+@online{zaki-site,
+  author  = {Zaki, Mohammed J. and Meira, Jr., Wagner},
+  title   = {Data Mining and Machine Learning : site du livre},
+  url     = {https://dataminingbook.info/},
+  urldate = {2026-11-09},
+}
+
+@online{uqo-inf5173,
+  author  = {{Université du Québec en Outaouais}},
+  title   = {Plan de cours INF5173 : Fouille et entreposage de données (automne 2026)},
+  url     = {https://uqo.ca/sites/default/files/2026-08/481352140plan-de-cours-inf5173-01-automne-2026.pdf},
+  urldate = {2026-11-09},
+}
+
+% ---- Chapitre 1 : présentation générale ---------------------------------
+@article{fayyad-1996,
+  author       = {Fayyad, Usama and Piatetsky-Shapiro, Gregory and Smyth, Padhraic},
+  title        = {From Data Mining to Knowledge Discovery in Databases},
+  journaltitle = {AI Magazine},
+  volume       = {17},
+  number       = {3},
+  pages        = {37--54},
+  date         = {1996},
+}
+
+@report{chapman-2000,
+  author      = {Chapman, Pete and Clinton, Julian and Kerber, Randy and Khabaza, Thomas and Reinartz, Thomas and Shearer, Colin and Wirth, R{\"u}diger},
+  title       = {{CRISP-DM} 1.0: Step-by-step data mining guide},
+  institution = {SPSS Inc.},
+  date        = {2000},
+}
+
+% ---- Chapitre 2 : les données -------------------------------------------
+@article{jolliffe-2016,
+  author       = {Jolliffe, Ian T. and Cadima, Jorge},
+  title        = {Principal component analysis: a review and recent developments},
+  journaltitle = {Philosophical Transactions of the Royal Society A},
+  volume       = {374},
+  number       = {2065},
+  pages        = {20150202},
+  date         = {2016},
+}
+
+% ---- Chapitres 3 à 6 : analyse de clusters -------------------------------
+@inproceedings{macqueen-1967,
+  author    = {MacQueen, James},
+  title     = {Some methods for classification and analysis of multivariate observations},
+  booktitle = {Proceedings of the Fifth Berkeley Symposium on Mathematical Statistics and Probability},
+  volume    = {1},
+  pages     = {281--297},
+  publisher = {University of California Press},
+  date      = {1967},
+}
+
+@article{lloyd-1982,
+  author       = {Lloyd, Stuart P.},
+  title        = {Least squares quantization in {PCM}},
+  journaltitle = {IEEE Transactions on Information Theory},
+  volume       = {28},
+  number       = {2},
+  pages        = {129--137},
+  date         = {1982},
+}
+
+@inproceedings{arthur-2007,
+  author    = {Arthur, David and Vassilvitskii, Sergei},
+  title     = {k-means++: the advantages of careful seeding},
+  booktitle = {Proceedings of the Eighteenth Annual ACM-SIAM Symposium on Discrete Algorithms},
+  pages     = {1027--1035},
+  date      = {2007},
+}
+
+@article{ward-1963,
+  author       = {Ward, Joe H.},
+  title        = {Hierarchical grouping to optimize an objective function},
+  journaltitle = {Journal of the American Statistical Association},
+  volume       = {58},
+  number       = {301},
+  pages        = {236--244},
+  date         = {1963},
+}
+
+@article{lance-1967,
+  author       = {Lance, Godfrey N. and Williams, William T.},
+  title        = {A general theory of classificatory sorting strategies: 1. Hierarchical systems},
+  journaltitle = {The Computer Journal},
+  volume       = {9},
+  number       = {4},
+  pages        = {373--380},
+  date         = {1967},
+}
+
+@inproceedings{ester-1996,
+  author    = {Ester, Martin and Kriegel, Hans-Peter and Sander, J{\"o}rg and Xu, Xiaowei},
+  title     = {A density-based algorithm for discovering clusters in large spatial databases with noise},
+  booktitle = {Proceedings of the Second International Conference on Knowledge Discovery and Data Mining (KDD-96)},
+  pages     = {226--231},
+  publisher = {AAAI Press},
+  date      = {1996},
+}
+
+@article{rousseeuw-1987,
+  author       = {Rousseeuw, Peter J.},
+  title        = {Silhouettes: a graphical aid to the interpretation and validation of cluster analysis},
+  journaltitle = {Journal of Computational and Applied Mathematics},
+  volume       = {20},
+  pages        = {53--65},
+  date         = {1987},
+}
+
+@article{tibshirani-2001,
+  author       = {Tibshirani, Robert and Walther, Guenther and Hastie, Trevor},
+  title        = {Estimating the number of clusters in a data set via the gap statistic},
+  journaltitle = {Journal of the Royal Statistical Society: Series B},
+  volume       = {63},
+  number       = {2},
+  pages        = {411--423},
+  date         = {2001},
+}
+
+@article{jain-2010,
+  author       = {Jain, Anil K.},
+  title        = {Data clustering: 50 years beyond {K}-means},
+  journaltitle = {Pattern Recognition Letters},
+  volume       = {31},
+  number       = {8},
+  pages        = {651--666},
+  date         = {2010},
+}
+
+% ---- Chapitres 7 à 10 : analyse d'associations ---------------------------
+@inproceedings{agrawal-1993,
+  author    = {Agrawal, Rakesh and Imieli{\'n}ski, Tomasz and Swami, Arun},
+  title     = {Mining association rules between sets of items in large databases},
+  booktitle = {Proceedings of the 1993 ACM SIGMOD International Conference on Management of Data},
+  pages     = {207--216},
+  date      = {1993},
+}
+
+@inproceedings{agrawal-1994,
+  author    = {Agrawal, Rakesh and Srikant, Ramakrishnan},
+  title     = {Fast algorithms for mining association rules},
+  booktitle = {Proceedings of the 20th International Conference on Very Large Data Bases (VLDB)},
+  pages     = {487--499},
+  date      = {1994},
+}
+
+@inproceedings{agrawal-1995,
+  author    = {Agrawal, Rakesh and Srikant, Ramakrishnan},
+  title     = {Mining sequential patterns},
+  booktitle = {Proceedings of the Eleventh International Conference on Data Engineering},
+  pages     = {3--14},
+  date      = {1995},
+}
+
+@inproceedings{han-2000,
+  author    = {Han, Jiawei and Pei, Jian and Yin, Yiwen},
+  title     = {Mining frequent patterns without candidate generation},
+  booktitle = {Proceedings of the 2000 ACM SIGMOD International Conference on Management of Data},
+  pages     = {1--12},
+  date      = {2000},
+}
+
+@inproceedings{brin-1997,
+  author    = {Brin, Sergey and Motwani, Rajeev and Silverstein, Craig},
+  title     = {Beyond market baskets: generalizing association rules to correlations},
+  booktitle = {Proceedings of the 1997 ACM SIGMOD International Conference on Management of Data},
+  pages     = {265--276},
+  date      = {1997},
+}
+
+% ---- Chapitres 11 à 14 : classification ---------------------------------
+@book{hunt-1966,
+  author    = {Hunt, Earl B. and Marin, Janet and Stone, Philip J.},
+  title     = {Experiments in Induction},
+  publisher = {Academic Press},
+  date      = {1966},
+}
+
+@book{breiman-1984,
+  author    = {Breiman, Leo and Friedman, Jerome H. and Olshen, Richard A. and Stone, Charles J.},
+  title     = {Classification and Regression Trees},
+  publisher = {Wadsworth},
+  date      = {1984},
+}
+
+@article{quinlan-1986,
+  author       = {Quinlan, J. Ross},
+  title        = {Induction of decision trees},
+  journaltitle = {Machine Learning},
+  volume       = {1},
+  number       = {1},
+  pages        = {81--106},
+  date         = {1986},
+}
+
+@book{quinlan-1993,
+  author    = {Quinlan, J. Ross},
+  title     = {{C4.5}: Programs for Machine Learning},
+  publisher = {Morgan Kaufmann},
+  date      = {1993},
+}
+
+@article{rissanen-1978,
+  author       = {Rissanen, Jorma},
+  title        = {Modeling by shortest data description},
+  journaltitle = {Automatica},
+  volume       = {14},
+  number       = {5},
+  pages        = {465--471},
+  date         = {1978},
+}
+
+@inproceedings{kohavi-1995,
+  author    = {Kohavi, Ron},
+  title     = {A study of cross-validation and bootstrap for accuracy estimation and model selection},
+  booktitle = {Proceedings of the Fourteenth International Joint Conference on Artificial Intelligence (IJCAI)},
+  pages     = {1137--1143},
+  date      = {1995},
+}
+
+@article{cover-1967,
+  author       = {Cover, Thomas M. and Hart, Peter E.},
+  title        = {Nearest neighbor pattern classification},
+  journaltitle = {IEEE Transactions on Information Theory},
+  volume       = {13},
+  number       = {1},
+  pages        = {21--27},
+  date         = {1967},
+}
+
+@article{cortes-1995,
+  author       = {Cortes, Corinna and Vapnik, Vladimir},
+  title        = {Support-vector networks},
+  journaltitle = {Machine Learning},
+  volume       = {20},
+  number       = {3},
+  pages        = {273--297},
+  date         = {1995},
+}
+
+@article{freund-1997,
+  author       = {Freund, Yoav and Schapire, Robert E.},
+  title        = {A decision-theoretic generalization of on-line learning and an application to boosting},
+  journaltitle = {Journal of Computer and System Sciences},
+  volume       = {55},
+  number       = {1},
+  pages        = {119--139},
+  date         = {1997},
+}
+
+@article{breiman-2001,
+  author       = {Breiman, Leo},
+  title        = {Random forests},
+  journaltitle = {Machine Learning},
+  volume       = {45},
+  number       = {1},
+  pages        = {5--32},
+  date         = {2001},
+}
+
+@article{fawcett-2006,
+  author       = {Fawcett, Tom},
+  title        = {An introduction to {ROC} analysis},
+  journaltitle = {Pattern Recognition Letters},
+  volume       = {27},
+  number       = {8},
+  pages        = {861--874},
+  date         = {2006},
+}
+
+% ---- Chapitre 15 : détection d'anomalies --------------------------------
+@article{chandola-2009,
+  author       = {Chandola, Varun and Banerjee, Arindam and Kumar, Vipin},
+  title        = {Anomaly detection: a survey},
+  journaltitle = {ACM Computing Surveys},
+  volume       = {41},
+  number       = {3},
+  pages        = {15:1--15:58},
+  date         = {2009},
+}
+
+@inproceedings{breunig-2000,
+  author    = {Breunig, Markus M. and Kriegel, Hans-Peter and Ng, Raymond T. and Sander, J{\"o}rg},
+  title     = {{LOF}: identifying density-based local outliers},
+  booktitle = {Proceedings of the 2000 ACM SIGMOD International Conference on Management of Data},
+  pages     = {93--104},
+  date      = {2000},
+}
+
+% ---- Chapitres 16 et 17 : outils et étude de cas ------------------------
+@article{pedregosa-2011,
+  author       = {Pedregosa, Fabian and Varoquaux, Ga{\"e}l and Gramfort, Alexandre and others},
+  title        = {Scikit-learn: machine learning in {P}ython},
+  journaltitle = {Journal of Machine Learning Research},
+  volume       = {12},
+  pages        = {2825--2830},
+  date         = {2011},
+}
+
+@article{virtanen-2020,
+  author       = {Virtanen, Pauli and Gommers, Ralf and Oliphant, Travis E. and others},
+  title        = {{SciPy} 1.0: fundamental algorithms for scientific computing in {P}ython},
+  journaltitle = {Nature Methods},
+  volume       = {17},
+  pages        = {261--272},
+  date         = {2020},
+  doi          = {10.1038/s41592-019-0686-2},
+}
+
+@article{harris-2020,
+  author       = {Harris, Charles R. and Millman, K. Jarrod and van der Walt, St{\'e}fan J. and others},
+  title        = {Array programming with {NumPy}},
+  journaltitle = {Nature},
+  volume       = {585},
+  pages        = {357--362},
+  date         = {2020},
+  doi          = {10.1038/s41586-020-2649-2},
+}
+
+@article{hunter-2007,
+  author       = {Hunter, John D.},
+  title        = {Matplotlib: a 2{D} graphics environment},
+  journaltitle = {Computing in Science \& Engineering},
+  volume       = {9},
+  number       = {3},
+  pages        = {90--95},
+  date         = {2007},
+}
+
+@online{country-data,
+  author  = {{rohan0301}},
+  title   = {Unsupervised Learning on Country Data},
+  organization = {Kaggle},
+  url     = {https://www.kaggle.com/rohan0301/unsupervised-learning-on-country-data},
+  note    = {Jeu de données Country-data.csv, cité dans le sujet de TD},
+}

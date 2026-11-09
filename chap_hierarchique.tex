@@ -1,0 +1,140 @@
+% =====================================================================
+%  Chapitre « Clustering hiérarchique »
+%  Fichier importé par main.tex avec \include{chap_hierarchique}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Diapos 68--95 ; TSK1 §8.3 ; TSK2 §7.3 ; HKP §10.3 ; ZM ch.~14 ; TD §2 ; SOL ch.~8 ex.~15 à 19 et 26.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+% =====================================================================
+\section{Clustering hiérarchique}\label{chap:hierarchique}
+% =====================================================================
+
+\sourcesredac{Diapos 68--95 ; TSK1 §8.3 ; TSK2 §7.3 ; HKP §10.3 ; ZM ch.~14 ; TD §2 ; SOL ch.~8 ex.~15 à 19 et 26.}
+\aredi{Transition : K-means exige de fixer $K$ ; on construit maintenant une hiérarchie de clusters emboîtés. Annoncer le plan : principe et dendrogramme, algorithme agglomératif, définitions de la proximité entre clusters, comparaison, lecture d'un dendrogramme, mise en œuvre avec SciPy (TD §2).}
+
+% ---------------------------------------------------------------------
+\subsection{Principe et dendrogramme}\label{sec:hc-role}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Clustering hiérarchique}
+\aredi{Diapo 68 : ensemble de clusters emboîtés, organisés en arbre ; représentation par un dendrogramme et par un diagramme de clusters emboîtés.}
+\end{definition}
+
+\begin{itemize}
+  \item \textbf{Problème.} \aredil{Diapo 69 : ne pas avoir à fixer le nombre de clusters ; retrouver une taxonomie.}
+  \item \textbf{Place dans le cours.} \aredil{Seconde famille de clustering (hiérarchique) après K-means (partitionnel).}
+  \item \textbf{Exemple.} \aredil{Matrice de distance de cinq points p1 à p5 du TD §2.}
+\end{itemize}
+
+\aredi{Diapo 70 : agglomératif (le plus répandu) et divisif ; figure à prévoir : dendrogramme et clusters emboîtés.}
+
+% ---------------------------------------------------------------------
+\subsection{L'algorithme agglomératif}\label{sec:hc-agglomeratif}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 71--75 : algorithme de base, matrice de proximité, situation de départ, situation intermédiaire, fusion des deux clusters les plus proches ; question clé : comment mettre à jour la matrice de proximité ?}
+
+\begin{algorithm}[!ht]
+\caption{Clustering hiérarchique agglomératif}\label{alg:hc-agglo}
+\begin{algorithmic}[1]
+\State \aredil{Pseudo-code : calculer la matrice de proximité, fusionner les deux clusters les plus proches, mettre à jour la matrice, répéter.}
+\end{algorithmic}
+\end{algorithm}
+
+% ---------------------------------------------------------------------
+\subsection{Définir la proximité entre clusters}\label{sec:hc-liens}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 76--80 : les familles de définitions (MIN, MAX, moyenne de groupe, distance entre centroïdes, fonction objectif). TSK1 §8.3.2 ; formule de Lance-Williams (§8.3.3, optionnel) \parencite{lance-1967}.}
+
+\subsubsection{Lien simple (MIN)}
+\aredi{Diapos 81--84 : définition, exemple et dendrogramme ; force (formes non elliptiques) et limite (sensibilité au bruit, chaînage).}
+
+\subsubsection{Lien complet (MAX)}
+\aredi{Diapos 85--88 : définition, exemple ; force (peu sensible au bruit) et limites (clusters cassés, biais vers les clusters globulaires).}
+
+\subsubsection{Moyenne de groupe}
+\aredi{Diapos 89--91 : compromis entre lien simple et lien complet.}
+
+\subsubsection{Méthode de Ward}
+\aredi{Diapo 92 ; \parencite{ward-1963} : augmentation de l'erreur quadratique à la fusion ; lien avec K-means.}
+
+\aredi{Tableau à prévoir : méthodes, forces, faiblesses (diapo 93, comparaison).}
+
+% ---------------------------------------------------------------------
+\subsection{Complexité et limites}\label{sec:hc-comparaison}
+% ---------------------------------------------------------------------
+
+\aredi{Diapo 94 : espace en $O(N^2)$ à cause de la matrice de proximité, temps en $O(N^3)$ dans de nombreux cas, réductible à $O(N^2\log N)$ pour certaines méthodes. Diapo 95 : fusions irréversibles, pas de fonction objectif globale, sensibilité au bruit, difficulté avec les grands jeux de données. SOL ch.~8 ex.~19.}
+
+% ---------------------------------------------------------------------
+\subsection{Lire un dendrogramme et choisir un nombre de clusters}\label{sec:hc-lecture}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §8.3.4--8.3.5 : coupure du dendrogramme à une hauteur donnée ; obtenir $K$ clusters (SOL ch.~8 ex.~17) ; corrélation cophénétique (TSK1 §8.5.4, SOL ch.~8 ex.~26).}
+
+% ---------------------------------------------------------------------
+\subsection{Mise en œuvre avec SciPy}\label{sec:hc-python}
+% ---------------------------------------------------------------------
+
+\aredi{TD §2 : \texttt{scipy.cluster.hierarchy} (\texttt{linkage}, \texttt{dendrogram}) ; deux formats d'entrée (matrice de distance condensée ou liste de points) ; conversion d'une similarité en distance ($1-s$) ; dendrogrammes en lien simple et en lien complet.}
+
+\par\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Python]
+# À rédiger : code Python : matrice condensée, linkage, dendrogramme
+\end{lstlisting}
+\end{minipage}\par
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:hc-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{Lien simple et lien complet à la main}\label{ex:hc-liens}
+\aredi{Clustering hiérarchique sur la matrice de similarité de la table 8.1 de TSK1 : dendrogrammes (SOL ch.~8 ex.~16, repris au TD §2).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : ordre des fusions et dendrogrammes.}
+\end{correction}
+
+\begin{exercice}{Choisir le lien}\label{ex:hc-choisir}
+\aredi{Pour des nuages de points donnés, quel lien donne le meilleur résultat ?}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : réponse justifiée.}
+\end{correction}
+
+\begin{exercice}{Coût du clustering hiérarchique}\label{ex:hc-complexite}
+\aredi{Temps et espace pour $N$ points ; effet de la structure de données (SOL ch.~8 ex.~19).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : analyse de complexité.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:hc-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Dendrogramme, agglomératif et divisif.}
+  \item \aredil{Les définitions de proximité entre clusters : MIN, MAX, moyenne de groupe, Ward.}
+  \item \aredil{Complexité et limites du clustering hiérarchique.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : méthodes de lien, formule, forces et faiblesses.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Dérouler un clustering hiérarchique à la main (exercice~\ref{ex:hc-liens}).}
+  \item \aredil{Choisir un lien d'après la forme des clusters (exercice~\ref{ex:hc-choisir}).}
+  \item \aredil{Estimer le coût de l'algorithme (exercice~\ref{ex:hc-complexite}).}
+\end{itemize}
+\end{savoirfaire}

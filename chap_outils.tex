@@ -1,0 +1,114 @@
+% =====================================================================
+%  Chapitre « Outils et chaîne de traitement »
+%  Fichier importé par main.tex avec \include{chap_outils}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : TD clustering (objectifs, modalités de rendu, installation) ; documentation de NumPy, SciPy, scikit-learn et matplotlib ; \parencite{chapman-2000,pedregosa-2011,virtanen-2020,harris-2020,hunter-2007}.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+\part{Mettre en œuvre}\label{part:miseenoeuvre}
+\partdesc{Construire une chaîne de traitement complète en Python, puis l'appliquer à un jeu de données réel, comme dans les TD.}
+
+% =====================================================================
+\section{Outils et chaîne de traitement}\label{chap:outils}
+% =====================================================================
+
+\sourcesredac{TD clustering (objectifs, modalités de rendu, installation) ; documentation de NumPy, SciPy, scikit-learn et matplotlib ; \parencite{chapman-2000,pedregosa-2011,virtanen-2020,harris-2020,hunter-2007}.}
+\aredi{Transition depuis les parties II à V : les algorithmes sont connus, il faut maintenant les faire tourner sur de vraies données. Annoncer le plan : chaîne de traitement, écosystème Python, implémenter ou utiliser une bibliothèque, visualiser, rendre un travail reproductible.}
+
+% ---------------------------------------------------------------------
+\subsection{Une chaîne de traitement de bout en bout}\label{sec:ou-workflow}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Chaîne de traitement (workflow)}
+\aredi{TD, objectifs : préparation des données, fouille (clustering, classification, règles), visualisation, interprétation des résultats ; lien avec CRISP-DM \parencite{chapman-2000} et avec le processus du chapitre~\ref{chap:presentation}.}
+\end{definition}
+
+\begin{itemize}
+  \item \textbf{Problème.} \aredil{Passer de données brutes à des résultats interprétables et reproductibles.}
+  \item \textbf{Place dans le cours.} \aredil{Met en œuvre les chapitres des parties I à IV.}
+  \item \textbf{Exemple.} \aredil{L'étude de cas du chapitre~\ref{chap:etudecas}.}
+\end{itemize}
+
+\aredi{Figure à prévoir : la chaîne de traitement et les outils de chaque étape.}
+
+% ---------------------------------------------------------------------
+\subsection{L'écosystème Python}\label{sec:ou-outils}
+% ---------------------------------------------------------------------
+
+\aredi{NumPy (tableaux), SciPy (clustering hiérarchique, dendrogrammes), scikit-learn (KMeans, DecisionTreeClassifier, etc.), matplotlib (visualisation). Installation sur un système de type Unix (TD §1). Tableau à prévoir : tâche, bibliothèque, fonction.}
+
+% ---------------------------------------------------------------------
+\subsection{Implémenter soi-même ou utiliser une bibliothèque ?}\label{sec:ou-implementer}
+% ---------------------------------------------------------------------
+
+\aredi{Logique du TD : implémenter K-means pour le comprendre, puis vérifier avec scikit-learn ; quand une seule machine suffit ; limites de l'implémentation naïve.}
+
+% ---------------------------------------------------------------------
+\subsection{Visualiser les résultats}\label{sec:ou-visualiser}
+% ---------------------------------------------------------------------
+
+\aredi{Figures annotées en deux dimensions, centroïdes, dendrogrammes ; conventions du TD (points annotés par leur nom, mêmes couleurs pour un cluster et son centroïde) ; lisibilité.}
+
+% ---------------------------------------------------------------------
+\subsection{Reproductibilité et compte rendu}\label{sec:ou-rendu}
+% ---------------------------------------------------------------------
+
+\aredi{Modalités du TD : archive nommée NOM-Prénom (ou NOM1-Prénom1 NOM2-Prénom2), code fonctionnel sous un système de type Unix, compte rendu PDF produit avec Markdown ou LaTeX (pas de traitement de texte) ou notebook Jupyter ; expliquer comment reproduire chaque figure.}
+
+\begin{remarque}[Pièges]
+\aredi{Graines aléatoires, chemins de fichiers, versions de bibliothèques.}
+\end{remarque}
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:ou-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{Organiser un rendu}\label{ex:ou-workflow}
+\aredi{Structurer une archive de TD : code, données, compte rendu, instructions de reproduction.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : arborescence et justification.}
+\end{correction}
+
+\begin{exercice}{Choisir l'outil}\label{ex:ou-outil}
+\aredi{Pour plusieurs besoins : implémenter soi-même ou utiliser scikit-learn ou SciPy ?}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : choix justifiés.}
+\end{correction}
+
+\begin{exercice}{Reproduire un résultat}\label{ex:ou-graine}
+\aredi{Pourquoi deux exécutions de K-means diffèrent ; fixer la graine aléatoire.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : explication.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:ou-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Les étapes d'une chaîne de traitement.}
+  \item \aredil{Les bibliothèques Python et leur rôle.}
+  \item \aredil{Les règles d'un compte rendu reproductible.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : fonctions Python utiles pour chaque tâche.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Structurer un rendu reproductible (exercice~\ref{ex:ou-workflow}).}
+  \item \aredil{Choisir entre implémentation et bibliothèque (exercice~\ref{ex:ou-outil}).}
+  \item \aredil{Maîtriser l'aléa d'un algorithme (exercice~\ref{ex:ou-graine}).}
+\end{itemize}
+\end{savoirfaire}

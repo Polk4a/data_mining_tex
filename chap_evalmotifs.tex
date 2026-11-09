@@ -1,0 +1,97 @@
+% =====================================================================
+%  Chapitre « Évaluation des motifs et extensions »
+%  Fichier importé par main.tex avec \include{chap_evalmotifs}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Chapitre de complément (hors diapos) : TSK1 §6.7--6.8 et ch.~7 ; TSK2 ch.~6 ; HKP §6.3 et ch.~7 ; ZM ch.~12 ; \parencite{brin-1997,agrawal-1995} ; SOL ch.~6 ex.~12 à 20 et ch.~7.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+% =====================================================================
+\section{Évaluation des motifs et extensions}\label{chap:evalmotifs}
+% =====================================================================
+
+\sourcesredac{Chapitre de complément (hors diapos) : TSK1 §6.7--6.8 et ch.~7 ; TSK2 ch.~6 ; HKP §6.3 et ch.~7 ; ZM ch.~12 ; \parencite{brin-1997,agrawal-1995} ; SOL ch.~6 ex.~12 à 20 et ch.~7.}
+\aredi{Transition : le support et la confiance ne suffisent pas à juger l'intérêt d'une règle. Annoncer le plan : mesures d'intérêt, paradoxe de Simpson, supports asymétriques, extensions du cadre (attributs, hiérarchies, séquences).}
+
+% ---------------------------------------------------------------------
+\subsection{Mesures d'intérêt objectives}\label{sec:ae-mesures}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Tableau de contingence}
+\aredi{TSK1 §6.7.1 : tableau $2\times 2$ des fréquences de $A$ et $B$ ; base de toutes les mesures.}
+\end{definition}
+
+\aredi{Lift (intérêt), coefficient $\phi$, cosinus, indice de Jaccard, rapport de cotes ; propriétés souhaitables d'une mesure ; SOL ch.~6 ex.~12 à 16 \parencite{brin-1997}.}
+
+\aredi{Tableau à prévoir : mesures, formules, propriétés.}
+
+% ---------------------------------------------------------------------
+\subsection{Le paradoxe de Simpson}\label{sec:ae-simpson}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §6.7.3 : une association qui s'inverse quand on stratifie les données ; SOL ch.~6 ex.~18 à 20.}
+
+% ---------------------------------------------------------------------
+\subsection{Distribution asymétrique des supports}\label{sec:ae-supports}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §6.8 : effet d'un support très asymétrique sur le choix du seuil \texttt{minsup} ; articles rares et articles fréquents.}
+
+% ---------------------------------------------------------------------
+\subsection{Extensions du cadre des règles d'association}\label{sec:ae-extensions}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 ch.~7 ; HKP ch.~7. Attributs catégoriels et continus (discrétisation), hiérarchies de concepts (règles multi-niveaux), motifs séquentiels \parencite{agrawal-1995}, motifs de sous-graphes, motifs peu fréquents et négatifs. Un paragraphe par extension, avec son exemple.}
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:ae-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{Lift et corrélation}\label{ex:ae-lift}
+\aredi{Calculer lift et $\phi$ à partir d'un tableau de contingence (SOL ch.~6 ex.~12).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calculs et interprétation.}
+\end{correction}
+
+\begin{exercice}{Un cas de paradoxe de Simpson}\label{ex:ae-simpson}
+\aredi{Tableaux stratifiés (SOL ch.~6 ex.~18).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calculs et explication.}
+\end{correction}
+
+\begin{exercice}{Règles multi-niveaux}\label{ex:ae-multiniveaux}
+\aredi{Règles à partir d'une hiérarchie de concepts (SOL ch.~7 ex.~7).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : règles obtenues.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:ae-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Pourquoi le support et la confiance ne suffisent pas.}
+  \item \aredil{Lift, corrélation et autres mesures.}
+  \item \aredil{Paradoxe de Simpson et supports asymétriques.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : mesures d'intérêt et propriétés.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Calculer une mesure d'intérêt (exercice~\ref{ex:ae-lift}).}
+  \item \aredil{Détecter un paradoxe de Simpson (exercice~\ref{ex:ae-simpson}).}
+  \item \aredil{Adapter les règles à une hiérarchie de concepts (exercice~\ref{ex:ae-multiniveaux}).}
+\end{itemize}
+\end{savoirfaire}

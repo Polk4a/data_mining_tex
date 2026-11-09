@@ -1,0 +1,122 @@
+% =====================================================================
+%  Chapitre « Autres techniques de classification »
+%  Fichier importé par main.tex avec \include{chap_autresclassifieurs}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Chapitre de complément (hors diapos, sauf la diapo 126 qui les énumère) : TSK1 ch.~5 ; TSK2 ch.~4 ; HKP ch.~8--9 ; ZM ch.~18, 21 et 22 ; \parencite{cover-1967,cortes-1995,freund-1997,breiman-2001,fawcett-2006} ; SOL ch.~5.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+% =====================================================================
+\section{Autres techniques de classification}\label{chap:autresclassifieurs}
+% =====================================================================
+
+\sourcesredac{Chapitre de complément (hors diapos, sauf la diapo 126 qui les énumère) : TSK1 ch.~5 ; TSK2 ch.~4 ; HKP ch.~8--9 ; ZM ch.~18, 21 et 22 ; \parencite{cover-1967,cortes-1995,freund-1997,breiman-2001,fawcett-2006} ; SOL ch.~5.}
+\aredi{Transition : les arbres de décision ne sont qu'une technique parmi d'autres. Annoncer le plan : règles, plus proches voisins, Bayes naïf, réseaux de neurones, SVM, méthodes d'ensemble, classes déséquilibrées, et comment choisir.}
+
+% ---------------------------------------------------------------------
+\subsection{Classifieurs à base de règles}\label{sec:ac-regles}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §5.1 : règles « si... alors... », couverture et exactitude, méthodes directes et indirectes d'extraction.}
+
+% ---------------------------------------------------------------------
+\subsection{Plus proches voisins}\label{sec:ac-knn}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §5.2 \parencite{cover-1967} : principe, choix de $k$ et de la distance, standardisation (chapitre~\ref{chap:donnees}) ; SOL ch.~5 ex.~13.}
+
+\begin{algorithm}[!ht]
+\caption{Classification par les $k$ plus proches voisins}\label{alg:ac-knn}
+\begin{algorithmic}[1]
+\State \aredil{Pseudo-code : distance à tous les points d'apprentissage, vote majoritaire parmi les $k$ plus proches.}
+\end{algorithmic}
+\end{algorithm}
+
+% ---------------------------------------------------------------------
+\subsection{Classifieurs bayésiens et Bayes naïf}\label{sec:ac-bayes}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §5.3 : théorème de Bayes, hypothèse d'indépendance conditionnelle, estimation des probabilités ; SOL ch.~5 ex.~7 et 8.}
+
+% ---------------------------------------------------------------------
+\subsection{Réseaux de neurones artificiels}\label{sec:ac-rn}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §5.4 : perceptron, réseaux multicouches, apprentissage par rétropropagation.}
+
+% ---------------------------------------------------------------------
+\subsection{Machines à vecteurs de support}\label{sec:ac-svm}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §5.5 \parencite{cortes-1995} : hyperplan à marge maximale, marge souple, noyaux.}
+
+% ---------------------------------------------------------------------
+\subsection{Méthodes d'ensemble}\label{sec:ac-ensembles}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §5.6 : justification, compromis biais-variance, bagging, boosting \parencite{freund-1997}, forêts aléatoires \parencite{breiman-2001}.}
+
+% ---------------------------------------------------------------------
+\subsection{Classes déséquilibrées et problèmes multiclasses}\label{sec:ac-desequilibre}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §5.7--5.8 : précision, rappel, mesure F ; courbe ROC \parencite{fawcett-2006} (SOL ch.~5 ex.~17) ; apprentissage sensible au coût ; rééchantillonnage ; stratégies un contre un et un contre tous.}
+
+% ---------------------------------------------------------------------
+\subsection{Quel classifieur choisir ?}\label{sec:ac-choisir}
+% ---------------------------------------------------------------------
+
+\aredi{Tableau à prévoir : technique, interprétabilité, coût d'apprentissage, robustesse au bruit, type de frontière de décision. SOL ch.~5 ex.~23.}
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:ac-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{k plus proches voisins à la main}\label{ex:ac-knn}
+\aredi{Classer un point selon la valeur de $k$ sur un jeu 1D (SOL ch.~5 ex.~13).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : votes selon $k$.}
+\end{correction}
+
+\begin{exercice}{Bayes naïf à la main}\label{ex:ac-bayes}
+\aredi{Probabilités conditionnelles et classe prédite (SOL ch.~5 ex.~7 et 8).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calculs détaillés.}
+\end{correction}
+
+\begin{exercice}{Comparer deux modèles par la courbe ROC}\label{ex:ac-roc}
+\aredi{Courbes ROC de deux modèles (SOL ch.~5 ex.~17).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : tracé et comparaison.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:ac-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Principe de chaque technique, en une phrase.}
+  \item \aredil{Méthodes d'ensemble : bagging, boosting, forêts aléatoires.}
+  \item \aredil{Classes déséquilibrées : métriques adaptées.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : techniques de classification, forces et faiblesses.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Appliquer les $k$ plus proches voisins (exercice~\ref{ex:ac-knn}).}
+  \item \aredil{Appliquer Bayes naïf (exercice~\ref{ex:ac-bayes}).}
+  \item \aredil{Comparer des modèles par ROC (exercice~\ref{ex:ac-roc}).}
+\end{itemize}
+\end{savoirfaire}

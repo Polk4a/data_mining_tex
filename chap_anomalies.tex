@@ -1,0 +1,114 @@
+% =====================================================================
+%  Chapitre « Détection d'anomalies »
+%  Fichier importé par main.tex avec \include{chap_anomalies}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Chapitre de complément : diapos 14 (déviation et anomalie) ; TSK1 ch.~10 ; TSK2 ch.~9 ; HKP ch.~12 ; \parencite{chandola-2009,breunig-2000} ; SOL ch.~10.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+\part{Compléments}\label{part:complements}
+\partdesc{Une dernière tâche de la fouille de données, évoquée dans l'introduction : repérer les objets qui s'écartent du comportement normal.}
+
+% =====================================================================
+\section{Détection d'anomalies}\label{chap:anomalies}
+% =====================================================================
+
+\sourcesredac{Chapitre de complément : diapos 14 (déviation et anomalie) ; TSK1 ch.~10 ; TSK2 ch.~9 ; HKP ch.~12 ; \parencite{chandola-2009,breunig-2000} ; SOL ch.~10.}
+\aredi{Transition depuis la partie IV : la quatrième tâche annoncée au chapitre~\ref{chap:presentation}. Annoncer le plan : définition et causes des anomalies, grandes approches, approches statistiques, par proximité et densité, par clustering, évaluation.}
+
+% ---------------------------------------------------------------------
+\subsection{Qu'est-ce qu'une anomalie ?}\label{sec:an-role}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Anomalie (valeur aberrante)}
+\aredi{Diapo 14 ; TSK1 §10.1 : objet qui s'écarte significativement du comportement normal ; causes (données issues d'une autre source, variabilité naturelle, erreur de mesure).}
+\end{definition}
+
+\begin{itemize}
+  \item \textbf{Problème.} \aredil{Repérer des cas rares et inattendus.}
+  \item \textbf{Place dans le cours.} \aredil{Tâche descriptive annoncée au chapitre~\ref{chap:presentation} ; s'appuie sur les chapitres~\ref{chap:clusters} et~\ref{chap:classification}.}
+  \item \textbf{Exemple.} \aredil{Diapo 14 : fraude à la carte bancaire, intrusion réseau ; SOL ch.~1 ex.~1 (g, h) : surveillance médicale et sismique.}
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\subsection{Grandes approches}\label{sec:an-approches}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §10.1.2--10.1.4 : approches supervisées, semi-supervisées et non supervisées (usage des étiquettes) ; anomalies globales, contextuelles et collectives (HKP §12.1).}
+
+% ---------------------------------------------------------------------
+\subsection{Approches statistiques}\label{sec:an-stat}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §10.2 : loi normale univariée et test de Grubbs (SOL ch.~10 ex.~7), loi normale multivariée, modèle de mélange ; forces et faiblesses.}
+
+% ---------------------------------------------------------------------
+\subsection{Approches par proximité et par densité}\label{sec:an-proximite}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §10.3--10.4 : distance au $k$-ième plus proche voisin, densité relative et facteur d'anomalie local \parencite{breunig-2000}.}
+
+% ---------------------------------------------------------------------
+\subsection{Approches fondées sur le clustering}\label{sec:an-clustering}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §10.5 : degré d'appartenance à un cluster, impact des anomalies sur le clustering initial, nombre de clusters (renvoi aux chapitres~\ref{chap:kmeans} et~\ref{chap:dbscan}).}
+
+% ---------------------------------------------------------------------
+\subsection{Évaluer un détecteur d'anomalies}\label{sec:an-evaluation}
+% ---------------------------------------------------------------------
+
+\aredi{Taux de faux positifs et de faux négatifs, classes très déséquilibrées ; SOL ch.~10 ex.~12 ; lien avec le chapitre~\ref{chap:autresclassifieurs}.}
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:an-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{Détecter par un test statistique}\label{ex:an-stat}
+\aredi{Appliquer un test d'anomalie sur un jeu univarié (SOL ch.~10 ex.~7).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calculs et décision.}
+\end{correction}
+
+\begin{exercice}{Distance au plus proche voisin}\label{ex:an-proximite}
+\aredi{Scores d'anomalie sur un petit nuage de points.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : scores et classement.}
+\end{correction}
+
+\begin{exercice}{Faux positifs}\label{ex:an-faux-positifs}
+\aredi{Fréquence d'alertes pour une probabilité d'anomalie donnée (SOL ch.~10 ex.~12).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calcul bayésien.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:an-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Définition et causes des anomalies.}
+  \item \aredil{Approches statistiques, de proximité et de clustering.}
+  \item \aredil{Difficulté de l'évaluation.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : approches de détection d'anomalies.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Appliquer un test statistique d'anomalie (exercice~\ref{ex:an-stat}).}
+  \item \aredil{Calculer des scores par proximité (exercice~\ref{ex:an-proximite}).}
+  \item \aredil{Interpréter un taux de faux positifs (exercice~\ref{ex:an-faux-positifs}).}
+\end{itemize}
+\end{savoirfaire}

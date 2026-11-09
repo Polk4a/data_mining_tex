@@ -1,0 +1,108 @@
+% =====================================================================
+%  Chapitre « Classification : définition et démarche générale »
+%  Fichier importé par main.tex avec \include{chap_classification}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Diapos 9--13, 15--17 et 122--126 ; TSK1 §4.1--4.2 ; TSK2 §3.1--3.2 ; HKP §8.1 ; ZM ch.~18.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+\part{Classification}\label{part:classification}
+\partdesc{Apprendre un modèle à partir d'exemples étiquetés pour prédire une classe : démarche générale, arbres de décision, surapprentissage et évaluation, autres techniques.}
+
+% =====================================================================
+\section{Classification : définition et démarche générale}\label{chap:classification}
+% =====================================================================
+
+\sourcesredac{Diapos 9--13, 15--17 et 122--126 ; TSK1 §4.1--4.2 ; TSK2 §3.1--3.2 ; HKP §8.1 ; ZM ch.~18.}
+\aredi{Transition depuis la partie III : on passe aux tâches prédictives, avec des données étiquetées. Annoncer le plan : définition, démarche (apprentissage puis application), exemples d'applications, vue d'ensemble des techniques.}
+
+% ---------------------------------------------------------------------
+\subsection{Qu'est-ce que la classification ?}\label{sec:clf-role}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Classification}
+\aredi{Diapos 10 et 123 : étant donné un jeu d'apprentissage (enregistrements décrits par des attributs dont un est la classe), trouver un modèle de l'attribut de classe en fonction des autres attributs ; classer le mieux possible des enregistrements inconnus.}
+\end{definition}
+
+\begin{itemize}
+  \item \textbf{Problème.} \aredil{Prédire la classe d'un enregistrement non vu.}
+  \item \textbf{Place dans le cours.} \aredil{Tâche prédictive (chapitre~\ref{chap:presentation}) ; ouvre la partie IV.}
+  \item \textbf{Exemple.} \aredil{Diapo 11 : table d'exemples de classification ; diapo 125 : tumeur bénigne ou maligne.}
+\end{itemize}
+
+\begin{remarque}[Classification et régression]
+\aredi{Diapo 17 : la régression prédit une valeur continue ; la classification, une valeur discrète.}
+\end{remarque}
+
+% ---------------------------------------------------------------------
+\subsection{Démarche générale}\label{sec:clf-demarche}
+% ---------------------------------------------------------------------
+
+\aredi{Diapo 124 ; TSK1 §4.2 : induction d'un modèle sur le jeu d'apprentissage, déduction (application) sur le jeu de test ; jeux d'apprentissage et de test ; matrice de confusion, exactitude et taux d'erreur.}
+
+\aredi{Figure à prévoir : apprentissage puis application du modèle (diapo 124).}
+
+% ---------------------------------------------------------------------
+\subsection{Exemples d'applications}\label{sec:clf-exemples}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 12--13, 15--16, 125 : marketing direct, détection de fraude par carte bancaire, attrition de clients, catalogage d'objets célestes ; objectif, attributs et classes pour chaque cas.}
+
+% ---------------------------------------------------------------------
+\subsection{Vue d'ensemble des techniques}\label{sec:clf-techniques}
+% ---------------------------------------------------------------------
+
+\aredi{Diapo 126 : arbres de décision, méthodes à base de règles, raisonnement à base de mémoire (plus proches voisins), réseaux de neurones, Bayes naïf et réseaux bayésiens, machines à vecteurs de support. Carte des chapitres~\ref{chap:arbres} à~\ref{chap:autresclassifieurs}. Tableau à prévoir : technique, idée, chapitre.}
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:clf-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{Classification ou régression ?}\label{ex:clf-nature}
+\aredi{Pour plusieurs problèmes : quelle tâche, quelles classes, quels attributs ?}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : réponse justifiée.}
+\end{correction}
+
+\begin{exercice}{Apprentissage et test}\label{ex:clf-jeux}
+\aredi{Pourquoi évaluer sur des données non vues ? Découpage d'un jeu de données.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : discussion.}
+\end{correction}
+
+\begin{exercice}{Matrice de confusion}\label{ex:clf-confusion}
+\aredi{Calculer exactitude et taux d'erreur à partir d'une matrice de confusion.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calculs détaillés.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:clf-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Définition de la classification : jeu d'apprentissage, modèle, jeu de test.}
+  \item \aredil{Apprentissage (induction) et application (déduction) d'un modèle.}
+  \item \aredil{Classification et régression.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : vocabulaire de la classification.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Formuler un problème comme une tâche de classification (exercice~\ref{ex:clf-nature}).}
+  \item \aredil{Séparer apprentissage et test (exercice~\ref{ex:clf-jeux}).}
+  \item \aredil{Lire une matrice de confusion (exercice~\ref{ex:clf-confusion}).}
+\end{itemize}
+\end{savoirfaire}

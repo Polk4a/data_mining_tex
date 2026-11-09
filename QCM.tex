@@ -1,0 +1,944 @@
+% =====================================================================
+%  QCM.tex : partie « Auto-évaluation » (questionnaires à choix multiples et corrigés).
+%  SQUELETTE : les 136 questions (8 par chapitre, 17 points par chapitre) sont des gabarits à rédiger ;
+%  leur réponse « ? » et leurs propositions « \dots » sont à remplacer.
+%  Fichier importé par main.tex avec \include{QCM}, après la conclusion.
+%  Il ne contient ni préambule ni \begin{document}.
+%
+%  Principe : chaque question est écrite UNE seule fois, avec \qcmq. La macro imprime la question
+%  (avec ses cases à cocher, pour un usage sur papier) et range en mémoire sa correction ; les
+%  corrigés sont imprimés plus loin, dans la section « QCM : corrigés », par \qcmprintcorr.
+%  Les numéros de question (Q 3.4 = chapitre 3, question 4) suivent donc l'ordre des chapitres.
+%
+%  Structure d'un chapitre (8 questions, 17 points) :
+%    questions 1 à 3  : niveau facile         (1 point chacune, une seule bonne réponse)
+%    questions 4 et 5 : niveau intermédiaire  (2 points chacune, une seule bonne réponse)
+%    questions 6 et 7 : niveau avancé         (3 points chacune, une seule bonne réponse)
+%    question 8       : niveau maîtrise       (4 points, plusieurs bonnes réponses : il faut cocher
+%                                              exactement les bonnes propositions)
+%
+%  Écrire un chapitre :
+%    \qcmchap{chap:nova}{Nova : le service de calcul}
+%    \qcmq{niveau}{énoncé}{A}{B}{C}{D}{réponse(s)}{explication}{renvois}
+%  où niveau vaut f, i, a ou m ; réponse(s) : une lettre (« B ») ou plusieurs (« A, C ») ;
+%  renvois : \qr{label-de-section}, \qrc{label-de-chapitre}, \qrf{label-de-figure}, \qrt{label-de-tableau},
+%  séparés par des virgules ou « et ». Dans les arguments : pas de \verb ni de lstinline ; écrire \_ pour
+%  un tiret bas, \% pour un pourcentage.
+% =====================================================================
+
+\makeatletter
+
+% --- cases, niveaux, barème ------------------------------------------------------------
+\newcounter{qcmq}
+\newcommand{\qcm@chaplist}{}
+\newcommand{\qcm@rows}{}
+\newcommand{\qcm@bilrows}{}
+\newcommand{\qcmcase}{\raisebox{-0.3ex}{\Large$\square$}}
+\def\qcm@lvname@f{Facile}
+\def\qcm@lvname@i{Intermédiaire}
+\def\qcm@lvname@a{Avancé}
+\def\qcm@lvname@m{Maîtrise}
+\def\qcm@pts@f{1}\def\qcm@pts@i{2}\def\qcm@pts@a{3}\def\qcm@pts@m{4}
+\def\qcm@mode@f{une seule réponse}\def\qcm@mode@i{une seule réponse}
+\def\qcm@mode@a{une seule réponse}\def\qcm@mode@m{plusieurs réponses possibles}
+\def\qcm@answ@f{Réponse}\def\qcm@answ@i{Réponse}\def\qcm@answ@a{Réponse}\def\qcm@answ@m{Réponses}
+
+% --- renvois vers le cours -------------------------------------------------------------
+\newcommand{\qr}[1]{section~\ref{#1} (p.~\pageref{#1})}
+\newcommand{\qrc}[1]{chapitre~\ref{#1} (p.~\pageref{#1})}
+\newcommand{\qrf}[1]{figure~\ref{#1} (p.~\pageref{#1})}
+\newcommand{\qrt}[1]{tableau~\ref{#1} (p.~\pageref{#1})}
+
+% --- liste des propositions ------------------------------------------------------------
+\newenvironment{qcmopts}{%
+  \begin{list}{}{\setlength{\leftmargin}{3.3em}\setlength{\labelwidth}{3.0em}\setlength{\labelsep}{0.3em}%
+    \setlength{\itemsep}{1.5pt}\setlength{\topsep}{2pt}\setlength{\parsep}{0pt}\setlength{\partopsep}{0pt}}}%
+  {\end{list}}
+\newcommand{\qcmitem}[2]{\item[\qcmcase\ \textbf{#1}] #2}
+
+% --- début du questionnaire d'un chapitre ---------------------------------------------------
+%     #1 : label du chapitre (chap:nova)   #2 : titre du chapitre
+\newcommand{\qcm@need}[1]{\par\dimen@=\pagegoal \advance\dimen@ by -\pagetotal
+  \ifdim\dimen@<#1\relax\newpage\fi}
+\newcommand{\qcmchap}[2]{%
+  \ifx\qcm@chaplist\@empty\clearpage\else\par\vspace{2.2ex plus 1ex}\qcm@need{14\baselineskip}\fi
+  \def\qcm@chap{#1}\edef\qcm@key{\detokenize{#1}}\setcounter{qcmq}{0}%
+  \g@addto@macro\qcm@chaplist{#1,}%
+  \expandafter\gdef\csname qcm@t@\qcm@key\endcsname{#2}%
+  \expandafter\gdef\csname qcm@row@\qcm@key\endcsname{\ref{#1}}%
+  \expandafter\g@addto@macro\expandafter\qcm@rows\expandafter{\csname qcm@row@\qcm@key\endcsname\\}%
+  \g@addto@macro\qcm@bilrows{\ref{#1} & \nameref{#1} & \makebox[1.5cm]{\dotfill}\,/\,17 &
+    \qcmcase\,{\footnotesize à revoir}\quad\qcmcase\,{\footnotesize acquis}\quad\qcmcase\,{\footnotesize maîtrisé} \\}%
+  \subsection*{Chapitre~\ref{#1} : #2}%
+  \noindent{\footnotesize\color{insagris}Barème : $3\times1+2\times2+2\times3+1\times4=17$ points.}\hfill
+  {\small Score : \makebox[2.2cm]{\dotfill}\,/\,17}\par\vspace{0.6ex}}
+
+% --- une question ---------------------------------------------------------------------------
+%     #1 niveau (f, i, a, m)  #2 énoncé  #3-#6 propositions A à D  #7 réponse(s)
+%     #8 explication  #9 renvois au cours
+\newcommand{\qcmq}[9]{%
+  \stepcounter{qcmq}%
+  \edef\qcm@n{\arabic{qcmq}}%
+  \expandafter\gdef\csname qcm@c@\qcm@key-\qcm@n\endcsname{\qcm@corrbody{#1}{#7}{#8}{#9}}%
+  \expandafter\g@addto@macro\csname qcm@row@\qcm@key\endcsname{ & #7}%
+  \par\vspace{1.9ex plus 0.5ex}\noindent
+  \begin{minipage}{\linewidth}
+  \noindent{\bfseries\color{insarouge}Q\,\ref{\qcm@chap}.\qcm@n}\enspace
+  {\footnotesize\color{insagris}\csname qcm@lvname@#1\endcsname\ \textperiodcentered\ %
+   \csname qcm@pts@#1\endcsname~pt\ \textperiodcentered\ \csname qcm@mode@#1\endcsname}\par\nobreak\smallskip
+  \noindent #2\par\nobreak
+  \begin{qcmopts}
+    \qcmitem{A}{#3}
+    \qcmitem{B}{#4}
+    \qcmitem{C}{#5}
+    \qcmitem{D}{#6}
+  \end{qcmopts}
+  \end{minipage}\par}
+
+% --- impression d'une correction ---------------------------------------------------------------
+%     #1 niveau  #2 réponse(s)  #3 explication  #4 renvois
+\newcommand{\qcm@corrbody}[4]{%
+  \begingroup\emergencystretch=3em
+  \par\noindent\hangindent=3.3em\hangafter=1
+  \makebox[3.3em][l]{\bfseries\color{insarouge}Q\,\ref{\qcm@curchap}.\qcm@curn}%
+  {\bfseries\csname qcm@answ@#1\endcsname~: #2.}\ #3\ \emph{Voir}~#4.\par\endgroup\addvspace{0.7ex}}
+
+% corrigé d'un chapitre : #1 = label du chapitre
+%   (pas de \@for ici : avec babel français, « : » est actif et « := » ne serait pas reconnu)
+\newcounter{qcmi}
+\newcommand{\qcmprintcorr}[1]{%
+  \edef\qcm@curkey{\detokenize{#1}}%
+  \subsection*{Chapitre~\ref{#1} : \csname qcm@t@\qcm@curkey\endcsname}%
+  \def\qcm@curchap{#1}%
+  \setcounter{qcmi}{1}%
+  \@whilenum\value{qcmi}<9\do{%
+    \edef\qcm@curn{\arabic{qcmi}}%
+    \csname qcm@c@\qcm@curkey-\qcm@curn\endcsname
+    \stepcounter{qcmi}}}
+
+% corrigés de tous les chapitres, dans l'ordre où ils ont été posés
+\def\qcm@endmark{END}
+\def\qcm@pall#1,{%
+  \def\qcm@tmp{#1}%
+  \ifx\qcm@tmp\qcm@endmark\else
+    \qcmprintcorr{#1}%
+    \expandafter\qcm@pall
+  \fi}
+\newcommand{\qcmprintallcorr}{\expandafter\qcm@pall\qcm@chaplist END,}
+
+% tableau récapitulatif des réponses
+\newcommand{\qcmanswertable}{%
+  \begin{center}\small\renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}c*{8}{>{\centering\arraybackslash}p{1.25cm}}@{}}
+  \toprule
+  & \multicolumn{3}{c}{\scriptsize facile (1 pt)} & \multicolumn{2}{c}{\scriptsize intermédiaire (2 pt)}
+  & \multicolumn{2}{c}{\scriptsize avancé (3 pt)} & {\scriptsize maîtrise (4 pt)} \\
+  \cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(l){9-9}
+  \textbf{Chap.} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6} & \textbf{7} & \textbf{8} \\
+  \midrule
+  \qcm@rows
+  \bottomrule
+  \end{tabular}
+  \end{center}}
+
+
+% bilan : une ligne par chapitre (rangée par \qcmchap), à remplir après la correction
+\newcommand{\qcmbilan}{%
+  \begin{center}\small\renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{}r>{\raggedright\arraybackslash}p{6.7cm}rl@{}}
+  \toprule
+  \textbf{Chap.} & \textbf{Chapitre} & \textbf{Score} & \textbf{Bilan} \\
+  \midrule
+  \qcm@bilrows
+  \midrule
+  & \textbf{Total} & \makebox[1.5cm]{\dotfill}\,/\,289 & \\
+  \bottomrule
+  \end{tabular}
+  \end{center}}
+
+\makeatother
+
+% =====================================================================
+%  Partie VII : en-tête de la partie et mode d'emploi
+% =====================================================================
+\part{Auto-évaluation}\label{part:qcm}
+\partdesc{Huit questions à choix multiples par chapitre, de la compréhension à la maîtrise, à faire sur papier ; les corrigés expliquent chaque réponse et renvoient au cours.}
+
+\phantomsection
+\section*{QCM : questionnaires}\label{qcm:debut}
+\addcontentsline{toc}{section}{QCM : questionnaires}
+
+Cette partie permet de vérifier, chapitre par chapitre, ce que l'on a retenu. Elle contient 136 questions, huit par chapitre du
+chapitre~\ref{chap:presentation} au chapitre~\ref{chap:etudecas}, et leurs corrigés. Elle est faite pour être imprimée : chaque
+question a ses cases à cocher, les questions d'un chapitre tiennent sur une page ou deux, et les corrigés sont rassemblés plus loin
+(page~\pageref{qcm:corr}), pour ne pas les avoir sous les yeux en répondant.
+
+\paragraph{Les huit questions d'un chapitre.} Elles vont du plus simple au plus fin ; chacune propose quatre réponses, A à D.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l>{\centering\arraybackslash}p{2.0cm}>{\centering\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{5.9cm}@{}}
+\toprule
+\textbf{Niveau} & \textbf{Questions} & \textbf{Points} & \textbf{Réponses exactes} & \textbf{Ce qu'on vérifie} \\
+\midrule
+Facile         & 1 à 3 & 1 & une seule        & définitions, vocabulaire, objectif d'une méthode \\
+Intermédiaire  & 4 et 5 & 2 & une seule       & relier des notions, distinguer des méthodes voisines, ordre des étapes d'un algorithme \\
+Avancé         & 6 et 7 & 3 & une seule       & raisonner sur un scénario : calcul à la main, choix d'un paramètre, cause d'un échec \\
+Maîtrise       & 8 & 4 & deux ou trois        & juger chaque affirmation, vraie ou fausse \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Un chapitre vaut donc $3\times1+2\times2+2\times3+1\times4=17$ points, et l'ensemble du cours 289 points.
+
+\paragraph{Répondre.} Imprimer les pages du questionnaire (pages~\pageref{qcm:debut} à~\pageref{qcm:finq}), puis répondre au crayon,
+sans ouvrir le cours : on coche la case \qcmcase{} de la proposition choisie, et l'on peut gommer pour corriger.
+Aux questions 1 à 7, une seule proposition est exacte ; cocher plusieurs cases revient à ne pas répondre. À la question 8,
+plusieurs propositions sont exactes : les quatre points ne sont accordés que si l'on coche toutes les propositions exactes, et elles
+seules. Une question laissée sans réponse vaut zéro, une mauvaise réponse aussi : il n'y a pas de point négatif, donc autant répondre
+en cas de doute.
+
+\paragraph{Corriger.} Les corrigés (section « QCM : corrigés », page~\pageref{qcm:corr}) commencent par un tableau des bonnes
+réponses, chapitre par chapitre. Ils donnent ensuite, pour chaque question, la bonne réponse, une explication et le passage du cours
+à relire, avec son numéro de section et sa page. Les questions sont numérotées Q\,$c$.$n$ (Q\,3.4 est la quatrième question du chapitre~3), pour
+ne pas les confondre avec les numéros de section du cours. La dernière page du questionnaire sert de bilan.
+
+\paragraph{Interpréter un score.} Sur 17 points : de 0 à 8, le chapitre est à revoir, en commençant par sa première section et son
+encadré « À retenir » ; de 9 à 13, il est acquis, et il suffit de relire les sections renvoyées par les questions manquées ; de 14 à 17,
+il est maîtrisé. Les questions de niveau avancé et de maîtrise font la différence : un chapitre à 9 points sans aucune d'elles reste à consolider.
+
+\qcmchap{chap:presentation}{Présentation générale de la fouille de données}
+
+\qcmq{f}{\aredil{question facile sur « Présentation générale » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:presentation}}
+
+\qcmq{f}{\aredil{question facile sur « Présentation générale » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:presentation}}
+
+\qcmq{f}{\aredil{question facile sur « Présentation générale » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:presentation}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Présentation générale » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:presentation}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Présentation générale » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:presentation}}
+
+\qcmq{a}{\aredil{question avancée sur « Présentation générale » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:presentation}}
+
+\qcmq{a}{\aredil{question avancée sur « Présentation générale » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:presentation}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Présentation générale » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:presentation}}
+
+\qcmchap{chap:donnees}{Les données : types, qualité, prétraitement et proximité}
+
+\qcmq{f}{\aredil{question facile sur « Les données » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:donnees}}
+
+\qcmq{f}{\aredil{question facile sur « Les données » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:donnees}}
+
+\qcmq{f}{\aredil{question facile sur « Les données » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:donnees}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Les données » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:donnees}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Les données » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:donnees}}
+
+\qcmq{a}{\aredil{question avancée sur « Les données » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:donnees}}
+
+\qcmq{a}{\aredil{question avancée sur « Les données » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:donnees}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Les données » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:donnees}}
+
+\qcmchap{chap:clusters}{Analyse de clusters : notions de base}
+
+\qcmq{f}{\aredil{question facile sur « Analyse de clusters » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:clusters}}
+
+\qcmq{f}{\aredil{question facile sur « Analyse de clusters » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:clusters}}
+
+\qcmq{f}{\aredil{question facile sur « Analyse de clusters » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:clusters}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Analyse de clusters » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:clusters}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Analyse de clusters » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:clusters}}
+
+\qcmq{a}{\aredil{question avancée sur « Analyse de clusters » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:clusters}}
+
+\qcmq{a}{\aredil{question avancée sur « Analyse de clusters » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:clusters}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Analyse de clusters » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:clusters}}
+
+\qcmchap{chap:kmeans}{K-means}
+
+\qcmq{f}{\aredil{question facile sur « K-means » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:kmeans}}
+
+\qcmq{f}{\aredil{question facile sur « K-means » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:kmeans}}
+
+\qcmq{f}{\aredil{question facile sur « K-means » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:kmeans}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « K-means » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:kmeans}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « K-means » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:kmeans}}
+
+\qcmq{a}{\aredil{question avancée sur « K-means » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:kmeans}}
+
+\qcmq{a}{\aredil{question avancée sur « K-means » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:kmeans}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « K-means » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:kmeans}}
+
+\qcmchap{chap:hierarchique}{Clustering hiérarchique}
+
+\qcmq{f}{\aredil{question facile sur « Clustering hiérarchique » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:hierarchique}}
+
+\qcmq{f}{\aredil{question facile sur « Clustering hiérarchique » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:hierarchique}}
+
+\qcmq{f}{\aredil{question facile sur « Clustering hiérarchique » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:hierarchique}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Clustering hiérarchique » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:hierarchique}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Clustering hiérarchique » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:hierarchique}}
+
+\qcmq{a}{\aredil{question avancée sur « Clustering hiérarchique » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:hierarchique}}
+
+\qcmq{a}{\aredil{question avancée sur « Clustering hiérarchique » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:hierarchique}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Clustering hiérarchique » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:hierarchique}}
+
+\qcmchap{chap:dbscan}{DBSCAN et évaluation d'un clustering}
+
+\qcmq{f}{\aredil{question facile sur « DBSCAN et évaluation » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:dbscan}}
+
+\qcmq{f}{\aredil{question facile sur « DBSCAN et évaluation » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:dbscan}}
+
+\qcmq{f}{\aredil{question facile sur « DBSCAN et évaluation » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:dbscan}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « DBSCAN et évaluation » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:dbscan}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « DBSCAN et évaluation » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:dbscan}}
+
+\qcmq{a}{\aredil{question avancée sur « DBSCAN et évaluation » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:dbscan}}
+
+\qcmq{a}{\aredil{question avancée sur « DBSCAN et évaluation » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:dbscan}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « DBSCAN et évaluation » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:dbscan}}
+
+\qcmchap{chap:associations}{Règles d'association : problème et définitions}
+
+\qcmq{f}{\aredil{question facile sur « Règles d'association » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:associations}}
+
+\qcmq{f}{\aredil{question facile sur « Règles d'association » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:associations}}
+
+\qcmq{f}{\aredil{question facile sur « Règles d'association » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:associations}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Règles d'association » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:associations}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Règles d'association » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:associations}}
+
+\qcmq{a}{\aredil{question avancée sur « Règles d'association » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:associations}}
+
+\qcmq{a}{\aredil{question avancée sur « Règles d'association » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:associations}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Règles d'association » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:associations}}
+
+\qcmchap{chap:apriori}{Itemsets fréquents et algorithme Apriori}
+
+\qcmq{f}{\aredil{question facile sur « Itemsets fréquents et Apriori » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:apriori}}
+
+\qcmq{f}{\aredil{question facile sur « Itemsets fréquents et Apriori » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:apriori}}
+
+\qcmq{f}{\aredil{question facile sur « Itemsets fréquents et Apriori » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:apriori}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Itemsets fréquents et Apriori » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:apriori}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Itemsets fréquents et Apriori » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:apriori}}
+
+\qcmq{a}{\aredil{question avancée sur « Itemsets fréquents et Apriori » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:apriori}}
+
+\qcmq{a}{\aredil{question avancée sur « Itemsets fréquents et Apriori » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:apriori}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Itemsets fréquents et Apriori » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:apriori}}
+
+\qcmchap{chap:regles}{Représentations compactes et génération des règles}
+
+\qcmq{f}{\aredil{question facile sur « Itemsets compacts et règles » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:regles}}
+
+\qcmq{f}{\aredil{question facile sur « Itemsets compacts et règles » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:regles}}
+
+\qcmq{f}{\aredil{question facile sur « Itemsets compacts et règles » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:regles}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Itemsets compacts et règles » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:regles}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Itemsets compacts et règles » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:regles}}
+
+\qcmq{a}{\aredil{question avancée sur « Itemsets compacts et règles » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:regles}}
+
+\qcmq{a}{\aredil{question avancée sur « Itemsets compacts et règles » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:regles}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Itemsets compacts et règles » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:regles}}
+
+\qcmchap{chap:evalmotifs}{Évaluation des motifs et extensions}
+
+\qcmq{f}{\aredil{question facile sur « Évaluation des motifs et extensions » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:evalmotifs}}
+
+\qcmq{f}{\aredil{question facile sur « Évaluation des motifs et extensions » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:evalmotifs}}
+
+\qcmq{f}{\aredil{question facile sur « Évaluation des motifs et extensions » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:evalmotifs}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Évaluation des motifs et extensions » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:evalmotifs}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Évaluation des motifs et extensions » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:evalmotifs}}
+
+\qcmq{a}{\aredil{question avancée sur « Évaluation des motifs et extensions » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:evalmotifs}}
+
+\qcmq{a}{\aredil{question avancée sur « Évaluation des motifs et extensions » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:evalmotifs}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Évaluation des motifs et extensions » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:evalmotifs}}
+
+\qcmchap{chap:classification}{Classification : définition et démarche générale}
+
+\qcmq{f}{\aredil{question facile sur « Classification : démarche générale » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:classification}}
+
+\qcmq{f}{\aredil{question facile sur « Classification : démarche générale » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:classification}}
+
+\qcmq{f}{\aredil{question facile sur « Classification : démarche générale » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:classification}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Classification : démarche générale » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:classification}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Classification : démarche générale » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:classification}}
+
+\qcmq{a}{\aredil{question avancée sur « Classification : démarche générale » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:classification}}
+
+\qcmq{a}{\aredil{question avancée sur « Classification : démarche générale » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:classification}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Classification : démarche générale » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:classification}}
+
+\qcmchap{chap:arbres}{Arbres de décision}
+
+\qcmq{f}{\aredil{question facile sur « Arbres de décision » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:arbres}}
+
+\qcmq{f}{\aredil{question facile sur « Arbres de décision » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:arbres}}
+
+\qcmq{f}{\aredil{question facile sur « Arbres de décision » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:arbres}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Arbres de décision » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:arbres}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Arbres de décision » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:arbres}}
+
+\qcmq{a}{\aredil{question avancée sur « Arbres de décision » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:arbres}}
+
+\qcmq{a}{\aredil{question avancée sur « Arbres de décision » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:arbres}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Arbres de décision » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:arbres}}
+
+\qcmchap{chap:surapprentissage}{Surapprentissage et évaluation des classifieurs}
+
+\qcmq{f}{\aredil{question facile sur « Surapprentissage et évaluation » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:surapprentissage}}
+
+\qcmq{f}{\aredil{question facile sur « Surapprentissage et évaluation » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:surapprentissage}}
+
+\qcmq{f}{\aredil{question facile sur « Surapprentissage et évaluation » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:surapprentissage}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Surapprentissage et évaluation » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:surapprentissage}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Surapprentissage et évaluation » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:surapprentissage}}
+
+\qcmq{a}{\aredil{question avancée sur « Surapprentissage et évaluation » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:surapprentissage}}
+
+\qcmq{a}{\aredil{question avancée sur « Surapprentissage et évaluation » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:surapprentissage}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Surapprentissage et évaluation » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:surapprentissage}}
+
+\qcmchap{chap:autresclassifieurs}{Autres techniques de classification}
+
+\qcmq{f}{\aredil{question facile sur « Autres techniques de classification » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:autresclassifieurs}}
+
+\qcmq{f}{\aredil{question facile sur « Autres techniques de classification » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:autresclassifieurs}}
+
+\qcmq{f}{\aredil{question facile sur « Autres techniques de classification » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:autresclassifieurs}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Autres techniques de classification » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:autresclassifieurs}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Autres techniques de classification » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:autresclassifieurs}}
+
+\qcmq{a}{\aredil{question avancée sur « Autres techniques de classification » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:autresclassifieurs}}
+
+\qcmq{a}{\aredil{question avancée sur « Autres techniques de classification » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:autresclassifieurs}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Autres techniques de classification » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:autresclassifieurs}}
+
+\qcmchap{chap:anomalies}{Détection d'anomalies}
+
+\qcmq{f}{\aredil{question facile sur « Détection d'anomalies » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:anomalies}}
+
+\qcmq{f}{\aredil{question facile sur « Détection d'anomalies » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:anomalies}}
+
+\qcmq{f}{\aredil{question facile sur « Détection d'anomalies » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:anomalies}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Détection d'anomalies » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:anomalies}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Détection d'anomalies » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:anomalies}}
+
+\qcmq{a}{\aredil{question avancée sur « Détection d'anomalies » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:anomalies}}
+
+\qcmq{a}{\aredil{question avancée sur « Détection d'anomalies » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:anomalies}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Détection d'anomalies » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:anomalies}}
+
+\qcmchap{chap:outils}{Outils et chaîne de traitement}
+
+\qcmq{f}{\aredil{question facile sur « Outils et chaîne de traitement » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:outils}}
+
+\qcmq{f}{\aredil{question facile sur « Outils et chaîne de traitement » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:outils}}
+
+\qcmq{f}{\aredil{question facile sur « Outils et chaîne de traitement » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:outils}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Outils et chaîne de traitement » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:outils}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Outils et chaîne de traitement » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:outils}}
+
+\qcmq{a}{\aredil{question avancée sur « Outils et chaîne de traitement » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:outils}}
+
+\qcmq{a}{\aredil{question avancée sur « Outils et chaîne de traitement » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:outils}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Outils et chaîne de traitement » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:outils}}
+
+\qcmchap{chap:etudecas}{Étude de cas : regrouper des pays}
+
+\qcmq{f}{\aredil{question facile sur « Étude de cas : regrouper des pays » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:etudecas}}
+
+\qcmq{f}{\aredil{question facile sur « Étude de cas : regrouper des pays » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:etudecas}}
+
+\qcmq{f}{\aredil{question facile sur « Étude de cas : regrouper des pays » : définition ou vocabulaire}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:etudecas}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Étude de cas : regrouper des pays » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:etudecas}}
+
+\qcmq{i}{\aredil{question intermédiaire sur « Étude de cas : regrouper des pays » : relier ou distinguer des notions}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:etudecas}}
+
+\qcmq{a}{\aredil{question avancée sur « Étude de cas : regrouper des pays » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:etudecas}}
+
+\qcmq{a}{\aredil{question avancée sur « Étude de cas : regrouper des pays » : scénario ou calcul à la main}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:etudecas}}
+
+\qcmq{m}{\aredil{question de maîtrise sur « Étude de cas : regrouper des pays » : affirmations vraies ou fausses}}
+  {\dots}{\dots}{\dots}{\dots}{?}
+  {\aredil{explication de la bonne réponse}}
+  {\qrc{chap:etudecas}}
+
+% =====================================================================
+%  Bilan, puis corrigés
+% =====================================================================
+\clearpage
+\phantomsection
+\subsection*{Bilan}
+Après la correction, reporter ici le score de chaque chapitre (sur 17) et cocher le bilan : à revoir de 0 à 8 points, acquis de 9 à 13,
+maîtrisé de 14 à 17.\label{qcm:finq}
+
+\qcmbilan
+
+\clearpage
+\phantomsection
+\section*{QCM : corrigés}\label{qcm:corr}
+\addcontentsline{toc}{section}{QCM : corrigés}
+
+Les bonnes réponses des 136 questions sont d'abord rassemblées dans le tableau ci-dessous ; les corrigés détaillés suivent, chapitre
+par chapitre. Chaque corrigé donne la ou les bonnes réponses, explique pourquoi, et indique le passage du cours à relire.
+
+\qcmanswertable
+\qcmprintallcorr

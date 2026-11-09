@@ -1,0 +1,155 @@
+% =====================================================================
+%  Chapitre « Arbres de décision »
+%  Fichier importé par main.tex avec \include{chap_arbres}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Diapos 127--167 ; TSK1 §4.3 ; TSK2 §3.3 ; HKP §8.2 ; ZM ch.~19 ; \parencite{hunt-1966,quinlan-1986,quinlan-1993,breiman-1984} ; SOL ch.~4 ex.~1 à 7.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+% =====================================================================
+\section{Arbres de décision}\label{chap:arbres}
+% =====================================================================
+
+\sourcesredac{Diapos 127--167 ; TSK1 §4.3 ; TSK2 §3.3 ; HKP §8.2 ; ZM ch.~19 ; \parencite{hunt-1966,quinlan-1986,quinlan-1993,breiman-1984} ; SOL ch.~4 ex.~1 à 7.}
+\aredi{Transition : la première technique de classification, simple à lire et à interpréter. Annoncer le plan : principe, application d'un arbre, construction (algorithme de Hunt), conditions de test, mesures d'impureté, critères d'arrêt, caractéristiques.}
+
+% ---------------------------------------------------------------------
+\subsection{Principe : un arbre pour classer}\label{sec:ad-role}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Arbre de décision}
+\aredi{Diapos 127--128 : racine, nœuds internes (tests sur un attribut), feuilles (classes) ; exemples Refund, MarSt, TaxInc.}
+\end{definition}
+
+\begin{itemize}
+  \item \textbf{Problème.} \aredil{Classer un enregistrement par une suite de tests sur ses attributs.}
+  \item \textbf{Place dans le cours.} \aredil{Première technique de classification ; sert de base aux méthodes d'ensemble du chapitre~\ref{chap:autresclassifieurs}.}
+  \item \textbf{Exemple.} \aredil{Diapo 127 : arbre à partir des attributs Refund, Marital Status, Taxable Income.}
+\end{itemize}
+
+\aredi{Figure à prévoir : deux arbres différents pour le même jeu de données (diapos 127--128).}
+
+% ---------------------------------------------------------------------
+\subsection{Appliquer un arbre à un enregistrement}\label{sec:ad-application}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 129--136 : parcours de la racine à une feuille, enregistrement de test, classe prédite ; les deux phases (induction puis application).}
+
+% ---------------------------------------------------------------------
+\subsection{Construire un arbre : l'algorithme de Hunt}\label{sec:ad-induction}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 137--139 ; TSK1 §4.3.2 : algorithmes (Hunt, CART, ID3, C4.5, SLIQ, SPRINT) ; structure générale de l'algorithme de Hunt ; exemple pas à pas sur le jeu Refund, Marital Status, Taxable Income.}
+
+\begin{algorithm}[!ht]
+\caption{Algorithme de Hunt}\label{alg:ad-hunt}
+\begin{algorithmic}[1]
+\State \aredil{Pseudo-code : cas d'un nœud pur, cas d'un nœud à plusieurs classes, choix d'un test, récursion.}
+\end{algorithmic}
+\end{algorithm}
+
+\aredi{Diapos 140--141 : stratégie gloutonne ; deux questions : comment séparer les enregistrements, quand arrêter la construction.}
+
+% ---------------------------------------------------------------------
+\subsection{Spécifier la condition de test}\label{sec:ad-tests}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 142--146 ; TSK1 §4.3.3 : attributs nominaux (séparation multiple ou binaire), ordinaux, continus (discrétisation, décision binaire $A<v$).}
+
+\aredi{Figures à prévoir : séparations d'attributs nominal, ordinal et continu.}
+
+% ---------------------------------------------------------------------
+\subsection{Choisir la meilleure séparation : mesures d'impureté}\label{sec:ad-impurete}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 147--151 ; TSK1 §4.3.4 : nœuds homogènes préférés ; mesures d'impureté ; comparer l'impureté avant et après séparation.}
+
+\subsubsection{Indice de Gini}
+\aredi{Diapos 152--158 : définition, exemples de calcul, séparation pondérée (CART, SLIQ, SPRINT) ; attributs binaires, catégoriels et continus (tri puis balayage des valeurs). SOL ch.~4 ex.~2, 5 et 6.}
+
+\subsubsection{Entropie et gain d'information}
+\aredi{Diapos 159--161 : définition, exemples, gain d'information, rapport de gain. SOL ch.~4 ex.~3 et 4.}
+
+\subsubsection{Erreur de classification}
+\aredi{Diapos 162--163 : définition et exemples de calcul.}
+
+\subsubsection{Comparer les critères}
+\aredi{Diapo 164 : comparaison des trois mesures pour un problème à deux classes (figure à prévoir).}
+
+% ---------------------------------------------------------------------
+\subsection{Critères d'arrêt}\label{sec:ad-arret}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 165--166 : arrêter l'expansion d'un nœud quand les enregistrements sont de même classe ou ont des valeurs d'attributs identiques ; critères plus restrictifs (lien avec le chapitre~\ref{chap:surapprentissage}).}
+
+% ---------------------------------------------------------------------
+\subsection{Caractéristiques des arbres de décision}\label{sec:ad-caracteristiques}
+% ---------------------------------------------------------------------
+
+\aredi{Diapo 167 ; TSK1 §4.3.7 : construction peu coûteuse, classification rapide, lisibilité, robustesse relative au bruit ; valeurs manquantes, fragmentation des données, sous-arbres répétés, frontières de décision rectilignes. Tableau à prévoir : avantages et limites.}
+
+% ---------------------------------------------------------------------
+\subsection{Mise en œuvre en Python}\label{sec:ad-python}
+% ---------------------------------------------------------------------
+
+\aredi{Lien avec un éventuel TD de classification (à confirmer) : \texttt{DecisionTreeClassifier} de scikit-learn (critères \texttt{gini} et \texttt{entropy}), visualisation de l'arbre.}
+
+\par\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Python]
+# À rédiger : code Python : apprentissage et visualisation d'un arbre de décision
+\end{lstlisting}
+\end{minipage}\par
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:ad-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{Calculer Gini et entropie}\label{ex:ad-impurete}
+\aredi{Impureté d'un nœud et gain d'une séparation sur un jeu binaire (SOL ch.~4 ex.~2 et 3).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calculs détaillés.}
+\end{correction}
+
+\begin{exercice}{Construire un arbre à deux niveaux}\label{ex:ad-hunt}
+\aredi{Appliquer l'algorithme de Hunt à un jeu à trois attributs (SOL ch.~4 ex.~7).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : arbre obtenu.}
+\end{correction}
+
+\begin{exercice}{Choisir la meilleure séparation}\label{ex:ad-tests}
+\aredi{Comparer plusieurs séparations d'un attribut continu par l'indice de Gini.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : balayage des valeurs.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:ad-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Structure d'un arbre de décision et application à un enregistrement.}
+  \item \aredil{Algorithme de Hunt : stratégie gloutonne.}
+  \item \aredil{Mesures d'impureté : Gini, entropie, erreur.}
+  \item \aredil{Avantages et limites des arbres.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : mesures d'impureté, formules et propriétés.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Calculer l'impureté d'un nœud (exercice~\ref{ex:ad-impurete}).}
+  \item \aredil{Construire un arbre par l'algorithme de Hunt (exercice~\ref{ex:ad-hunt}).}
+  \item \aredil{Choisir une séparation d'un attribut continu (exercice~\ref{ex:ad-tests}).}
+\end{itemize}
+\end{savoirfaire}

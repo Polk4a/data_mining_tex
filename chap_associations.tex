@@ -1,0 +1,118 @@
+% =====================================================================
+%  Chapitre « Règles d'association : problème et définitions »
+%  Fichier importé par main.tex avec \include{chap_associations}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Diapos 96--101 ; TSK1 §6.1 ; TSK2 §5.1 ; HKP §6.1 ; ZM ch.~8 ; \parencite{agrawal-1993} ; SOL ch.~6 ex.~1 à 3.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+\part{Analyse d'associations}\label{part:associations}
+\partdesc{Découvrir des règles qui prédisent la présence d'un article d'après celle d'autres articles : définitions, algorithme Apriori, génération des règles, puis évaluation et extensions.}
+
+% =====================================================================
+\section{Règles d'association : problème et définitions}\label{chap:associations}
+% =====================================================================
+
+\sourcesredac{Diapos 96--101 ; TSK1 §6.1 ; TSK2 §5.1 ; HKP §6.1 ; ZM ch.~8 ; \parencite{agrawal-1993} ; SOL ch.~6 ex.~1 à 3.}
+\aredi{Transition depuis la partie II : on passe de la recherche de groupes à la recherche de co-occurrences dans des transactions. Annoncer le plan : le problème, itemsets et support, règles et confiance, tâche de fouille.}
+
+% ---------------------------------------------------------------------
+\subsection{Découvrir des règles dans des transactions}\label{sec:as-role}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Règle d'association}
+\aredi{Diapo 97 : étant donné un ensemble de transactions, trouver des règles qui prédisent la présence d'un article d'après la présence d'autres articles.}
+\end{definition}
+
+\begin{itemize}
+  \item \textbf{Problème.} \aredil{Trouver des co-occurrences fréquentes dans de grandes bases de transactions.}
+  \item \textbf{Place dans le cours.} \aredil{Tâche descriptive (chapitre~\ref{chap:presentation}) ; ouvre la partie III.}
+  \item \textbf{Exemple.} \aredil{Diapos 22--23 : promotion de ventes, gestion des rayons de supermarché ; table de transactions de la diapo 101.}
+\end{itemize}
+
+\aredi{Tableau à prévoir : exemple de base de transactions (TID, articles).}
+
+% ---------------------------------------------------------------------
+\subsection{Itemsets et support}\label{sec:as-itemsets}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Itemset}
+\aredi{Diapo 98 : collection d'un ou plusieurs articles ; $k$-itemset.}
+\end{definition}
+
+\begin{definition}{Support}
+\aredi{Diapo 98 : compte de support $\sigma$ (nombre de transactions contenant l'itemset) et support $s$ (fraction) ; itemset fréquent : support au moins égal à \texttt{minsup}.}
+\end{definition}
+
+% ---------------------------------------------------------------------
+\subsection{Règles, support et confiance}\label{sec:as-regles}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Support et confiance d'une règle}
+\aredi{Diapo 99 : règle $X \rightarrow Y$ ; support $s$ et confiance $c$ ; exemples de règles (diapo 101).}
+\end{definition}
+
+\begin{remarque}[Implication et causalité]
+\aredi{Une règle exprime une co-occurrence, pas une relation de cause à effet (TSK1 §6.1).}
+\end{remarque}
+
+% ---------------------------------------------------------------------
+\subsection{La tâche de fouille de règles d'association}\label{sec:as-tache}
+% ---------------------------------------------------------------------
+
+\aredi{Diapo 100 : trouver toutes les règles de support au moins \texttt{minsup} et de confiance au moins \texttt{minconf}. Approche par force brute et nombre de règles possibles (TSK1 éq.~6.3, SOL ch.~6 ex.~5).}
+
+\aredi{Diapo 102 : approche en deux étapes, génération des itemsets fréquents puis génération des règles ; les chapitres~\ref{chap:apriori} et~\ref{chap:regles} détaillent chaque étape.}
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:as-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{Calculer support et confiance}\label{ex:as-support}
+\aredi{Support d'itemsets et confiance de règles sur une table de transactions (SOL ch.~6 ex.~2).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calculs détaillés.}
+\end{correction}
+
+\begin{exercice}{Donner des exemples de règles}\label{ex:as-exemples}
+\aredi{Règles d'association dans différents domaines (SOL ch.~6 ex.~1).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : exemples et commentaires.}
+\end{correction}
+
+\begin{exercice}{Nombre de règles possibles}\label{ex:as-nombre}
+\aredi{Nombre maximal d'itemsets et de règles pour $d$ articles (SOL ch.~6 ex.~5 et 6).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : dénombrement.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:as-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Itemset, support, itemset fréquent.}
+  \item \aredil{Règle d'association, support, confiance.}
+  \item \aredil{La tâche en deux étapes.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : notations, définitions et formules.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Calculer support et confiance (exercice~\ref{ex:as-support}).}
+  \item \aredil{Formuler des règles d'association pertinentes (exercice~\ref{ex:as-exemples}).}
+  \item \aredil{Dénombrer les itemsets et règles possibles (exercice~\ref{ex:as-nombre}).}
+\end{itemize}
+\end{savoirfaire}

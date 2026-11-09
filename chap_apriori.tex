@@ -1,0 +1,115 @@
+% =====================================================================
+%  Chapitre « Itemsets fréquents et algorithme Apriori »
+%  Fichier importé par main.tex avec \include{chap_apriori}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Diapos 102--111 ; TSK1 §6.2 et §6.5--6.6 ; TSK2 §5.2--5.3 ; HKP §6.2 ; ZM ch.~8 ; \parencite{agrawal-1994,han-2000} ; SOL ch.~6 ex.~4 à 11.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+% =====================================================================
+\section{Itemsets fréquents et algorithme Apriori}\label{chap:apriori}
+% =====================================================================
+
+\sourcesredac{Diapos 102--111 ; TSK1 §6.2 et §6.5--6.6 ; TSK2 §5.2--5.3 ; HKP §6.2 ; ZM ch.~8 ; \parencite{agrawal-1994,han-2000} ; SOL ch.~6 ex.~4 à 11.}
+\aredi{Transition : première étape de la tâche en deux temps, trouver les itemsets fréquents sans énumérer tous les itemsets. Annoncer le plan : treillis et force brute, principe d'Apriori, algorithme, complexité, méthodes alternatives.}
+
+% ---------------------------------------------------------------------
+\subsection{Génération des itemsets fréquents : le treillis}\label{sec:ap-treillis}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 103--106 : treillis des itemsets, approche par force brute (chaque itemset est un candidat, comparaison à chaque transaction), complexité (nombre d'itemsets $2^d$, de candidats $M$, de transactions $N$, largeur $w$). Trois stratégies : réduire le nombre de candidats, réduire le nombre de comparaisons, réduire le nombre de transactions.}
+
+\aredi{Figure à prévoir : treillis des itemsets sur cinq articles (diapo 103).}
+
+% ---------------------------------------------------------------------
+\subsection{Le principe d'Apriori}\label{sec:ap-principe}
+% ---------------------------------------------------------------------
+
+\begin{resultat}{Principe d'Apriori}
+\aredi{Diapo 107 ; TSK1 §6.2.1 : si un itemset est fréquent, tous ses sous-ensembles le sont ; propriété d'anti-monotonie du support (SOL ch.~6 ex.~4).}
+\end{resultat}
+
+\aredi{Diapos 108--109 : illustration de l'élagage du treillis sur la table de transactions de la diapo 101 (articles Bread, Coke, Milk, Beer, Diaper, Eggs ; support minimum 3).}
+
+% ---------------------------------------------------------------------
+\subsection{L'algorithme Apriori}\label{sec:ap-algo}
+% ---------------------------------------------------------------------
+
+\aredi{Diapo 110 ; TSK1 §6.2.2--6.2.4 \parencite{agrawal-1994} : $k=1$ ; générer les candidats de taille $k+1$ à partir des fréquents de taille $k$ ; élaguer ; compter le support ; répéter.}
+
+\begin{algorithm}[!ht]
+\caption{Génération des itemsets fréquents (Apriori)}\label{alg:ap-freq}
+\begin{algorithmic}[1]
+\State \aredil{Pseudo-code : boucle sur $k$, génération de candidats, élagage, comptage du support.}
+\end{algorithmic}
+\end{algorithm}
+
+\aredi{Génération et élagage des candidats : méthodes $F_{k-1}\times F_1$ et $F_{k-1}\times F_{k-1}$ (SOL ch.~6 ex.~7 et 8). Comptage du support : arbre de hachage (SOL ch.~6 ex.~9 et 10).}
+
+\aredi{Exemple pas à pas à prévoir : table de transactions, ensembles $C_k$ et $F_k$.}
+
+% ---------------------------------------------------------------------
+\subsection{Facteurs qui influencent la complexité}\label{sec:ap-complexite}
+% ---------------------------------------------------------------------
+
+\aredi{Diapo 111 ; TSK1 §6.2.5 : choix du seuil de support, nombre d'articles, nombre de transactions, largeur moyenne des transactions.}
+
+% ---------------------------------------------------------------------
+\subsection{Pour aller plus loin : méthodes alternatives et FP-growth}\label{sec:ap-fpgrowth}
+% ---------------------------------------------------------------------
+
+\aredi{Complément. TSK1 §6.5--6.6 ; HKP §6.2.4 : parcours du treillis, représentation verticale (Eclat) ; arbre FP et algorithme FP-growth \parencite{han-2000}.}
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:ap-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{Apriori pas à pas}\label{ex:ap-pas-a-pas}
+\aredi{Itemsets fréquents d'une table de transactions pour un \texttt{minsup} donné (SOL ch.~6 ex.~6).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : $C_k$ et $F_k$ à chaque étape.}
+\end{correction}
+
+\begin{exercice}{Générer les candidats}\label{ex:ap-candidats}
+\aredi{Candidats obtenus par fusion de 3-itemsets fréquents, avant et après élagage (SOL ch.~6 ex.~7).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : candidats et élagage.}
+\end{correction}
+
+\begin{exercice}{Compter les candidats}\label{ex:ap-comptage}
+\aredi{Nombre de candidats générés et élagués (SOL ch.~6 ex.~8) ; arbre de hachage (ex.~9 et 10).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calculs détaillés.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:ap-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Treillis et explosion combinatoire.}
+  \item \aredil{Principe d'Apriori (anti-monotonie du support).}
+  \item \aredil{Algorithme Apriori : génération, élagage, comptage.}
+  \item \aredil{Facteurs de complexité.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : étapes d'Apriori et complexité.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Dérouler Apriori à la main (exercice~\ref{ex:ap-pas-a-pas}).}
+  \item \aredil{Générer et élaguer des candidats (exercice~\ref{ex:ap-candidats}).}
+  \item \aredil{Compter les candidats (exercice~\ref{ex:ap-comptage}).}
+\end{itemize}
+\end{savoirfaire}

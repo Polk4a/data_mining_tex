@@ -1,0 +1,130 @@
+% =====================================================================
+%  Chapitre « Présentation générale de la fouille de données »
+%  Fichier importé par main.tex avec \include{chap_presentation}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Diapos 3--24 (introduction, ch.~1 du livre) ; TSK1 ch.~1 ; TSK2 ch.~1 ; HKP ch.~1 ; SOL ch.~1 (exercices 1 à 3).
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+\part{Fondations}\label{part:fondations}
+\partdesc{Ce qu'est la fouille de données, ses grandes tâches et ses défis, puis les données sur lesquelles elle travaille : types, qualité, prétraitement et mesures de proximité.}
+
+% =====================================================================
+\section{Présentation générale de la fouille de données}\label{chap:presentation}
+% =====================================================================
+
+\sourcesredac{Diapos 3--24 (introduction, ch.~1 du livre) ; TSK1 ch.~1 ; TSK2 ch.~1 ; HKP ch.~1 ; SOL ch.~1 (exercices 1 à 3).}
+\aredi{Point d'entrée du cours. Annoncer les questions auxquelles on saura répondre à la fin du chapitre (qu'est-ce que la fouille de données ? quelles tâches ? quels défis ?) et présenter les quatre blocs du cours : clustering, règles d'association, classification, compléments. Terminer par la transition vers le chapitre suivant (les données).}
+
+% ---------------------------------------------------------------------
+\subsection{Pourquoi fouiller les données ?}\label{sec:pres-role}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Fouille de données (data mining)}
+\aredi{Diapo 5 : extraction non triviale d'informations implicites, inconnues et potentiellement utiles à partir de grandes quantités de données ; exploration et analyse automatiques ou semi-automatiques pour découvrir des motifs. Diapo 6 : ce qui est et n'est pas de la fouille de données.}
+\end{definition}
+
+\begin{itemize}
+  \item \textbf{Problème.} \aredil{Diapos 3--4 : l'écart entre les données collectées et stockées et la capacité à les analyser, en commerce (achats, web, télécoms) et en science (astronomie, génomique, simulations).}
+  \item \textbf{Place dans le cours.} \aredil{Situer la fouille de données par rapport aux bases de données, aux statistiques et à l'apprentissage automatique ; annoncer le plan.}
+  \item \textbf{Exemple.} \aredil{Choisir un exemple fil rouge, repris dans les chapitres suivants.}
+\end{itemize}
+
+\aredi{Figure à prévoir : croissance des données collectées (points de vue commercial et scientifique, diapos 3--4).}
+
+% ---------------------------------------------------------------------
+\subsection{Le processus d'extraction de connaissances}\label{sec:pres-kdd}
+% ---------------------------------------------------------------------
+
+\aredi{Complément aux diapos. Processus KDD : sélection, prétraitement, transformation, fouille, interprétation et évaluation ; variante CRISP-DM. Placer la fouille de données dans cette chaîne. TSK1 §1.1 ; HKP §1.2 ; \parencite{fayyad-1996,chapman-2000}.}
+
+\aredi{Figure à prévoir : schéma du processus, de la donnée brute à la connaissance.}
+
+% ---------------------------------------------------------------------
+\subsection{Origines et disciplines voisines}\label{sec:pres-origines}
+% ---------------------------------------------------------------------
+
+\aredi{Diapo 7 : apprentissage automatique et intelligence artificielle, reconnaissance de formes, statistiques, bases de données ; calcul parallèle et distribué. TSK1 §1.3.}
+
+\aredi{Figure à prévoir : diagramme des disciplines qui nourrissent la fouille de données.}
+
+% ---------------------------------------------------------------------
+\subsection{Les grandes tâches de la fouille de données}\label{sec:pres-taches}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 8--9, 17, 21 : méthodes prédictives (classification, régression) et descriptives (clustering, règles d'association, détection d'anomalies). TSK1 §1.4.}
+
+\begin{pointcle}
+\aredi{Une phrase à retenir : prédire une variable ou décrire des structures dans les données ?}
+\end{pointcle}
+
+\aredi{Tableau à prévoir : tâche, question posée, type de sortie, chapitre du cours.}
+
+% ---------------------------------------------------------------------
+\subsection{Exemples d'applications}\label{sec:pres-applications}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 10--23 : classification (marketing direct, détection de fraude, attrition, catalogage d'objets célestes), clustering (segmentation de marché, regroupement de documents), règles d'association (promotion, gestion des rayons), détection d'anomalies (diapo 14), régression (diapo 17). Un exemple par tâche, avec ses données d'entrée et sa sortie.}
+
+% ---------------------------------------------------------------------
+\subsection{Défis de la fouille de données}\label{sec:pres-defis}
+% ---------------------------------------------------------------------
+
+\aredi{Diapo 24 : passage à l'échelle, dimensionnalité, données complexes et hétérogènes, qualité des données, propriété et distribution des données, préservation de la vie privée, données en flux. TSK1 §1.2 ; SOL ch.~1 ex.~3.}
+
+\begin{remarque}[Vie privée et éthique]
+\aredi{Risques liés à l'usage de données personnelles ; fausses découvertes (TSK2 ch.~10) ; HKP §13.4.}
+\end{remarque}
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:pres-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{Fouille de données ou non ?}\label{ex:pres-nature}
+\aredi{Liste d'activités à classer : relève ou non de la fouille de données (SOL ch.~1 ex.~1).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : justification pour chaque activité.}
+\end{correction}
+
+\begin{exercice}{Choisir la tâche}\label{ex:pres-tache}
+\aredi{Scénarios d'un moteur de recherche ou d'une banque : quelle tâche (clustering, classification, règles, anomalies) ? (SOL ch.~1 ex.~2).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : tâche retenue et justification.}
+\end{correction}
+
+\begin{exercice}{Données et vie privée}\label{ex:pres-vie-privee}
+\aredi{Jeux de données où la vie privée pose problème (SOL ch.~1 ex.~3).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : discussion argumentée.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:pres-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Définition et place de la fouille de données dans le processus KDD.}
+  \item \aredil{Tâches prédictives et tâches descriptives.}
+  \item \aredil{Principaux défis : échelle, dimensionnalité, qualité, vie privée.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : tâches, exemples et chapitres du cours.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Dire si une activité relève de la fouille de données.}
+  \item \aredil{Associer un besoin à une tâche de fouille de données.}
+  \item \aredil{Repérer un problème de vie privée dans un jeu de données.}
+\end{itemize}
+\end{savoirfaire}

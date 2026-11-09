@@ -1,0 +1,134 @@
+% =====================================================================
+%  Chapitre « Les données : types, qualité, prétraitement et proximité »
+%  Fichier importé par main.tex avec \include{chap_donnees}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Chapitre de complément, prérequis des TD (non couvert par les 176 diapos) : TSK1 ch.~2 et ch.~3, annexe B (ACP) ; HKP ch.~2--3 ; ZM ch.~1--3 et 7 ; TD §3 (centrage-réduction et ACP) ; SOL ch.~2--3.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+% =====================================================================
+\section{Les données : types, qualité, prétraitement et proximité}\label{chap:donnees}
+% =====================================================================
+
+\sourcesredac{Chapitre de complément, prérequis des TD (non couvert par les 176 diapos) : TSK1 ch.~2 et ch.~3, annexe B (ACP) ; HKP ch.~2--3 ; ZM ch.~1--3 et 7 ; TD §3 (centrage-réduction et ACP) ; SOL ch.~2--3.}
+\aredi{Transition depuis le chapitre précédent : toute méthode de fouille de données part d'un jeu de données et d'une manière de comparer des objets. Annoncer le plan : types de données, qualité, prétraitement (dont la standardisation et l'ACP utilisées dans le TD), mesures de proximité, exploration.}
+
+% ---------------------------------------------------------------------
+\subsection{Objets, attributs et types de données}\label{sec:don-role}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Jeu de données, objet, attribut}
+\aredi{TSK1 §2.1 ; HKP §2.1 : un jeu de données est un ensemble d'objets (enregistrements, points) décrits par des attributs (variables).}
+\end{definition}
+
+\begin{itemize}
+  \item \textbf{Problème.} \aredil{Des attributs de natures différentes appellent des traitements et des mesures de proximité différents.}
+  \item \textbf{Place dans le cours.} \aredil{Prérequis des parties II à IV : tableaux de points (clustering), transactions (règles d'association), enregistrements étiquetés (classification).}
+  \item \textbf{Exemple.} \aredil{Country-data : 167 objets décrits par 9 attributs quantitatifs (TD §3).}
+\end{itemize}
+
+\aredi{Types d'attributs : nominal, ordinal, intervalle, rapport ; discret ou continu ; attributs asymétriques. Tableau à prévoir : type, opérations permises, exemples (SOL ch.~2 ex.~2).}
+
+\aredi{Types de jeux de données : matrice de données, transactions, documents, séries temporelles, graphes (TSK1 §2.1.2).}
+
+% ---------------------------------------------------------------------
+\subsection{Qualité des données}\label{sec:don-qualite}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §2.2 ; HKP §3.2 : bruit, valeurs aberrantes, valeurs manquantes, données dupliquées, incohérences ; problèmes de mesure et de collecte. SOL ch.~2 ex.~12 (bruit et anomalies).}
+
+% ---------------------------------------------------------------------
+\subsection{Prétraitement des données}\label{sec:don-pretraitement}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §2.3 ; HKP ch.~3 : agrégation, échantillonnage, réduction de dimension, sélection et création de variables, discrétisation et binarisation, transformation de variables.}
+
+\begin{definition}{Standardisation (centrage-réduction)}
+\aredi{Pourquoi mettre toutes les variables à la même échelle avant de calculer des distances (TD §3 : la variable gdpp domine les autres) ; formule $z=(x-\mu)/\sigma$ ; effet sur les clusters.}
+\end{definition}
+
+\begin{remarque}[Quand ne pas standardiser]
+\aredi{Cas où les échelles portent une information ; sensibilité aux valeurs aberrantes.}
+\end{remarque}
+
+% ---------------------------------------------------------------------
+\subsection{Réduction de dimension : l'analyse en composantes principales}\label{sec:don-acp}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 annexe B.1 ; ZM ch.~7 ; \parencite{jolliffe-2016}. Idée, matrice de covariance, valeurs et vecteurs propres, variance expliquée, projection sur deux composantes (squelette NumPy du TD §3). Figure à prévoir : projection en deux dimensions du jeu Country-data.}
+
+\begin{pointcle}
+\aredi{Une phrase à retenir : l'ACP cherche les directions qui conservent le plus de variance.}
+\end{pointcle}
+
+% ---------------------------------------------------------------------
+\subsection{Mesures de similarité et de dissimilarité}\label{sec:don-proximite}
+% ---------------------------------------------------------------------
+
+\aredi{TSK1 §2.4 ; HKP §2.4 : distances euclidienne, de Manhattan et de Minkowski ; similarité cosinus ; coefficients de Jaccard et de concordance simple ; corrélation ; propriétés d'une distance ; choisir la bonne mesure (TSK1 §2.4.7).}
+
+\begin{definition}{Matrice de proximité}
+\aredi{Matrice symétrique des distances (ou des similarités) entre paires d'objets ; passage similarité vers distance par $d=1-s$ (TD §2).}
+\end{definition}
+
+\aredi{Tableau à prévoir : mesure, type de données adapté, propriétés. SOL ch.~2 ex.~18 à 20.}
+
+% ---------------------------------------------------------------------
+\subsection{Explorer et visualiser les données}\label{sec:don-exploration}
+% ---------------------------------------------------------------------
+
+\aredi{Section optionnelle. TSK1 ch.~3 (chapitre en ligne de TSK2) : statistiques descriptives, histogrammes, boîtes à moustaches, nuages de points, visualisation de données multidimensionnelles ; HKP §2.2--2.3.}
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:don-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{Types d'attributs}\label{ex:don-types}
+\aredi{Classer des attributs (binaire, discret, continu ; nominal, ordinal, intervalle, rapport), SOL ch.~2 ex.~2.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : classement justifié.}
+\end{correction}
+
+\begin{exercice}{Calculer des proximités}\label{ex:don-proximites}
+\aredi{Calculer distances et similarités sur des vecteurs donnés (SOL ch.~2 ex.~19).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calculs détaillés.}
+\end{correction}
+
+\begin{exercice}{Standardiser puis projeter}\label{ex:don-standardiser}
+\aredi{Petit jeu de données : centrer-réduire, matrice de covariance, première composante (TD §3).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : étapes du calcul.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:don-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Les types d'attributs et de jeux de données.}
+  \item \aredil{Les problèmes de qualité et les prétraitements courants.}
+  \item \aredil{Standardisation et ACP : pourquoi et comment.}
+  \item \aredil{Les mesures de proximité et leurs propriétés.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : mesures de proximité, formules et cas d'usage.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Identifier le type d'un attribut et en déduire les opérations permises.}
+  \item \aredil{Choisir et calculer une mesure de proximité adaptée.}
+  \item \aredil{Standardiser des données et les projeter par ACP.}
+\end{itemize}
+\end{savoirfaire}

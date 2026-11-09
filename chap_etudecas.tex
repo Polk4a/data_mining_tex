@@ -1,0 +1,119 @@
+% =====================================================================
+%  Chapitre « Étude de cas : regrouper des pays »
+%  Fichier importé par main.tex avec \include{chap_etudecas}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : TD clustering §3 (jeu Country-data.csv, 167 pays décrits par 9 variables) ; \parencite{country-data,jolliffe-2016} ; chapitres~\ref{chap:donnees}, \ref{chap:kmeans}, \ref{chap:hierarchique} et~\ref{chap:dbscan} du cours.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+% =====================================================================
+\section{Étude de cas : regrouper des pays}\label{chap:etudecas}
+% =====================================================================
+
+\sourcesredac{TD clustering §3 (jeu Country-data.csv, 167 pays décrits par 9 variables) ; \parencite{country-data,jolliffe-2016} ; chapitres~\ref{chap:donnees}, \ref{chap:kmeans}, \ref{chap:hierarchique} et~\ref{chap:dbscan} du cours.}
+\aredi{Transition : application complète du clustering à un jeu de données réel. Annoncer le plan : le jeu de données, la préparation (centrage-réduction et ACP), K-means, clustering hiérarchique, interprétation, limites.}
+
+% ---------------------------------------------------------------------
+\subsection{Le jeu de données Country-data}\label{sec:ec-donnees}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Country-data}
+\aredi{Fichier CSV de 167 pays décrits par 9 variables (TD §3, source Kaggle \parencite{country-data}) ; lecture, stockage des noms de pays pour étiqueter les figures.}
+\end{definition}
+
+\begin{itemize}
+  \item \textbf{Problème.} \aredil{Regrouper des pays selon des indicateurs socio-économiques.}
+  \item \textbf{Place dans le cours.} \aredil{Reprend le code des chapitres~\ref{chap:kmeans} et~\ref{chap:hierarchique}.}
+  \item \textbf{Exemple.} \aredil{Première ligne du fichier à reproduire dans le compte rendu.}
+\end{itemize}
+
+\aredi{Tableau à prévoir : les neuf variables, leur unité et leur échelle.}
+
+% ---------------------------------------------------------------------
+\subsection{Préparer les données}\label{sec:ec-preparation}
+% ---------------------------------------------------------------------
+
+\aredi{TD §3 : neuf dimensions non visualisables ; échelles très différentes (la variable gdpp domine) ; centrage-réduction puis ACP à deux composantes (chapitre~\ref{chap:donnees}) ; squelette NumPy du TD ; vérification des premières lignes du résultat.}
+
+\par\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Python]
+# À rédiger : code Python : lecture du CSV, centrage-réduction, ACP
+\end{lstlisting}
+\end{minipage}\par
+
+% ---------------------------------------------------------------------
+\subsection{Clustering K-means}\label{sec:ec-kmeans}
+% ---------------------------------------------------------------------
+
+\aredi{TD §3 : réutiliser le code du chapitre~\ref{chap:kmeans} pour $k=2$ et $k=3$ ; figures annotées par le nom des pays.}
+
+% ---------------------------------------------------------------------
+\subsection{Clustering hiérarchique}\label{sec:ec-hierarchique}
+% ---------------------------------------------------------------------
+
+\aredi{TD §3 : réutiliser le code du chapitre~\ref{chap:hierarchique} (\texttt{linkage} accepte la liste de points) ; lien simple et lien complet ; dendrogrammes.}
+
+% ---------------------------------------------------------------------
+\subsection{Interpréter les résultats}\label{sec:ec-interpretation}
+% ---------------------------------------------------------------------
+
+\aredi{TD §3 : équilibre des clusters ; proximité des pays dans un cluster comparée à leur proximité sur la carte du monde ; proximités attendues et surprenantes ; variabilité des résultats de K-means selon l'initialisation aléatoire.}
+
+% ---------------------------------------------------------------------
+\subsection{Limites de l'étude et pistes}\label{sec:ec-limites}
+% ---------------------------------------------------------------------
+
+\aredi{Variance expliquée par deux composantes, choix de $k$ (chapitre~\ref{chap:dbscan}), autres algorithmes, validité des conclusions.}
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:ec-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{Variance expliquée}\label{ex:ec-variance}
+\aredi{Part de la variance conservée par les deux premières composantes.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : calcul et commentaire.}
+\end{correction}
+
+\begin{exercice}{Comparer k = 2 et k = 3}\label{ex:ec-k}
+\aredi{Comparer les deux clusterings (SSE, silhouette, lisibilité).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : comparaison.}
+\end{correction}
+
+\begin{exercice}{Sensibilité à l'initialisation}\label{ex:ec-init}
+\aredi{Relancer K-means avec des centroïdes initiaux aléatoires et comparer.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : discussion.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:ec-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Le workflow complet : lecture, préparation, clustering, interprétation.}
+  \item \aredil{Rôle de la standardisation et de l'ACP.}
+  \item \aredil{Comparer K-means et clustering hiérarchique sur un cas réel.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : étapes de l'étude de cas et chapitres associés.}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Quantifier la variance expliquée par l'ACP (exercice~\ref{ex:ec-variance}).}
+  \item \aredil{Comparer plusieurs valeurs de $k$ (exercice~\ref{ex:ec-k}).}
+  \item \aredil{Évaluer la stabilité d'un clustering (exercice~\ref{ex:ec-init}).}
+\end{itemize}
+\end{savoirfaire}

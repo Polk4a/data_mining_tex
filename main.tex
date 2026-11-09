@@ -1,0 +1,483 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  COURS DE DATA MINING -- basé sur le template INSA CENTRE VAL DE LOIRE : main.tex
+%
+%  SQUELETTE : cette version ne contient aucun contenu rédigé. Chaque chapitre est un fichier
+%  avec ses sections, ses encadrés, ses exercices et son récapitulatif, remplis de repères gris
+%  « À rédiger : ... » qui donnent les sources (diapos, livres, TD) et le contenu attendu.
+%  - Chaque partie du document est un fichier séparé, importé plus bas avec
+%    \include{...} : pagetitre, introduction, chap_presentation, chap_<nom> ...,
+%    conclusion. Ces fichiers ne contiennent ni préambule ni \begin{document}. Un chapitre
+%    commence par \section{...} (la classe est article : un chapitre = une \section) ;
+%    l'introduction et la conclusion sont des \section* ajoutées au sommaire.
+%  - Un chapitre = un fichier chap_<nom>.tex. L'ordre des chapitres (et donc leur numéro)
+%    est celui des \include plus bas : pour réordonner, déplacer une ligne.
+%  - Le cours est découpé en six parties (\part), qui reprennent le plan des supports :
+%    I Fondations, II Analyse de clusters, III Analyse d'associations, IV Classification,
+%    V Compléments, VI Mettre en œuvre, auxquelles s'ajoute après la conclusion la partie VII
+%    Auto-évaluation (QCM.tex : 136 questions et leurs corrigés). Chaque \part est écrite en tête du
+%    premier chapitre de la partie (chap_presentation, chap_clusters, chap_associations,
+%    chap_classification, chap_anomalies, chap_outils), juste avant son \section : si l'on déplace ce
+%    chapitre, déplacer aussi la \part. La partie VII est écrite en tête de QCM.tex.
+%  - Repères de rédaction : \aredi{...} (paragraphe) et \aredil{...} (en ligne) affichent les
+%    consignes « À rédiger » ; \notesredacfalse (plus bas) les masque tous.
+%  - Nouveau document : modifier le bloc « Informations du document »,
+%    ajouter ou retirer des \include, décommenter les sections utiles
+%    (résumés, table des illustrations, liste des algorithmes, annexes).
+%  - Compilation : pdflatex main, biber main, pdflatex main, pdflatex main.
+%    (deux passes de pdflatex au minimum : sommaire, renvois, page de titre TikZ)
+%  - Couleurs de la charte : insarouge (principale) et insagris (secondaire),
+%    relevées sur le logo INSA. À utiliser dans les chapitres (figures, tableaux).
+%  - Glossaire : entrées dans glossaire.tex, appel \gls{kmeans} dans le texte.
+%    Bibliographie : références dans sources.bib, appel \parencite{cle}.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass[10pt]{article}
+
+%%%%% Informations du document (à modifier pour chaque document) %%%%%
+\newcommand{\doctitre}{Data Mining}
+\newcommand{\docsoustitre}{Notes de cours -- Fouille de données}
+\newcommand{\doctagline}{De la donnée brute à la connaissance : clustering, règles d'association et classification}
+\newcommand{\docauteur}{Niels LOPEZ}
+\newcommand{\docprof}{STI 5A - ASL-IA} % à vérifier : promotion concernée par ce cours
+\newcommand{\docecole}{INSA Centre Val de Loire}
+\newcommand{\docdate}{\aujourdhui}
+% Nombre de pages de garde au début du document : la page de titre (pagetitre.tex) ou des pages
+% importées en PDF (\includepdf). Elles sont comptées dans la numérotation (le numéro affiché est
+% celui de la page du PDF, sans décalage) mais n'ont ni en-tête ni numéro : le logo n'apparaît
+% qu'après elles. 1 = la page de titre seule ; 0 = aucune page de garde.
+\newcounter{pagesdegarde}
+\setcounter{pagesdegarde}{1}
+
+%%%%% Package de base %%%%%
+\usepackage{graphicx} % pour insérer des images
+\graphicspath{{images/}}
+\usepackage{float} % pour placer les images ([H])
+
+\usepackage{amsmath}% pour les équations
+\usepackage{amssymb}% pour les symboles mathématiques (\mathbb, ...)
+\numberwithin{figure}{section}%pour les numérotations des figures
+\numberwithin{equation}{section}%idem pour les équations
+\numberwithin{table}{section}%idem pour les tableaux
+
+\usepackage{array}%pour les tableaux
+\usepackage{makecell}  % idem
+
+\usepackage[delan,parigot]{guillotime}
+
+\usepackage[utf8]{inputenc}%pour glossaire
+\usepackage[T1]{fontenc}
+\usepackage{lmodern} % police Latin Modern (équivalent de Computer Modern en T1)
+% Pas de ligature en police machine à écrire : \texttt{--option} garde ses deux tirets
+% (sans cela, \texttt{--} est composé comme un tiret demi-cadratin). Aucune autre fonction de microtype.
+\usepackage[protrusion=false,expansion=false,tracking=false,kerning=false,spacing=false]{microtype}
+\DisableLigatures[-]{encoding = *, family = tt*}
+\setlength{\emergencystretch}{2em} % tolère un espacement un peu plus lâche plutôt qu'une ligne qui déborde
+\usepackage[french]{babel}
+
+%%%%% Charte graphique INSA CVL %%%%%
+\usepackage{xcolor}
+\definecolor{insarouge}{HTML}{E42618} % rouge du logo INSA (couleur principale)
+\definecolor{insagris}{HTML}{5F5F5F}  % gris du logo INSA (couleur secondaire)
+% Couleurs complémentaires des schémas et des encadrés
+\definecolor{insaorange}{HTML}{C57F17}  % contour et flèches des éléments « voisins »
+\definecolor{insapeche}{HTML}{FCDDB0}   % fond des éléments « voisins »
+\definecolor{insapeche2}{HTML}{FCE2BB}  % fond des encadrés d'idée
+
+%%%%% Pour la biblio %%%%%
+\usepackage{csquotes}
+\usepackage[backend=biber,style=apa]{biblatex} % pour la biblio
+\addbibresource{sources.bib} % fichier contenant les références
+% autorise les coupures de ligne dans les URL et les DOI de la bibliographie
+\setcounter{biburlnumpenalty}{100}
+\setcounter{biburlucpenalty}{100}
+\setcounter{biburllcpenalty}{100}
+
+%%%%% Pour les lignes de code %%%%%
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{insagris!8},
+  frame=single,
+  rulecolor=\color{insagris!60},
+  breaklines=true,
+  upquote=true, % apostrophes droites dans le code (commandes SQL, shell)
+  % lettres accentuées (UTF-8) dans les commentaires des listings
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1 {à}{{\`a}}1 {â}{{\^a}}1
+           {î}{{\^i}}1 {ï}{{\"i}}1 {ô}{{\^o}}1 {ù}{{\`u}}1 {û}{{\^u}}1 {ç}{{\c c}}1
+           {É}{{\'E}}1 {È}{{\`E}}1 {À}{{\`A}}1 {Ç}{{\c C}}1 {œ}{{\oe}}1
+}
+\lstdefinestyle{terminal}{
+  backgroundcolor=\color{black!5},
+  basicstyle=\ttfamily\small\color{black},
+  frame=single,
+  framerule=0pt,
+  xleftmargin=1em,
+  showstringspaces=false,
+  breaklines=true,
+  escapeinside={(*@}{@*)},
+}
+\newcommand{\prompt}{\textcolor{gray}{\texttt{user@linux:~\$}} }
+\lstdefinestyle{darkterminal}{
+  backgroundcolor=\color{black},
+  basicstyle=\ttfamily\small\color{green},
+  frame=single,
+  framerule=0pt,
+  xleftmargin=1em,
+  breaklines=true,
+  showstringspaces=false
+}
+\lstdefinestyle{verbatimlike}{
+    basicstyle=\ttfamily\small,     % police type machine à écrire, comme verbatim
+    breaklines=true,                % retour automatique à la ligne
+    breakatwhitespace=false,        % casse les mots si nécessaire
+    showstringspaces=false,         % pas de soulignement des espaces dans les chaînes
+    numbers=none,                   % pas de numérotation
+    frame=none,                     % pas de cadre
+    framerule=0pt,                  % épaisseur de la bordure à 0
+    rulecolor=\color{black},        % couleur du cadre (inutile ici)
+    backgroundcolor=,               % pas de fond
+    tabsize=4,                      % largeur d'une tabulation
+    keepspaces=true,                % préserve les espaces consécutifs
+    columns=flexible                % adapte les colonnes pour éviter les débordements
+}
+
+\usepackage{fancyvrb} %pour les retours à la ligne dans verbatim
+
+\usepackage{enumitem} %pour les listes de puces
+\setlist[itemize,1]{label=\textcolor{insarouge}{\textemdash}} % puces rouges
+
+\usepackage{changepage} %pour dépasser dans les marges
+\usepackage{subcaption}    % pour gérer des figures côte à côte
+
+\usepackage[version=4]{mhchem}   % pour les équations chimiques
+\usepackage{booktabs}            % tableau plus soigné (optionnel, sinon \hline suffit)
+
+%%%%% Algorithmes (pseudo-code : K-means, Apriori, Hunt...) %%%%%
+\usepackage{algorithm}            % flottant « Algorithme » avec légende et numéro
+\usepackage[noend]{algpseudocode} % pseudo-code : \State, \If, \For, \While...
+\floatname{algorithm}{Algorithme}
+\renewcommand{\listalgorithmname}{Liste des algorithmes}
+\numberwithin{algorithm}{section} % numérotation par chapitre : Algorithme 4.1
+\algrenewcommand\algorithmicrequire{\textbf{Entrée :}}
+\algrenewcommand\algorithmicensure{\textbf{Sortie :}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{alors}}
+\algrenewcommand\algorithmicelse{\textbf{sinon}}
+\algrenewcommand\algorithmicfor{\textbf{pour}}
+\algrenewcommand\algorithmicforall{\textbf{pour tout}}
+\algrenewcommand\algorithmicdo{\textbf{faire}}
+\algrenewcommand\algorithmicwhile{\textbf{tant que}}
+\algrenewcommand\algorithmicrepeat{\textbf{répéter}}
+\algrenewcommand\algorithmicuntil{\textbf{jusqu'à}}
+\algrenewcommand\algorithmicreturn{\textbf{retourner}}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc, shapes.geometric, babel,
+                decorations.pathmorphing, decorations.pathreplacing, patterns} % pour les graphs
+\usepackage{adjustbox}
+
+%%%%% Styles TikZ pour les schémas (utilisés dans tous les chapitres) %%%%%
+% svc    : boîte d'un composant (étape, algorithme, jeu de données)   svcgris : composant secondaire
+% bus    : barre horizontale (prétraitement, interface)               flux   : flèche entre deux composants
+\tikzset{
+  svc/.style     = {draw=insarouge, fill=insarouge!8, thick, rounded corners=2pt,
+                    minimum height=7mm, inner sep=3pt, align=center},
+  svcgris/.style = {draw=insagris, fill=insagris!8, thick, rounded corners=2pt,
+                    minimum height=7mm, inner sep=3pt, align=center},
+  bus/.style     = {draw=insagris, fill=insagris!15, thick, minimum height=6mm, align=center},
+  flux/.style    = {-{Stealth[length=2mm]}, thick, insagris},
+}
+% Schémas : pastilles colorées par rôle, flèches étiquetées, encadré d'idée.
+%   pcli  : entrée ou acteur (données, utilisateur)   pfoc : élément au centre du schéma (rouge plein)
+%   psvc  : autre élément (pêche)                     pdat : donnée, ensemble, résultat (rose)
+%   pgris : support, infrastructure                   etiqf: étiquette posée sur une flèche
+%   fluxo / fluxr / fluxd : flèche orange / rouge / rouge pointillée
+%   callout : encadré pêche sous le schéma            num : pastille numérotée d'une étape
+% Diagrammes de séquence : acteur (en-tête), vie (ligne de vie), msg / rep (message / réponse),
+%   macros \seqmsg et \seqrep (définies sous le \tikzset)
+\tikzset{
+  pastille/.style = {rounded corners=0.3cm, minimum height=0.65cm, inner xsep=7pt, inner ysep=3pt,
+                     thick, align=center, font=\footnotesize\bfseries},
+  pcli/.style  = {pastille, draw=insarouge, fill=white, text=insarouge},
+  pfoc/.style  = {pastille, draw=black, fill=insarouge, text=white, line width=1.2pt},
+  psvc/.style  = {pastille, draw=insaorange, fill=insapeche, text=black},
+  pdat/.style  = {pastille, draw=insarouge!90!black, fill=insarouge!30, text=black},
+  pgris/.style = {pastille, draw=insagris, fill=insagris!12, text=black},
+  etiqf/.style = {fill=white, inner sep=1.5pt, font=\scriptsize, text=insagris, align=center},
+  fluxo/.style = {-{Stealth[length=2mm]}, thick, insaorange},
+  fluxr/.style = {-{Stealth[length=2mm]}, thick, insarouge},
+  fluxd/.style = {-{Stealth[length=2mm]}, thick, insarouge, dashed},
+  callout/.style = {fill=insapeche2, rounded corners=3pt, inner sep=5pt, align=center,
+                    font=\footnotesize},
+  num/.style   = {circle, fill=insarouge, text=white, font=\scriptsize\bfseries, inner sep=1pt,
+                  minimum size=4.5mm},
+  acteur/.style = {draw=insarouge, fill=insarouge!8, thick, rounded corners=2pt, minimum height=0.7cm,
+                   minimum width=2.2cm, align=center, font=\footnotesize\bfseries, inner sep=3pt},
+  vie/.style   = {insagris!70, dashed, thin},
+  msg/.style   = {-{Stealth[length=2mm]}, thick, insagris},
+  rep/.style   = {-{Stealth[length=2mm]}, thick, insagris, dashed},
+}
+% Messages d'un diagramme de séquence : \seqmsg{x de départ}{x d'arrivée}{y}{numéro (ou vide)}{étiquette}
+% (flèche pleine) et \seqrep (flèche pointillée = réponse). La pastille numérotée se place du côté de
+% l'émetteur, hors de la flèche, pour ne pas recouvrir l'étiquette posée au-dessus.
+\newcommand{\seqmsg}[5]{%
+  \draw[msg] (#1,#3) -- (#2,#3) node[midway, above=1pt, font=\footnotesize, align=center, text=black, fill=white, inner sep=1pt] {#5};%
+  \ifx\relax#4\relax\else\node[num] at ({#1+(#2>#1?-0.4:0.4)},#3) {#4};\fi}
+\newcommand{\seqrep}[5]{%
+  \draw[rep] (#1,#3) -- (#2,#3) node[midway, above=1pt, font=\footnotesize, align=center, text=black, fill=white, inner sep=1pt] {#5};%
+  \ifx\relax#4\relax\else\node[num] at ({#1+(#2>#1?-0.4:0.4)},#3) {#4};\fi}
+
+%%%%% Encadrés (définitions, résultats, remarques, récapitulatifs, exercices) %%%%%
+\usepackage[skins,breakable]{tcolorbox}
+\tcbset{boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+\newtcolorbox{definition}[1]{colback=insarouge!4,colframe=insarouge,
+  fonttitle=\bfseries,title={#1}}
+\newtcolorbox{resultat}[1]{colback=insarouge!10,colframe=insarouge!65!black,boxrule=1pt,
+  fonttitle=\bfseries,title={#1}}
+\newtcolorbox{remarque}[1][Remarque]{colback=insagris!7,colframe=insagris,
+  fonttitle=\bfseries,title={#1}}
+% Idée à retenir en une phrase, sans titre (même pêche que l'encadré sous les schémas)
+\newtcolorbox{pointcle}{colback=insapeche2,colframe=insaorange,boxrule=0.5pt,arc=3pt}
+% Récapitulatifs de fin de chapitre : points à retenir et savoir-faire
+\newtcolorbox{aretenir}{colback=insarouge!6,colframe=insarouge,boxrule=1pt,
+  fonttitle=\bfseries,title={À retenir}}
+\newtcolorbox{savoirfaire}{colback=insagris!6,colframe=insagris,
+  fonttitle=\bfseries,title={Savoir-faire}}
+% Exercices (numérotés dans la section, cités par \ref{...}) et leur correction
+\newcounter{exercice}[section]
+\renewcommand{\theexercice}{\thesection.\arabic{exercice}}
+\newtcolorbox{exercicebox}[1]{colback=white,
+  colframe=insarouge,boxrule=0.8pt,fonttitle=\bfseries,coltitle=white,
+  colbacktitle=insarouge,title={Exercice~\theexercice\ --- #1}}
+% \refstepcounter est appelé avant la boîte : \label{...} placé dans l'énoncé donne le bon numéro
+\newenvironment{exercice}[1]{\refstepcounter{exercice}\begin{exercicebox}{#1}}{\end{exercicebox}}
+% Début d'une correction : le mot « Correction. » reste sur la même page que la première question
+\makeatletter
+\newcommand{\corrstart}{%
+  \captionsetup{hypcap=false}%
+  \textbf{\color{insagris}Correction.}\par\nobreak
+  \let\corr@oldparagraph\paragraph
+  \renewcommand{\paragraph}[1]{\corr@oldparagraph{##1}\@secpenalty=-300\relax}%
+  \@secpenalty=10000\relax}
+\makeatother
+\newtcolorbox{correction}{breakable,colback=insagris!5,colframe=insagris,boxrule=0pt,
+  toprule=0pt,bottomrule=0pt,rightrule=0pt,leftrule=2.5pt,sharp corners,
+  before upper={\corrstart}}
+
+%%%%% Repères de rédaction du squelette %%%%%
+% \aredi{...}  : paragraphe de repère « À rédiger » (contenu attendu, sources) ;
+% \aredil{...} : même repère, en ligne (dans une liste, un exercice, une case de tableau ; \leavevmode évite
+%   une ligne vide en tête de cellule, qu'une commande \color lancée en mode vertical provoquerait) ;
+% \sourcesredac{...} : sources du chapitre, en tête de chapitre.
+% Mettre \notesredacfalse pour masquer tous les repères (par exemple une fois le cours rédigé).
+\newif\ifnotesredac
+\notesredactrue
+\newcommand{\aredi}[1]{\ifnotesredac\par\noindent{\small\slshape\color{insagris}[À rédiger : #1]}\par\fi}
+\newcommand{\aredil}[1]{\ifnotesredac\leavevmode{\small\slshape\color{insagris}[À rédiger : #1]}\fi}
+\newcommand{\sourcesredac}[1]{\ifnotesredac\par\noindent{\small\color{insagris}\textbf{Sources du chapitre :} #1}\par\fi}
+
+%%%%% Titres de sections (rouge INSA) %%%%%
+\usepackage{titlesec}
+\titleformat{\section}
+  {\fontsize{15}{18}\selectfont\bfseries\color{insarouge}}{\thesection}{0.7em}{}
+  [{\vspace{0.5ex}\color{insarouge}\titlerule[0.8pt]}]
+% Titres non numérotés (\section*, sommaire, résumés) : même style. Le filet n'est tracé que si le titre
+% n'est pas vide (les titres vides servent à masquer le titre automatique de la liste des figures ou du glossaire).
+\newsavebox{\insatitbox}
+\newcommand{\insatitrenn}[1]{%
+  \sbox{\insatitbox}{\ignorespaces#1\unskip}%
+  \ifdim\wd\insatitbox=0pt\else #1\par\nobreak\vspace{0.5ex}{\color{insarouge}\hrule height 0.8pt}\fi}
+\titleformat{name=\section,numberless}
+  {\fontsize{15}{18}\selectfont\bfseries\color{insarouge}}{}{0pt}{\insatitrenn}
+\titleformat{\subsection}
+  {\fontsize{12}{14.5}\selectfont\bfseries\color{insarouge}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}
+  {\fontsize{10.5}{13}\selectfont\bfseries\color{insagris}}{\thesubsubsection}{0.7em}{}
+\titleformat{\paragraph}[runin]
+  {\normalfont\normalsize\bfseries\color{insagris}}{\theparagraph}{0.7em}{}
+\titlespacing*{\paragraph}{0pt}{1.5ex plus .5ex minus .2ex}{0.6em}
+\titlespacing*{\section}{0pt}{3ex plus 1ex minus .2ex}{1.8ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{2.5ex plus 1ex minus .2ex}{1.2ex plus .2ex}
+\titlespacing*{\subsubsection}{0pt}{2ex plus .5ex minus .2ex}{1ex plus .2ex}
+% Parties (\part) : bandeau en tête du premier chapitre de la partie. La classe article ne saute pas de
+% page avant \part ; le chapitre commençant déjà en haut de page (\include), le bandeau y est placé.
+% \partdesc{...} ajoute une phrase de présentation sous le titre de la partie.
+\titleformat{\part}[display]
+  {\normalfont\bfseries\color{insarouge}}
+  {\fontsize{11}{13}\selectfont Partie~\thepart}{3pt}
+  {\fontsize{22}{26}\selectfont}
+  [{\vspace{0.6ex}\color{insagris}\titlerule[1.4pt]}]
+\titlespacing*{\part}{0pt}{0pt}{1.2ex}
+% Entrée de partie dans le sommaire : plus compacte que le réglage par défaut de la classe article
+\makeatletter
+\renewcommand*\l@part[2]{%
+  \ifnum \c@tocdepth >-2\relax
+    \addpenalty{-\@highpenalty}\addvspace{0.9em \@plus\p@}%
+    \begingroup\parindent\z@ \rightskip\@pnumwidth \parfillskip-\@pnumwidth
+      {\leavevmode\bfseries\color{insarouge} #1\hfil \hb@xt@\@pnumwidth{\hss #2}}\par\nobreak
+    \endgroup\@nobreaktrue % garde le titre de partie avec le premier chapitre qui suit
+  \fi}
+% numéros de sous-section à deux chiffres (12.10, 14.11\dots) : colonne de numéro un peu plus large
+\renewcommand*\l@subsection{\@dottedtocline{2}{1.5em}{2.8em}}
+\makeatother
+\newcommand{\partdesc}[1]{\par\noindent{\color{insagris}\itshape #1}\par\vspace{3ex}}
+
+%%%%% Pour le glossaire %%%%%
+\usepackage[hidelinks]{hyperref} %pour rendre les liens cliquables
+\hypersetup{pdftitle={\doctitre}, pdfauthor={\docauteur}, pdfsubject={\docsoustitre}}
+\usepackage[nonumberlist]{glossaries}
+\renewcommand{\glstextformat}[1]{\textcolor{insarouge}{#1}} %pour colorer les mots glossariés
+%\makeglossaries
+\makenoidxglossaries % pas de makeindex : deux passes de pdflatex suffisent
+\input{glossaire} % charge les entrées depuis glossaire.tex
+
+%%%%% Pour les corner images : logo INSA, titre du document, filet rouge %%%%%
+\usepackage{eso-pic} % for corner picutres
+\usepackage{ifthen}
+\AddToShipoutPictureBG{%
+ \ifthenelse{\value{page}>\value{pagesdegarde}}{%
+  % logo INSA en haut à gauche
+  \put(0.5cm,\paperheight-1.5cm){\includegraphics[width=6cm]{images/logo_insa.png}}%
+  % titre du document en haut à droite
+  \put(\paperwidth-0.5cm,\paperheight-0.9cm){\makebox(0,0)[r]{%
+    \normalfont\normalsize% (évite d'hériter du gras ou de la taille du texte en cours de page)
+    \renewcommand{\arraystretch}{1}% (évite d'hériter d'un \arraystretch réglé dans un tableau en cours de page)
+    \begin{tabular}{@{}r@{}}
+      {\bfseries\color{insarouge}\doctitre}\\
+      {\footnotesize\color{insagris}\docsoustitre}
+    \end{tabular}}}%
+  % filet rouge sous l'en-tête
+  \put(0.5cm,\paperheight-1.8cm){\color{insarouge}\rule{\dimexpr\paperwidth-1cm\relax}{1pt}}%
+ }{}%
+}
+
+%%%%% Numéro de page (rouge, centré en bas) %%%%%
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\bfseries\textcolor{insarouge}{\thepage}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[C]{\small\bfseries\textcolor{insarouge}{\thepage}}%
+}
+
+%%%%% Coupures de ligne : évite les débordements dans les marges %%%%%
+\setlength{\emergencystretch}{1.5em}
+
+%%%%% Marges %%%%%
+\usepackage[a4paper,
+            top=3.5cm,
+            bottom=2.5cm,
+            left=2.2cm,
+            right=2.2cm,
+            headheight=14pt]{geometry}
+
+%%%%% Import de pages PDF (par exemple une page de garde) %%%%%
+% Import de pages PDF, par exemple une page de garde :
+%   \includepdf[pages={1,2}]{page1.pdf}   (puis régler le compteur pagesdegarde en haut du fichier)
+\usepackage{pdfpages}
+
+\title{\doctitre}
+\author{\docauteur}
+\date{\docdate}
+
+% Pour ne compiler que certains chapitres (la numérotation est conservée) :
+%\includeonly{chap_kmeans}
+
+\begin{document}
+
+%%%%% Page de titre : page 1 du PDF, sans en-tête ni numéro (le sommaire est la page 2) %%%%%
+\input{pagetitre}
+
+%%%%% Sommaire %%%%%
+\renewcommand{\contentsname}{Sommaire}
+\setcounter{tocdepth}{2}
+\begingroup
+\fontsize{8pt}{9.4pt}\selectfont
+\tableofcontents
+\endgroup
+
+%%%%% Résumés %%%%%
+%\newpage
+%\section*{Résumés}
+%\addcontentsline{toc}{section}{Résumés}
+%\input{sections/0_summary}
+
+%%%%% Introduction (section non numérotée, ajoutée au sommaire) %%%%%
+\include{introduction}
+
+%%%%% Chapitres (un fichier par chapitre, chacun commence par \section) %%%%%
+% Chaque partie (\part) est écrite en tête de son premier chapitre.
+% -- Partie I : Fondations
+\include{chap_presentation}         % 1. Présentation générale de la fouille de données
+\include{chap_donnees}              % 2. Les données : types, qualité, prétraitement et proximité
+
+% -- Partie II : Analyse de clusters
+\include{chap_clusters}             % 3. Analyse de clusters : notions de base
+\include{chap_kmeans}               % 4. K-means
+\include{chap_hierarchique}         % 5. Clustering hiérarchique
+\include{chap_dbscan}               % 6. DBSCAN et évaluation d'un clustering
+
+% -- Partie III : Analyse d'associations
+\include{chap_associations}         % 7. Règles d'association : problème et définitions
+\include{chap_apriori}              % 8. Itemsets fréquents et algorithme Apriori
+\include{chap_regles}               % 9. Représentations compactes et génération des règles
+\include{chap_evalmotifs}           % 10. Évaluation des motifs et extensions
+
+% -- Partie IV : Classification
+\include{chap_classification}       % 11. Classification : définition et démarche générale
+\include{chap_arbres}               % 12. Arbres de décision
+\include{chap_surapprentissage}     % 13. Surapprentissage et évaluation des classifieurs
+\include{chap_autresclassifieurs}   % 14. Autres techniques de classification
+
+% -- Partie V : Compléments
+\include{chap_anomalies}            % 15. Détection d'anomalies
+
+% -- Partie VI : Mettre en œuvre
+\include{chap_outils}               % 16. Outils et chaîne de traitement
+\include{chap_etudecas}             % 17. Étude de cas : regrouper des pays
+
+%%%%% Conclusion (section non numérotée, ajoutée au sommaire) %%%%%
+\include{conclusion}
+
+%%%%% Partie VII : auto-évaluation (QCM et corrigés, imprimables) ; retirer cette ligne pour supprimer la partie %%%%%
+\include{QCM}
+
+%%%%% Bibliographie %%%%%
+% Squelette : \nocite{*} imprime toutes les références de sources.bib, même celles qui ne sont pas encore
+% citées dans le texte. Une fois le cours rédigé, supprimer la ligne : seules les références citées resteront.
+\nocite{*}
+\clearpage
+\printbibliography[title=Bibliographie, heading=bibintoc]
+
+%%%%% Table des illustrations %%%%%
+%\newpage
+%\renewcommand{\listfigurename}{ }
+%\section*{Table des illustrations}
+%\addcontentsline{toc}{section}{Table des illustrations}
+%\listoffigures
+
+%%%%% Liste des algorithmes %%%%%
+%\newpage
+%\section*{Liste des algorithmes}
+%\addcontentsline{toc}{section}{Liste des algorithmes}
+%\listofalgorithms
+
+%%%%% Glossaire %%%%%
+\clearpage
+\phantomsection
+\section*{Glossaire}
+\addcontentsline{toc}{section}{Glossaire}
+\glsaddall
+\begingroup
+\renewcommand*{\glossarysection}[2][]{}% titre déjà donné ci-dessus
+\printnoidxglossary
+\endgroup
+
+%%%%% Annexes %%%%%
+%\newpage
+%\section{Annexes}
+%\input{annexes}
+
+\end{document}

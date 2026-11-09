@@ -1,0 +1,110 @@
+% =====================================================================
+%  Conclusion : importée par main.tex avec \include{conclusion}.
+%  Section non numérotée, ajoutée au sommaire.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+%  Sources : les chapitres du cours ; TSK2 ch.~10 et HKP ch.~13 pour les limites et les évolutions.
+% =====================================================================
+
+\phantomsection
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+
+% Figures et tableaux de cette section non numérotée : numérotation propre (C.1, C.2\dots)
+% pour ne pas prolonger celle du chapitre précédent.
+\setcounter{figure}{0}\setcounter{table}{0}
+\renewcommand{\thefigure}{C.\arabic{figure}}\renewcommand{\thetable}{C.\arabic{table}}
+\renewcommand{\theHfigure}{C.\arabic{figure}}\renewcommand{\theHtable}{C.\arabic{table}}
+
+\aredi{Paragraphe d'ouverture : rappeler le parcours (fondations, partie~\ref{part:fondations} ; clusters, partie~\ref{part:clusters} ; associations, partie~\ref{part:associations} ; classification, partie~\ref{part:classification} ; compléments, partie~\ref{part:complements} ; mise en œuvre, partie~\ref{part:miseenoeuvre}) et annoncer le contenu de la conclusion.}
+
+% ---------------------------------------------------------------------
+\subsection*{La carte d'ensemble}
+% ---------------------------------------------------------------------
+
+\aredi{Figure à prévoir : carte des tâches, des méthodes et des chapitres (reprise du chapitre~\ref{chap:presentation}, avec les numéros de chapitre). Le tableau~\ref{tab:concl-taches} rappelle, pour chaque tâche, sa question et les méthodes du cours.}
+
+\begin{table}[!ht]
+\centering
+\renewcommand{\arraystretch}{1.25}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{6.0cm}r@{}}
+\toprule
+\textbf{Tâche} & \textbf{Question posée} & \textbf{Méthodes du cours} & \textbf{Chap.} \\
+\midrule
+Clustering & \aredil{quels groupes ?} & K-means, clustering hiérarchique, DBSCAN & \ref{chap:clusters}--\ref{chap:dbscan} \\
+Règles d'association & \aredil{quels articles vont ensemble ?} & Apriori, itemsets maximaux et fermés, mesures d'intérêt & \ref{chap:associations}--\ref{chap:evalmotifs} \\
+Classification & \aredil{quelle classe ?} & Arbres de décision, autres classifieurs, évaluation & \ref{chap:classification}--\ref{chap:autresclassifieurs} \\
+Détection d'anomalies & \aredil{quels cas atypiques ?} & Approches statistiques, de proximité, de clustering & \ref{chap:anomalies} \\
+\bottomrule
+\end{tabular}
+\caption{Les tâches du cours en un coup d'œil.}
+\label{tab:concl-taches}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection*{Un fil rouge de bout en bout}
+% ---------------------------------------------------------------------
+
+\aredi{Reprendre l'exemple fil rouge du chapitre~\ref{chap:presentation} et le suivre de la donnée brute à la connaissance : préparation (chapitre~\ref{chap:donnees}), puis clustering, règles ou classification, évaluation, interprétation (chapitre~\ref{chap:etudecas}). Figure à prévoir : le scénario en étapes numérotées.}
+
+% ---------------------------------------------------------------------
+\subsection*{Les principes qui reviennent partout}
+% ---------------------------------------------------------------------
+
+\aredi{Idées communes aux méthodes : représenter les objets et mesurer leur proximité, optimiser ou évaluer une fonction objectif, régler des paramètres (K, \texttt{minsup}, \texttt{Eps}...), évaluer sans se tromper (surapprentissage), passer à l'échelle. Tableau à prévoir : principe, en pratique, chapitres à revoir.}
+
+% ---------------------------------------------------------------------
+\subsection*{Choisir une méthode}
+% ---------------------------------------------------------------------
+
+\aredi{Tableau à prévoir, qui part du besoin : trouver des groupes, trouver des co-occurrences, prédire une classe, repérer des cas atypiques ; méthode conseillée, chapitre, précaution.}
+
+% ---------------------------------------------------------------------
+\subsection*{Mettre en pratique : une liste de contrôle}
+% ---------------------------------------------------------------------
+
+\begin{itemize}
+  \item \aredil{Données : qualité, valeurs manquantes, standardisation (chapitre~\ref{chap:donnees})}.
+  \item \aredil{Choix de la mesure de proximité et de la méthode}.
+  \item \aredil{Paramètres et initialisation : graines aléatoires, exécutions multiples}.
+  \item \aredil{Évaluation : jeu de test, validation croisée, mesures adaptées (chapitres~\ref{chap:dbscan} et~\ref{chap:surapprentissage})}.
+  \item \aredil{Interprétation et restitution : figures lisibles, compte rendu reproductible (chapitre~\ref{chap:outils})}.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\subsection*{Limites, éthique et évolutions}
+% ---------------------------------------------------------------------
+
+\aredi{Limites des méthodes vues ; vie privée et usage responsable des données (TSK1 ch.~1, SOL ch.~1 ex.~3 ; HKP §13.4) ; fausses découvertes (TSK2 ch.~10) ; évolutions : données massives, apprentissage profond (ZM ch.~25 et 26).}
+
+% ---------------------------------------------------------------------
+\subsection*{Ce que le cours n'a pas couvert}
+% ---------------------------------------------------------------------
+
+\aredi{Tableau à prévoir : sujets non traités (régression, séries temporelles, fouille de textes et du web, graphes et réseaux sociaux, flux de données, entrepôts de données et OLAP, apprentissage profond), avec une référence pour chacun (HKP ch.~4, 5 et 13 ; ZM ch.~23 à 27 ; plan INF5173 de l'UQO : \parencite{uqo-inf5173}).}
+
+% ---------------------------------------------------------------------
+\subsection*{Pour aller plus loin}
+% ---------------------------------------------------------------------
+
+\begin{itemize}
+  \item \textbf{Pratiquer} : \aredil{jeux de données ouverts (Kaggle, dépôt UCI ; SOL ch.~3 ex.~1), refaire l'étude de cas du chapitre~\ref{chap:etudecas} sur un autre jeu}.
+  \item \textbf{Lire} : \aredil{les livres de référence \parencite{tsk-2006,tsk-2019,han-2012,zaki-2020}}.
+  \item \textbf{S'évaluer} : \aredil{les questionnaires de la partie~\ref{part:qcm} et les exercices des chapitres}.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\subsection*{Messages clés}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{une phrase sur la fouille de données et ses tâches}.
+  \item \aredil{une phrase sur le rôle des données et de la proximité}.
+  \item \aredil{une phrase sur les trois grandes familles de méthodes du cours}.
+  \item \aredil{une phrase sur l'évaluation et le surapprentissage}.
+  \item \aredil{une phrase sur la mise en œuvre et la reproductibilité}.
+\end{itemize}
+\end{aretenir}
+
+\aredi{Phrase de clôture.}

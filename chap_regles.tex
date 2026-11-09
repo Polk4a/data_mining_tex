@@ -1,0 +1,111 @@
+% =====================================================================
+%  Chapitre « Représentations compactes et génération des règles »
+%  Fichier importé par main.tex avec \include{chap_regles}.
+%  Il ne contient ni préambule ni \begin{document} : les environnements
+%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
+%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
+%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
+%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  Un chapitre = une \section.
+%  Sources : Diapos 112--121 ; TSK1 §6.3--6.4 ; TSK2 §5.4--5.5 ; HKP §6.2.6 ; ZM ch.~9 ; SOL ch.~6 ex.~11.
+%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+% =====================================================================
+
+% =====================================================================
+\section{Représentations compactes et génération des règles}\label{chap:regles}
+% =====================================================================
+
+\sourcesredac{Diapos 112--121 ; TSK1 §6.3--6.4 ; TSK2 §5.4--5.5 ; HKP §6.2.6 ; ZM ch.~9 ; SOL ch.~6 ex.~11.}
+\aredi{Transition : les itemsets fréquents sont nombreux et redondants. Annoncer le plan : représentations compactes (maximaux, fermés), puis génération des règles à partir des itemsets fréquents.}
+
+% ---------------------------------------------------------------------
+\subsection{Pourquoi une représentation compacte ?}\label{sec:rg-compact}
+% ---------------------------------------------------------------------
+
+\aredi{Diapo 112 ; TSK1 §6.4 : certains itemsets sont redondants (même support que leurs sur-ensembles) ; réduire la taille de la sortie.}
+
+% ---------------------------------------------------------------------
+\subsection{Itemsets fréquents maximaux}\label{sec:rg-maximaux}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Itemset fréquent maximal}
+\aredi{Diapo 113 : itemset fréquent dont aucun sur-ensemble immédiat n'est fréquent.}
+\end{definition}
+
+\aredi{Figure à prévoir : frontière des itemsets fréquents dans le treillis (diapo 113).}
+
+% ---------------------------------------------------------------------
+\subsection{Itemsets fermés}\label{sec:rg-fermes}
+% ---------------------------------------------------------------------
+
+\begin{definition}{Itemset fermé}
+\aredi{Diapo 114 : itemset dont aucun sur-ensemble immédiat n'a le même support.}
+\end{definition}
+
+\aredi{Diapos 115--117 : comparaison maximaux et fermés sur un exemple ; relations d'inclusion entre ensembles (maximaux, fermés fréquents, fréquents). SOL ch.~6 ex.~11.}
+
+\aredi{Figure à prévoir : diagramme d'inclusion des trois ensembles.}
+
+% ---------------------------------------------------------------------
+\subsection{Génération des règles à partir des itemsets fréquents}\label{sec:rg-generation}
+% ---------------------------------------------------------------------
+
+\aredi{Diapos 118--119 ; TSK1 §6.3 : pour chaque itemset fréquent $L$, toutes les règles $f \rightarrow L - f$ de confiance au moins \texttt{minconf}.}
+
+\aredi{Diapos 120--121 ; TSK1 §6.3.1--6.3.2 : la confiance n'est pas anti-monotone en général, mais elle l'est selon le déplacement d'articles vers le conséquent ; treillis des règles, élagage, génération par fusion de règles de même préfixe de conséquent.}
+
+\begin{algorithm}[!ht]
+\caption{Génération des règles (Apriori)}\label{alg:rg-regles}
+\begin{algorithmic}[1]
+\State \aredil{Pseudo-code : pour chaque itemset fréquent, générer les règles à conséquent de taille croissante.}
+\end{algorithmic}
+\end{algorithm}
+
+\aredi{Exemple complet à prévoir ; TSK1 §6.3.3 propose les votes du Congrès américain.}
+
+% ---------------------------------------------------------------------
+\subsection{Exercices corrigés}\label{sec:rg-exercices}
+% ---------------------------------------------------------------------
+
+\begin{exercice}{Maximal ou fermé ?}\label{ex:rg-maximal-ferme}
+\aredi{Étiqueter chaque nœud d'un treillis : maximal, fermé, fréquent (SOL ch.~6 ex.~11).}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : étiquettes et justification.}
+\end{correction}
+
+\begin{exercice}{Générer les règles}\label{ex:rg-generer}
+\aredi{Toutes les règles issues d'un itemset fréquent, filtrées par \texttt{minconf}.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : règles retenues et confiances.}
+\end{correction}
+
+\begin{exercice}{Élagage par la confiance}\label{ex:rg-elagage}
+\aredi{Utiliser la propriété d'anti-monotonie sur le treillis des règles.}
+\end{exercice}
+\begin{correction}
+\aredi{Corrigé : règles élaguées.}
+\end{correction}
+
+% ---------------------------------------------------------------------
+\subsection{Récapitulatif du chapitre}\label{sec:rg-recap}
+% ---------------------------------------------------------------------
+
+\begin{aretenir}
+\begin{itemize}
+  \item \aredil{Itemsets maximaux et fermés : définitions et inclusions.}
+  \item \aredil{Génération des règles et propriété d'élagage par la confiance.}
+\end{itemize}
+\end{aretenir}
+
+\aredi{Tableau récapitulatif : fréquents, maximaux et fermés (définition, usage).}
+
+\begin{savoirfaire}
+\begin{itemize}
+  \item \aredil{Classer des itemsets (exercice~\ref{ex:rg-maximal-ferme}).}
+  \item \aredil{Générer les règles d'un itemset fréquent (exercice~\ref{ex:rg-generer}).}
+  \item \aredil{Appliquer l'élagage par la confiance (exercice~\ref{ex:rg-elagage}).}
+\end{itemize}
+\end{savoirfaire}
