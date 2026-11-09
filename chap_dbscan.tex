@@ -1,96 +1,280 @@
 % =====================================================================
 %  Chapitre « DBSCAN et évaluation d'un clustering »
 %  Fichier importé par main.tex avec \include{chap_dbscan}.
-%  Il ne contient ni préambule ni \begin{document} : les environnements
-%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
-%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
-%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
-%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
-%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
-%  Un chapitre = une \section.
-%  Sources : Chapitre de complément (hors diapos ; la diapo 38 introduit les clusters basés sur la densité) : TSK1 §8.4--8.5 et ch.~9 (§9.1, 9.6) ; TSK2 §7.4--7.5 ; HKP §10.4 et 10.6 ; ZM ch.~15 et 17 ; \parencite{ester-1996,rousseeuw-1987} ; SOL ch.~8 ex.~20 à 25.
-%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+%  Il ne contient ni préambule ni \begin{document} : les environnements, styles TikZ/pgfplots, couleurs,
+%  algorithmes et listings (style pycode) sont définis dans main.tex. Un chapitre = une \section.
+%  Sources : chapitre de complément (le clustering par densité et l'évaluation ne figurent pas dans les 176 diapos) :
+%  TSK1 §8.4.4 et §8.5 ; TSK2 §7.4 et §7.5 ; HKP §10.4 et §10.6 ; ZM ch.~15 et 17 ; \parencite{ester-1996,rousseeuw-1987}.
+%  Les exemples chiffrés sont calculés pour ce document.
 % =====================================================================
 
 % =====================================================================
 \section{DBSCAN et évaluation d'un clustering}\label{chap:dbscan}
 % =====================================================================
 
-\sourcesredac{Chapitre de complément (hors diapos ; la diapo 38 introduit les clusters basés sur la densité) : TSK1 §8.4--8.5 et ch.~9 (§9.1, 9.6) ; TSK2 §7.4--7.5 ; HKP §10.4 et 10.6 ; ZM ch.~15 et 17 ; \parencite{ester-1996,rousseeuw-1987} ; SOL ch.~8 ex.~20 à 25.}
-\aredi{Transition : K-means et le clustering hiérarchique ne détectent pas les formes quelconques ni le bruit. Annoncer le plan : clustering par densité, algorithme DBSCAN, forces et faiblesses, évaluation d'un clustering, choix d'un algorithme.}
+K-means et le lien complet cherchent des groupes compacts ; ils échouent sur des formes quelconques et sur le bruit. DBSCAN prend un autre point de vue, celui de la densité : un cluster est une région où les points sont serrés.
+Ce chapitre présente l'algorithme et le choix de ses paramètres, puis traite la question qui se pose après tout clustering : le résultat est-il bon ? On y trouve les indices d'évaluation (SSE, silhouette, pureté, entropie) et un guide pour choisir l'algorithme.
 
 % ---------------------------------------------------------------------
 \subsection{Le clustering par densité}\label{sec:db-role}
 % ---------------------------------------------------------------------
 
 \begin{definition}{Densité d'un point}
-\aredi{Diapo 38 ; TSK1 §8.4.1 : approche basée sur le centre, nombre de points dans un voisinage de rayon $\varepsilon$.}
+Dans l'approche par centre, la \emph{densité} d'un point $\vect{x}$ est le nombre de points situés à une distance au plus \texttt{Eps} de $\vect{x}$, $\vect{x}$ compris :
+$\rho(\vect{x})=|\{\vect{y} : d(\vect{x},\vect{y})\le \texttt{Eps}\}|$. Selon cette densité et un seuil \texttt{MinPts}, \gls{dbscan} distingue trois types de points :
+un \gls{pointcoeur} a une densité $\ge\texttt{MinPts}$ (il est à l'intérieur d'une région dense) ; un \gls{pointbordure} a moins de \texttt{MinPts} voisins mais est dans le voisinage d'un point cœur (il est au bord d'une région dense) ; un \gls{pointbruit} n'est ni l'un ni l'autre.
 \end{definition}
 
 \begin{itemize}
-  \item \textbf{Problème.} \aredil{Trouver des clusters de forme quelconque et ignorer le bruit.}
-  \item \textbf{Place dans le cours.} \aredil{Troisième famille d'algorithmes, après K-means et le clustering hiérarchique.}
-  \item \textbf{Exemple.} \aredil{Figure à prévoir : clusters de forme non globulaire que K-means découpe mal.}
+  \item \textbf{Problème.} Trouver des clusters de forme et de taille quelconques (spirales, croissants), qui ne sont pas des groupes compacts, et isoler le bruit au lieu de l'affecter de force à un cluster.
+  \item \textbf{Place dans le cours.} C'est l'algorithme de référence des clusters « basés sur la densité » (section~\ref{sec:cl-types-clusters}), proposé par Ester, Kriegel, Sander et Xu \parencite{ester-1996}. Il ne demande pas de fixer $K$.
+  \item \textbf{Exemple.} La figure~\ref{fig:db-points} montre, pour $\texttt{Eps}=0{,}9$ et $\texttt{MinPts}=4$ (le point compté), 24 points cœurs, 4 points de bordure et 3 points de bruit ; les cercles pointillés sont les voisinages d'un point de chaque type
+        (11, 3 et 1 points).
 \end{itemize}
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=0.72\linewidth,
+  axis equal image,
+  xmin=-0.5,xmax=8.2,ymin=-0.8,ymax=5.8,xtick={0,2,4,6,8},ytick={0,2,4}]
+\addplot[only marks, mark=*, mark size=1.8pt, color=clA, mark options={fill=clA}] coordinates {(2.49,1.82) (1.65,0.67) (1.46,1.42) (1.56,1.29) (1.58,1.36) (0.94,2.04) (1.63,1.40) (1.33,0.83) (2.09,1.05) (1.01,1.50) (2.34,1.72) (1.09,1.24) (1.91,1.52) (5.22,3.48) (4.98,3.29) (5.14,3.09) (6.16,3.53) (4.79,3.92) (5.42,2.73) (5.30,3.31) (5.16,3.61) (4.48,3.47) (6.11,4.03) (6.15,4.16)};
+\addplot[only marks, mark=square*, mark size=1.7pt, color=clB, mark options={fill=clB}] coordinates {(2.04,2.45) (5.97,4.59) (5.20,2.39) (6.34,3.04)};
+\addplot[pBruit] coordinates {(3.60,0.40) (3.00,4.80) (7.40,0.90)};
+\addplot[thick, dashed, clA, domain=0:360, samples=60, forget plot] ({1.46+0.90*cos(x)}, {1.42+0.90*sin(x)});
+\node[font=\tiny, inner sep=1pt, anchor=south west] at (axis cs:1.53,1.49) {c};
+\addplot[thick, dashed, clB, domain=0:360, samples=60, forget plot] ({2.04+0.90*cos(x)}, {2.45+0.90*sin(x)});
+\node[font=\tiny, inner sep=1pt, anchor=south west] at (axis cs:2.11,2.52) {b};
+\addplot[thick, dashed, black, domain=0:360, samples=60, forget plot] ({3.60+0.90*cos(x)}, {0.40+0.90*sin(x)});
+\node[font=\tiny, inner sep=1pt, anchor=south west] at (axis cs:3.67,0.47) {n};
+\end{axis}
+\end{tikzpicture}
+\caption{Types de points de DBSCAN pour \texttt{Eps} $=0{,}9$ et \texttt{MinPts} $=4$ (le point lui-même compte) : points c\oe urs (cercles rouges), points de bordure (carrés bleus), points de bruit (croix). Les cercles pointillés sont les voisinages de rayon \texttt{Eps} d'un point c\oe ur (c), d'un point de bordure (b) et d'un point de bruit (n).}\label{fig:db-points}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \subsection{L'algorithme DBSCAN}\label{sec:db-dbscan}
 % ---------------------------------------------------------------------
 
-\aredi{TSK1 §8.4.2 \parencite{ester-1996} : paramètres \texttt{Eps} et \texttt{MinPts} ; points cœurs, points de bordure, points de bruit ; clusters comme composantes connexes de points cœurs.}
+Un cluster est un ensemble de points cœurs reliés de proche en proche (chaque point cœur est dans le voisinage d'un autre), auxquels s'ajoutent leurs points de bordure.
 
 \begin{algorithm}[!ht]
 \caption{DBSCAN}\label{alg:db-algo}
 \begin{algorithmic}[1]
-\State \aredil{Pseudo-code : étiqueter les points, relier les points cœurs voisins, affecter les points de bordure.}
+\Require points, \texttt{Eps}, \texttt{MinPts}
+\Ensure un numéro de cluster par point, ou « bruit »
+\State étiqueter chaque point comme point cœur, point de bordure ou point de bruit
+\State éliminer les points de bruit
+\State relier par une arête tous les points cœurs à distance au plus \texttt{Eps} l'un de l'autre
+\State chaque ensemble de points cœurs connectés forme un cluster
+\State affecter chaque point de bordure à l'un des clusters des points cœurs de son voisinage
 \end{algorithmic}
 \end{algorithm}
 
-\aredi{Choix des paramètres : graphe des distances au $k$-ième plus proche voisin ; complexité.}
+Quelques remarques sur son comportement.
+\begin{itemize}
+  \item Le nombre de clusters résulte des données et des paramètres, il n'est pas imposé.
+  \item Un point de bordure voisin de points cœurs de deux clusters peut être affecté à l'un ou à l'autre selon l'ordre de parcours : c'est la seule partie non déterministe.
+  \item \textbf{Complexité.} Chaque point demande la recherche de son voisinage : $O(n^2)$ au pire, $O(n\log n)$ avec une structure d'index spatial (arbre kd) quand la dimension est faible. La mémoire est en $O(n)$.
+  \item \textbf{Choix des paramètres.} Pour un $\texttt{MinPts}$ donné, on observe la distance de chaque point à son $k$-ième plus proche voisin ($k=\texttt{MinPts}-1$ si le point compte dans son voisinage) et on trace ces distances triées par ordre décroissant (figure~\ref{fig:kdist}) :
+        les points de bruit ont une grande distance, les points des clusters une petite ; le « coude » de la courbe suggère \texttt{Eps}. On prend en général $\texttt{MinPts}\ge 4$ pour des données en deux dimensions, davantage pour un jeu bruité ou de dimension plus grande.
+\end{itemize}
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=0.62\linewidth,
+  height=4.4cm,
+  xlabel={points triés par distance décroissante},
+  ylabel={distance au $4$-ième voisin},
+  xmin=0,xmax=218,ymin=0,ymax=0.72,grid=major]
+\addplot[thick, clB, no marks] coordinates {(1.000,0.687) (2.000,0.620) (3.000,0.562) (4.000,0.560) (5.000,0.526) (6.000,0.418) (7.000,0.390) (8.000,0.388) (9.000,0.330) (10.000,0.275) (11.000,0.263) (12.000,0.254) (13.000,0.223) (14.000,0.211) (15.000,0.198) (16.000,0.197) (17.000,0.195) (18.000,0.188) (19.000,0.188) (20.000,0.184) (21.000,0.178) (22.000,0.177) (23.000,0.171) (24.000,0.168) (25.000,0.165) (26.000,0.162) (27.000,0.156) (28.000,0.156) (29.000,0.155) (30.000,0.152) (31.000,0.152) (32.000,0.152) (33.000,0.151) (34.000,0.151) (35.000,0.151) (36.000,0.147) (37.000,0.146) (38.000,0.145) (39.000,0.144) (40.000,0.143) (41.000,0.142) (42.000,0.141) (43.000,0.140) (44.000,0.137) (45.000,0.135) (46.000,0.135) (47.000,0.135) (48.000,0.134) (49.000,0.134) (50.000,0.133) (51.000,0.133) (52.000,0.132) (53.000,0.132) (54.000,0.130) (55.000,0.130) (56.000,0.129) (57.000,0.128) (58.000,0.128) (59.000,0.127) (60.000,0.125) (61.000,0.125) (62.000,0.125) (63.000,0.125) (64.000,0.124) (65.000,0.124) (66.000,0.124) (67.000,0.124) (68.000,0.122) (69.000,0.122) (70.000,0.122) (71.000,0.121) (72.000,0.121) (73.000,0.121) (74.000,0.121) (75.000,0.120) (76.000,0.120) (77.000,0.120) (78.000,0.120) (79.000,0.120) (80.000,0.120) (81.000,0.119) (82.000,0.118) (83.000,0.116) (84.000,0.116) (85.000,0.115) (86.000,0.114) (87.000,0.113) (88.000,0.113) (89.000,0.112) (90.000,0.112) (91.000,0.112) (92.000,0.111) (93.000,0.111) (94.000,0.110) (95.000,0.109) (96.000,0.109) (97.000,0.108) (98.000,0.108) (99.000,0.108) (100.000,0.108) (101.000,0.107) (102.000,0.107) (103.000,0.107) (104.000,0.106) (105.000,0.105) (106.000,0.105) (107.000,0.105) (108.000,0.104) (109.000,0.104) (110.000,0.103) (111.000,0.102) (112.000,0.102) (113.000,0.102) (114.000,0.101) (115.000,0.100) (116.000,0.099) (117.000,0.099) (118.000,0.099) (119.000,0.099) (120.000,0.099) (121.000,0.099) (122.000,0.099) (123.000,0.098) (124.000,0.097) (125.000,0.096) (126.000,0.096) (127.000,0.095) (128.000,0.095) (129.000,0.095) (130.000,0.094) (131.000,0.093) (132.000,0.093) (133.000,0.093) (134.000,0.091) (135.000,0.091) (136.000,0.091) (137.000,0.090) (138.000,0.090) (139.000,0.090) (140.000,0.090) (141.000,0.090) (142.000,0.089) (143.000,0.089) (144.000,0.089) (145.000,0.089) (146.000,0.089) (147.000,0.089) (148.000,0.089) (149.000,0.088) (150.000,0.088) (151.000,0.088) (152.000,0.087) (153.000,0.087) (154.000,0.087) (155.000,0.087) (156.000,0.086) (157.000,0.086) (158.000,0.086) (159.000,0.085) (160.000,0.085) (161.000,0.085) (162.000,0.085) (163.000,0.084) (164.000,0.084) (165.000,0.084) (166.000,0.084) (167.000,0.083) (168.000,0.082) (169.000,0.081) (170.000,0.080) (171.000,0.080) (172.000,0.080) (173.000,0.080) (174.000,0.080) (175.000,0.079) (176.000,0.078) (177.000,0.078) (178.000,0.078) (179.000,0.077) (180.000,0.077) (181.000,0.077) (182.000,0.077) (183.000,0.076) (184.000,0.075) (185.000,0.075) (186.000,0.075) (187.000,0.075) (188.000,0.074) (189.000,0.074) (190.000,0.073) (191.000,0.073) (192.000,0.072) (193.000,0.072) (194.000,0.071) (195.000,0.070) (196.000,0.070) (197.000,0.069) (198.000,0.068) (199.000,0.068) (200.000,0.064) (201.000,0.063) (202.000,0.063) (203.000,0.063) (204.000,0.063) (205.000,0.062) (206.000,0.062) (207.000,0.062) (208.000,0.060) (209.000,0.060) (210.000,0.060) (211.000,0.059) (212.000,0.059) (213.000,0.058) (214.000,0.056) (215.000,0.054) (216.000,0.053) (217.000,0.053) (218.000,0.051)};
+\addplot[dashed, insagris] coordinates {(0,0.200) (218,0.200)};
+\end{axis}
+\end{tikzpicture}
+\caption{Graphe des distances au 4-ième plus proche voisin (le point lui-même exclu), points triés par valeur décroissante : le « coude » (ici autour de 0{,}20) suggère une valeur de \texttt{Eps} pour \texttt{MinPts} $=5$ ; les points à gauche du coude sont les points isolés.}\label{fig:kdist}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \subsection{Forces et faiblesses}\label{sec:db-forces}
 % ---------------------------------------------------------------------
 
-\aredi{TSK1 §8.4.3 : résistance au bruit, formes arbitraires ; difficultés avec des densités variables et les données de grande dimension ; sensibilité aux paramètres.}
+\begin{itemize}
+  \item \textbf{Forces.} Résistance au bruit, clusters de formes et de tailles quelconques, nombre de clusters déterminé par l'algorithme. La figure~\ref{fig:db-km} oppose K-means, qui coupe deux croissants de lune par un hyperplan (indice de Rand ajusté de 0,27), et DBSCAN, qui retrouve les deux croissants et isole le bruit (1,00).
+  \item \textbf{Faiblesses.} Une seule valeur de \texttt{Eps} pour tout le jeu : si les clusters ont des densités très différentes, aucune valeur ne convient à tous (un \texttt{Eps} adapté au cluster dense fait des points du cluster peu dense du bruit, un \texttt{Eps} adapté au cluster peu dense fusionne le dense avec son voisinage). En grande dimension, les distances se ressemblent et la notion de densité perd son sens. Le résultat est sensible aux valeurs de \texttt{Eps} et de \texttt{MinPts}.
+\end{itemize}
+
+\begin{figure}[!ht]
+\centering
+\captionsetup[subfigure]{font=footnotesize,skip=1pt}
+\begin{subfigure}[t]{0.460\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(0.94,0.42) (1.00,-0.49) (1.00,-0.54) (0.86,-0.47) (0.44,-0.34) (0.86,0.52) (0.94,0.07) (0.93,0.11) (0.96,-0.43) (1.26,-0.48) (1.25,-0.36) (0.90,0.38) (1.02,0.46) (0.38,-0.30) (1.78,-0.09) (0.91,0.56) (0.94,-0.06) (0.70,-0.37) (0.44,-0.35) (1.00,0.10) (0.95,0.38) (1.78,-0.28) (1.74,-0.21) (1.67,-0.40) (0.69,-0.47) (1.92,-0.05) (1.88,0.22) (0.93,0.23) (1.43,-0.52) (1.88,-0.07) (0.91,-0.43) (2.00,0.52) (2.04,0.31) (1.90,-0.02) (1.81,-0.18) (1.33,-0.44) (0.39,-0.24) (0.94,0.24) (0.88,0.43) (1.91,0.23) (1.07,-0.50) (1.27,-0.44) (1.41,-0.47) (1.71,-0.24) (0.83,0.60) (1.29,-0.48) (0.71,-0.60) (0.84,-0.51) (0.66,-0.48) (2.03,0.47) (0.99,0.16) (0.80,0.75) (1.05,0.42) (0.54,-0.41) (1.89,0.39) (1.93,0.31) (1.53,-0.22) (1.65,-0.35) (1.08,-0.44) (1.96,0.25) (1.21,-0.34) (0.83,-0.50) (1.48,-0.37) (1.08,0.25) (0.97,-0.53) (1.79,-0.03) (1.72,-0.16) (1.70,-0.24) (1.83,-0.02) (1.75,-0.19) (2.06,0.08) (0.56,-0.34) (0.45,-0.20) (0.63,-0.44) (1.41,-0.52) (0.99,0.42) (1.49,-0.45) (1.86,0.16) (1.76,-0.11) (0.87,-0.48) (0.31,-0.30) (2.03,0.41) (1.94,0.34) (0.40,-0.28) (1.69,-0.27) (0.94,0.43) (1.14,-0.43) (0.34,-0.18) (0.45,-0.39) (0.47,-0.37) (0.86,0.33) (1.91,0.10) (1.46,-0.40) (1.74,0.03) (0.97,0.14) (0.73,0.66) (1.89,0.32) (0.68,-0.44) (0.48,-0.59) (2.21,-0.81) (1.26,0.42) (2.01,0.63) (1.73,0.17) (2.17,0.95) (2.34,-0.51) (1.07,1.08) (2.29,-0.47)};
+\addplot[pB] coordinates {(0.05,-0.03) (-1.00,0.13) (-1.02,0.11) (0.47,0.84) (-0.84,0.62) (0.10,0.06) (-0.95,0.29) (0.02,0.23) (0.41,1.05) (-0.04,1.03) (-0.95,0.52) (-0.93,0.39) (0.06,1.00) (0.11,0.27) (-0.23,0.97) (0.00,-0.01) (-0.99,0.13) (-0.49,0.92) (-0.19,1.02) (0.16,0.13) (0.23,-0.08) (-0.37,0.80) (-0.80,0.36) (0.05,0.54) (-0.90,-0.09) (-0.63,0.81) (-0.07,0.49) (-0.07,0.97) (0.02,0.46) (0.35,0.93) (-0.93,0.06) (-0.34,0.98) (-1.00,0.40) (-0.02,0.98) (-0.66,0.81) (0.61,0.64) (0.30,1.07) (0.12,1.01) (0.07,0.21) (0.69,0.77) (-0.94,0.29) (0.44,0.87) (0.18,1.06) (-0.93,0.29) (0.41,0.93) (-1.05,-0.05) (0.09,1.06) (0.22,-0.16) (-0.01,0.42) (0.07,0.96) (-0.20,0.97) (0.17,0.02) (-0.90,0.02) (-0.99,0.36) (0.43,0.85) (-0.60,0.83) (0.30,-0.12) (-0.26,0.99) (-0.69,0.73) (-0.42,0.97) (-0.01,0.06) (0.60,0.82) (-0.66,0.72) (0.65,0.62) (-0.52,0.90) (-0.57,0.70) (-0.10,0.50) (0.11,1.00) (0.39,0.96) (0.35,0.85) (0.25,0.91) (0.60,0.75) (0.08,0.44) (0.22,-0.22) (0.23,1.07) (-0.87,0.50) (-0.42,0.90) (-0.62,0.89) (0.37,0.94) (0.22,-0.05) (-0.82,0.57) (0.00,0.99) (-0.29,0.97) (0.19,0.99) (0.67,0.74) (0.29,-0.14) (-0.90,0.37) (-0.32,0.94) (-0.43,0.84) (0.14,0.12) (-0.93,0.34) (0.57,0.79) (-0.60,0.87) (-0.01,0.21) (0.65,0.76) (-0.69,0.62) (-0.69,0.64) (-0.39,0.93) (-0.84,0.55) (-0.85,0.63) (0.04,0.28) (-0.07,0.34) (-1.36,0.25) (-0.86,-0.40) (0.19,-0.33) (-1.08,-0.11) (-0.77,1.12) (0.68,0.72) (0.07,0.70) (0.58,1.27) (-0.48,1.11)};
+\addplot[cA] coordinates {(1.26,-0.07)};
+\addplot[cB] coordinates {(-0.20,0.58)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{K-means, $K=2$}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.460\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pBruit] coordinates {(-1.36,0.25) (-0.86,-0.40) (-0.77,1.12) (2.21,-0.81) (1.26,0.42) (2.17,0.95) (2.34,-0.51) (0.58,1.27) (1.07,1.08) (2.29,-0.47)};
+\addplot[pA] coordinates {(0.05,-0.03) (1.00,-0.49) (1.00,-0.54) (0.86,-0.47) (0.44,-0.34) (0.96,-0.43) (1.26,-0.48) (0.10,0.06) (0.02,0.23) (1.25,-0.36) (0.38,-0.30) (0.11,0.27) (1.78,-0.09) (0.00,-0.01) (0.70,-0.37) (0.44,-0.35) (0.16,0.13) (0.23,-0.08) (0.05,0.54) (1.78,-0.28) (1.74,-0.21) (-0.07,0.49) (0.02,0.46) (1.67,-0.40) (0.69,-0.47) (1.92,-0.05) (1.88,0.22) (1.43,-0.52) (1.88,-0.07) (0.91,-0.43) (2.00,0.52) (2.04,0.31) (0.07,0.21) (1.90,-0.02) (1.81,-0.18) (1.33,-0.44) (0.39,-0.24) (1.91,0.23) (0.22,-0.16) (1.07,-0.50) (-0.01,0.42) (0.17,0.02) (1.27,-0.44) (1.41,-0.47) (1.71,-0.24) (0.30,-0.12) (1.29,-0.48) (0.71,-0.60) (0.84,-0.51) (0.66,-0.48) (2.03,0.47) (-0.01,0.06) (0.54,-0.41) (1.89,0.39) (1.93,0.31) (1.53,-0.22) (1.65,-0.35) (1.08,-0.44) (1.96,0.25) (1.21,-0.34) (0.83,-0.50) (-0.10,0.50) (1.48,-0.37) (0.97,-0.53) (1.79,-0.03) (1.72,-0.16) (1.70,-0.24) (1.83,-0.02) (1.75,-0.19) (2.06,0.08) (0.56,-0.34) (0.08,0.44) (0.22,-0.22) (0.45,-0.20) (0.63,-0.44) (1.41,-0.52) (1.49,-0.45) (0.22,-0.05) (1.86,0.16) (1.76,-0.11) (0.29,-0.14) (0.87,-0.48) (0.31,-0.30) (2.03,0.41) (1.94,0.34) (0.40,-0.28) (1.69,-0.27) (0.14,0.12) (1.14,-0.43) (0.34,-0.18) (0.45,-0.39) (0.47,-0.37) (1.91,0.10) (-0.01,0.21) (1.46,-0.40) (1.74,0.03) (1.89,0.32) (0.04,0.28) (-0.07,0.34) (0.68,-0.44) (0.48,-0.59) (0.19,-0.33) (2.01,0.63) (0.07,0.70) (1.73,0.17)};
+\addplot[pB] coordinates {(0.94,0.42) (-1.00,0.13) (0.86,0.52) (0.94,0.07) (0.93,0.11) (-1.02,0.11) (0.47,0.84) (-0.84,0.62) (-0.95,0.29) (0.90,0.38) (1.02,0.46) (0.41,1.05) (-0.04,1.03) (-0.95,0.52) (-0.93,0.39) (0.06,1.00) (-0.23,0.97) (-0.99,0.13) (-0.49,0.92) (0.91,0.56) (-0.19,1.02) (0.94,-0.06) (1.00,0.10) (-0.37,0.80) (-0.80,0.36) (0.95,0.38) (-0.90,-0.09) (-0.63,0.81) (-0.07,0.97) (0.35,0.93) (-0.93,0.06) (0.93,0.23) (-0.34,0.98) (-1.00,0.40) (-0.02,0.98) (-0.66,0.81) (0.61,0.64) (0.30,1.07) (0.12,1.01) (0.69,0.77) (-0.94,0.29) (0.44,0.87) (0.18,1.06) (-0.93,0.29) (0.41,0.93) (-1.05,-0.05) (0.94,0.24) (0.88,0.43) (0.09,1.06) (0.07,0.96) (-0.20,0.97) (-0.90,0.02) (-0.99,0.36) (0.43,0.85) (-0.60,0.83) (0.83,0.60) (-0.26,0.99) (-0.69,0.73) (-0.42,0.97) (0.99,0.16) (0.80,0.75) (1.05,0.42) (0.60,0.82) (-0.66,0.72) (0.65,0.62) (-0.52,0.90) (-0.57,0.70) (1.08,0.25) (0.11,1.00) (0.39,0.96) (0.35,0.85) (0.25,0.91) (0.60,0.75) (0.23,1.07) (-0.87,0.50) (-0.42,0.90) (0.99,0.42) (-0.62,0.89) (0.37,0.94) (-0.82,0.57) (0.00,0.99) (-0.29,0.97) (0.19,0.99) (0.67,0.74) (-0.90,0.37) (-0.32,0.94) (-0.43,0.84) (-0.93,0.34) (0.94,0.43) (0.57,0.79) (0.86,0.33) (-0.60,0.87) (0.65,0.76) (-0.69,0.62) (-0.69,0.64) (0.97,0.14) (0.73,0.66) (-0.39,0.93) (-0.84,0.55) (-0.85,0.63) (-1.08,-0.11) (0.68,0.72) (-0.48,1.11)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{DBSCAN, \texttt{Eps} $=0{,}20$, \texttt{MinPts} $=5$}
+\end{subfigure}
+\caption{Deux lunes (200 points) et 18 points de bruit : K-means coupe les lunes par un hyperplan et affecte le bruit ; DBSCAN retrouve les deux lunes et isole le bruit (croix).}\label{fig:db-km}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \subsection{Évaluer un clustering}\label{sec:db-evaluation}
 % ---------------------------------------------------------------------
 
-\aredi{TSK1 §8.5 ; HKP §10.6. Mesures non supervisées : cohésion et séparation, SSE, coefficient de silhouette \parencite{rousseeuw-1987} (SOL ch.~8 ex.~23). Mesures fondées sur la matrice de proximité (SOL ch.~8 ex.~24). Nombre de clusters : coude du SSE, statistique d'écart \parencite{tibshirani-2001}. Tendance au clustering.}
+Tous les algorithmes trouvent des clusters, y compris dans des données aléatoires : il faut donc juger le résultat. On distingue trois familles de mesures :
+les mesures \emph{internes}, qui n'utilisent que les données (cohésion, séparation, silhouette), les mesures \emph{externes}, qui comparent à une classification connue (pureté, entropie, indice de Rand ajusté), et les mesures \emph{relatives}, qui comparent deux clusterings (deux valeurs de $K$ par exemple).
 
-\aredi{Mesures supervisées quand des étiquettes existent : entropie, pureté, indice de Rand ajusté (SOL ch.~8 ex.~21).}
+\paragraph{Cohésion et séparation.} La \gls{cohesion} d'un clustering mesure la compacité des clusters : c'est la somme $\mathrm{WSS}$ des carrés des distances de chaque point à son centroïde, c'est-à-dire la SSE du chapitre~\ref{chap:kmeans}.
+La \gls{separation} mesure l'éloignement entre clusters : $\mathrm{BSS}=\sum_k|C_k|\,\norm{\vect{m}_k-\vect{m}}^2$, où $\vect{m}$ est le centroïde de tous les points. La somme $\mathrm{WSS}+\mathrm{BSS}$ est constante (égale à la dispersion totale du jeu) : minimiser la cohésion revient à maximiser la séparation.
+Ces mesures ne comparent que des clusterings de même $K$. Pour choisir $K$, on trace la SSE en fonction de $K$ (\emph{méthode du coude}) : elle décroît toujours, mais le gain devient faible une fois le nombre naturel de groupes atteint (figure~\ref{fig:coude}, à gauche).
+
+\paragraph{Coefficient de silhouette.} Pour un point $i$ d'un cluster, soit $a(i)$ la distance moyenne de $i$ aux autres points de son cluster, et $b(i)$ la plus petite des distances moyennes de $i$ aux points d'un autre cluster. La \gls{silhouette} de $i$ est
+\[
+s(i)=\frac{b(i)-a(i)}{\max\bigl(a(i),b(i)\bigr)}\in[-1,1].
+\]
+Une valeur proche de $1$ signifie que $i$ est bien rangé (proche des siens, loin des autres) ; proche de $0$, qu'il est à la frontière ; négative, qu'il serait mieux dans un autre cluster. La moyenne sur tous les points mesure la qualité du clustering ; on choisit le $K$ qui la maximise \parencite{rousseeuw-1987} (figure~\ref{fig:coude}, à droite).
+Exemple 1D, clustering $\{1,2,4\}$, $\{10,11,13\}$ : pour $x_1=1$, $a=(1+3)/2=2$ et $b=(9+10+12)/3=10{,}33$, donc $s=(10{,}33-2)/10{,}33=0{,}806$ ; le tableau~\ref{tab:sil} donne tous les points.
+
+\begin{figure}[!ht]
+\centering
+\captionsetup[subfigure]{font=footnotesize,skip=1pt}
+\begin{subfigure}[t]{0.460\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage, width=\linewidth, height=4.2cm, xlabel={$K$}, ylabel={SSE}, xtick={1,...,8}, enlargelimits=0.08]
+\addplot[thick, clA, mark=*, mark size=1.5pt] coordinates {(1,1451.0) (2,706.7) (3,379.2) (4,106.1) (5,91.8) (6,79.2) (7,71.7) (8,59.2)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{erreur SSE (méthode du coude)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.460\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage, width=\linewidth, height=4.2cm, xlabel={$K$}, ylabel={silhouette moyenne}, xtick={2,...,8}, enlargelimits=0.08]
+\addplot[thick, clB, mark=square*, mark size=1.5pt] coordinates {(2,0.496) (3,0.575) (4,0.710) (5,0.631) (6,0.545) (7,0.429) (8,0.468)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{coefficient de silhouette moyen}
+\end{subfigure}
+\caption{Choisir $K$ sur les quatre groupes du chapitre~\ref{chap:kmeans} : le SSE décroît toujours quand $K$ augmente, mais le coude apparaît à $K=4$, où la silhouette est maximale.}\label{fig:coude}
+\end{figure}
+
+\begin{table}[!ht]
+\centering\small
+\begin{tabular}{l|ccc}
+\toprule
+Point & $a(i)$ & $b(i)$ & $s(i)$ \\
+\midrule
+$x_1=1$ & 2,00 & 10,33 & 0,806 \\
+$x_2=2$ & 1,50 & 9,33 & 0,839 \\
+$x_3=4$ & 2,50 & 7,33 & 0,659 \\
+$x_4=10$ & 2,00 & 7,67 & 0,739 \\
+$x_5=11$ & 1,50 & 8,67 & 0,827 \\
+$x_6=13$ & 2,50 & 10,67 & 0,766 \\
+\midrule
+\multicolumn{3}{l}{Silhouette moyenne} & 0,773 \\
+\bottomrule
+\end{tabular}
+\caption{Silhouette de chaque point pour le clustering $\{1,2,4\}$, $\{10,11,13\}$ du jeu 1D.}\label{tab:sil}
+\end{table}
+
+\paragraph{Mesures externes.} Quand on connaît les classes réelles, on peut mesurer l'accord entre clusters et classes. Soit $m_k$ le nombre de points du cluster $k$ et $p_{kj}$ la proportion de ses points de classe $j$. La \gls{purete} d'un cluster est $\max_j p_{kj}$ ; son entropie est $e_k=-\sum_j p_{kj}\log_2 p_{kj}$ (nulle si le cluster est pur). Pour un clustering, on pondère par la taille des clusters :
+\[
+\text{pureté}=\sum_k\frac{m_k}{m}\max_j p_{kj},\qquad \text{entropie}=\sum_k\frac{m_k}{m}\,e_k .
+\]
+Une pureté élevée et une entropie faible indiquent des clusters homogènes. L'\emph{indice de Rand ajusté} (ARI), utilisé plus haut, compare deux partitions en comptant les paires de points qui sont regroupées ou séparées dans les deux ; il vaut $1$ pour deux partitions identiques (à un renommage près) et environ $0$ pour une affectation au hasard.
+
+\begin{remarque}[Aucune mesure ne suffit]
+Un indice résume, il ne remplace pas l'examen des clusters : la silhouette favorise des clusters compacts et sépare mal les formes allongées ; la SSE n'a de sens que pour des clusters à centre. Dans la pratique, on croise plusieurs critères, on regarde les clusters, et on garde en tête l'objectif du clustering.
+\end{remarque}
 
 % ---------------------------------------------------------------------
 \subsection{Quel algorithme de clustering choisir ?}\label{sec:db-choisir}
 % ---------------------------------------------------------------------
 
-\aredi{TSK1 §9.1 et 9.6 : caractéristiques des données, des clusters, des algorithmes ; pistes : mélanges gaussiens, clustering spectral. Tableau à prévoir : K-means, hiérarchique, DBSCAN (type de cluster, bruit, passage à l'échelle, paramètres).}
+Le tableau~\ref{tab:db-choisir} compare les trois familles du chapitre. Il n'y a pas de meilleur algorithme dans l'absolu : le choix dépend de la taille du jeu, de la forme des clusters, du bruit et de ce qu'on veut obtenir (un nombre de clusters fixé, ou un arbre) \parencite{jain-2010}.
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.1cm}@{}}
+\toprule
+ & \textbf{K-means} & \textbf{Hiérarchique} & \textbf{DBSCAN} \\
+\midrule
+Paramètres & $K$, initialisation & Lien, coupure (seuil ou $K$) & \texttt{Eps}, \texttt{MinPts} \\
+Formes & Globulaires & Selon le lien (MIN : quelconques) & Quelconques \\
+Bruit, aberrants & Sensible & Selon le lien (MIN : sensible) & Isolés (points de bruit) \\
+Déterminisme & Non (initialisation) & Oui & Presque (bordures) \\
+Coût & $O(IKnd)$, linéaire & $O(n^2)$ mémoire, $O(n^2\log n)$ à $O(n^3)$ temps & $O(n\log n)$ à $O(n^2)$ \\
+Sortie & $K$ clusters et centroïdes & Dendrogramme & Clusters et bruit \\
+\bottomrule
+\end{tabular}
+\caption{Comparaison des trois familles d'algorithmes de clustering.}\label{tab:db-choisir}
+\end{table}
+
+\begin{pourtd}[Pour le TD : justifier le choix de $K$]
+Le TD demande des clusterings pour $K=2$ et $K=3$ et leur interprétation. Pour aller au-delà d'une impression visuelle, comparez plusieurs valeurs de $K$ sur le jeu projeté (par l'ACP) avec la SSE et la silhouette.
+\begin{lstlisting}[style=pycode]
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+
+for k in range(2, 8):
+    km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(data_reduced)
+    print(k, km.inertia_, silhouette_score(data_reduced, km.labels_))   # SSE et silhouette moyenne
+\end{lstlisting}
+Une SSE qui décroît vite puis ralentit (coude) et une silhouette maximale désignent un bon $K$ ; mentionnez dans le compte rendu que les deux critères peuvent être en désaccord, et que sur un nuage sans groupes nets la silhouette reste faible quelle que soit la valeur de $K$.
+Évaluez aussi la stabilité d'un K-means aléatoire : comparez \texttt{n\_init=1} avec plusieurs \texttt{random\_state} (SSE et partitions) ; si elles varient, il fallait plusieurs exécutions (section~\ref{sec:km-init}). Les mesures internes s'appliquent à toute partition : calculez la silhouette de la coupure du dendrogramme pour comparer le clustering hiérarchique à K-means.
+\end{pourtd}
 
 % ---------------------------------------------------------------------
 \subsection{Exercices corrigés}\label{sec:db-exercices}
 % ---------------------------------------------------------------------
 
 \begin{exercice}{DBSCAN à la main}\label{ex:db-dbscan}
-\aredi{Classer des points en cœur, bordure ou bruit pour \texttt{Eps} et \texttt{MinPts} donnés.}
+Dix points du plan : $(1,1)$, $(1,2)$, $(2,1)$, $(2,2)$, $(3,2)$, $(6,6)$, $(6,7)$, $(7,6)$, $(7,7)$, $(4{,}5;\,4{,}5)$. Avec $\texttt{Eps}=1{,}5$ et $\texttt{MinPts}=4$ (le point compté dans son voisinage), (a) donnez le nombre de voisins de chaque point et son type ;
+(b) donnez les clusters ; (c) que se passe-t-il avec $\texttt{MinPts}=5$ ?
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : classement et clusters obtenus.}
+(a) Nombres de voisins ($\le 1{,}5$, point compris), dans l'ordre : $(1,1)$ : $4$ ; $(1,2)$ : $4$ ; $(2,1)$ : $5$ ; $(2,2)$ : $5$ ; $(3,2)$ : $3$ ; $(6,6)$, $(6,7)$, $(7,6)$, $(7,7)$ : $4$ chacun ; $(4{,}5;\,4{,}5)$ : $1$. Avec $\texttt{MinPts}=4$, les points de nombre $\ge4$ sont des points cœurs : neuf points cœurs ;
+$(3,2)$ n'a que $3$ voisins mais voisine les points cœurs $(2,2)$ et $(2,1)$ : point de bordure ; $(4{,}5;\,4{,}5)$ est du bruit.
+(b) Deux clusters : $\{(1,1),(1,2),(2,1),(2,2),(3,2)\}$ et $\{(6,6),(6,7),(7,6),(7,7)\}$ ; le point $(4{,}5;\,4{,}5)$ n'est dans aucun cluster.
+(c) Avec $\texttt{MinPts}=5$, seuls $(2,1)$ et $(2,2)$ restent des points cœurs. Le premier groupe reste un cluster ($(1,1)$, $(1,2)$ et $(3,2)$ deviennent des points de bordure), mais le second disparaît : chacun de ses quatre points n'a que $4$ voisins et devient du bruit. Un petit changement de paramètre efface un cluster.
 \end{correction}
 
 \begin{exercice}{Coefficient de silhouette}\label{ex:db-silhouette}
-\aredi{Calculer la silhouette de chaque point puis du clustering (SOL ch.~8 ex.~23).}
+Pour le clustering $\{1,2,4\}$, $\{10,11,13\}$ d'un jeu 1D, calculez le coefficient de silhouette de chaque point (distance : valeur absolue de la différence) puis la silhouette moyenne. Que conclure ?
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : calculs détaillés.}
+Pour le point $x_3=4$ : $a=(3+2)/2=2{,}5$ et $b=(6+7+9)/3=7{,}33$, donc $s=(7{,}33-2{,}5)/7{,}33=0{,}659$. Les autres points se calculent de même et sont rassemblés dans le tableau~\ref{tab:sil} : la silhouette de chaque point est comprise entre $0{,}66$ et $0{,}84$, la moyenne vaut $0,77$.
+Tous les points sont bien rangés : le clustering est cohésif et bien séparé. Le point le moins bien classé est $x_3=4$, le plus proche de l'autre cluster.
 \end{correction}
 
 \begin{exercice}{Entropie et pureté}\label{ex:db-purete}
-\aredi{Calculer entropie et pureté à partir d'une matrice de confusion (SOL ch.~8 ex.~21).}
+Un clustering de $150$ points en trois clusters est comparé aux trois classes réelles. Les effectifs (lignes : clusters ; colonnes : classes) sont
+$\begin{pmatrix}40&5&5\\10&30&10\\0&5&45\end{pmatrix}$. Calculez la pureté et l'entropie de chaque cluster, puis la pureté et l'entropie du clustering.
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : calculs détaillés.}
+Chaque cluster compte $50$ points. \emph{Purétés} : $40/50=0{,}8$ ; $30/50=0{,}6$ ; $45/50=0{,}9$ ; pureté du clustering : $(40+30+45)/150=0,77$.
+\emph{Entropies} : $e_1=-(0{,}8\log_2 0{,}8+2\times0{,}1\log_2 0{,}1)=0,92$ ; $e_2=-(0{,}2\log_2 0{,}2+0{,}6\log_2 0{,}6+0{,}2\log_2 0{,}2)=1,37$ ; $e_3=-(0{,}9\log_2 0{,}9+0{,}1\log_2 0{,}1)=0,47$ (le terme $0\log_20$ est nul). Entropie du clustering : la moyenne pondérée, ici
+$0,92$ puisque les clusters ont la même taille. Le cluster~3 est le plus homogène ; le cluster~2 est le plus mélangé.
 \end{correction}
 
 % ---------------------------------------------------------------------
@@ -99,18 +283,18 @@
 
 \begin{aretenir}
 \begin{itemize}
-  \item \aredil{Principe de DBSCAN : points cœurs, de bordure, de bruit.}
-  \item \aredil{Forces et faiblesses de DBSCAN.}
-  \item \aredil{Mesures internes et externes d'évaluation d'un clustering.}
+  \item DBSCAN classe chaque point comme cœur ($\ge\texttt{MinPts}$ voisins à distance $\le\texttt{Eps}$), bordure ou bruit ; un cluster est un ensemble de points cœurs connectés avec leurs bordures. Il trouve des formes quelconques et isole le bruit, mais supporte mal les densités très différentes.
+  \item On choisit \texttt{Eps} avec le graphe des distances au $k$-ième plus proche voisin (coude).
+  \item Mesures internes : SSE (cohésion) et BSS (séparation) pour un $K$ fixé, méthode du coude, silhouette $s=(b-a)/\max(a,b)$ ; externes : pureté, entropie, indice de Rand ajusté.
+  \item Aucun algorithme n'est le meilleur dans l'absolu : K-means (rapide, globulaire), hiérarchique (arbre, jeux modestes), DBSCAN (formes quelconques, bruit).
 \end{itemize}
 \end{aretenir}
 
-\aredi{Tableau récapitulatif : mesures d'évaluation d'un clustering et leur usage.}
-
 \begin{savoirfaire}
 \begin{itemize}
-  \item \aredil{Appliquer DBSCAN à la main (exercice~\ref{ex:db-dbscan}).}
-  \item \aredil{Calculer un coefficient de silhouette (exercice~\ref{ex:db-silhouette}).}
-  \item \aredil{Évaluer un clustering à partir d'étiquettes connues (exercice~\ref{ex:db-purete}).}
+  \item Classer les points d'un petit jeu en cœur, bordure ou bruit et en déduire les clusters de DBSCAN.
+  \item Calculer un coefficient de silhouette, une pureté et une entropie.
+  \item Choisir $K$ avec le coude et la silhouette, et en critiquer la valeur.
+  \item Choisir un algorithme de clustering adapté aux données.
 \end{itemize}
 \end{savoirfaire}

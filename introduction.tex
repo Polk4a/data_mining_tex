@@ -5,40 +5,44 @@
 %  dessin TikZ en place. Les numéros de chapitre sont des \ref : ils suivent
 %  l'ordre des \include de main.tex. La partie VII (QCM.tex, après la conclusion) est citée dans le
 %  plan, les objectifs et la lecture ; dans le dessin du plan, son numéro (VII) est écrit en clair, comme ceux des autres parties.
-%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+%  Rédigée : les parties I (fondations) et II (analyse de clusters) sont complètes ; les chapitres des autres parties
+%  restent des squelettes (repères « À rédiger » masqués par \notesredacfalse dans main.tex).
 % =====================================================================
 
 \phantomsection
 \section*{Introduction}
 \addcontentsline{toc}{section}{Introduction}
 
-\begin{remarque}[Lire les repères « À rédiger »]
-% À supprimer une fois le squelette rédigé.
-Ce document est un squelette : chaque repère gris entre crochets indique ce qu'il faut rédiger et les sources à utiliser.
-Abréviations des sources : \textbf{Diapos} $n$--$m$ (pages des slides du cours) ; \textbf{TSK1} et \textbf{TSK2} (Tan, Steinbach, Kumar,
-1\textsuperscript{re} édition 2006 ; Tan, Steinbach, Karpatne, Kumar, 2\textsuperscript{e} édition 2019) ; \textbf{HKP} (Han, Kamber, Pei, 3\textsuperscript{e}
-édition) ; \textbf{ZM} (Zaki, Meira, 2\textsuperscript{e} édition) ; \textbf{SOL} (manuel de solutions de TSK1 : exercices) ; \textbf{TD} (sujet de TD
-de clustering). Les repères se masquent avec \texttt{\textbackslash notesredacfalse} dans \texttt{main.tex}.
-\end{remarque}
+Les entreprises enregistrent chaque achat, chaque clic et chaque transaction ; les laboratoires produisent des téraoctets de mesures
+par simulation, par télescope ou par séquençage. Collecter et stocker ces données est devenu peu coûteux ; en tirer des
+connaissances reste le difficile. La \gls{datamining} réunit les méthodes qui permettent de le faire de façon automatique ou
+semi-automatique : regrouper des clients qui se ressemblent, repérer les produits achetés ensemble, prédire qu'une transaction est frauduleuse.
 
-\aredi{Accroche, un paragraphe : pourquoi fouiller des données et ce qu'apporte ce document (diapos 3--5). Citer la source principale des supports : \parencite{tsk-2006}.}
-
-\aredi{Présentation du document : notes de cours construites sur les supports de cours, qui suivent le livre de Tan, Steinbach et Kumar (diapo 2) ; lecture dans l'ordre, ou chapitre par chapitre grâce aux renvois et au glossaire.}
+Ce document rassemble les notes d'un cours de fouille de données. Il suit le plan des supports de cours, eux-mêmes construits sur le
+livre de Tan, Steinbach et Kumar \parencite{tsk-2006}, et les complète par ce qui manque pour travailler seul : les prérequis sur les
+données, des exemples calculés pas à pas, des schémas et des exercices corrigés. Il se lit dans l'ordre, chaque chapitre
+s'appuyant sur ceux qui le précèdent, mais on peut aussi y revenir chapitre par chapitre grâce aux renvois et au glossaire.
 
 \paragraph{Objectifs.} À la fin du cours, on sait :
 \begin{itemize}
-  \item \aredil{expliquer ce qu'est la fouille de données et en distinguer les tâches (chapitre~\ref{chap:presentation})} ;
-  \item \aredil{préparer des données et choisir une mesure de proximité (chapitre~\ref{chap:donnees})} ;
-  \item \aredil{regrouper des objets par K-means, par clustering hiérarchique et par densité (partie~\ref{part:clusters})} ;
-  \item \aredil{extraire des règles d'association avec Apriori et juger de leur intérêt (partie~\ref{part:associations})} ;
-  \item \aredil{construire, évaluer et comparer des classifieurs, dont les arbres de décision (partie~\ref{part:classification})} ;
-  \item \aredil{mettre en œuvre ces méthodes en Python sur un jeu de données réel (partie~\ref{part:miseenoeuvre})} ;
-  \item \aredil{vérifier ses acquis chapitre par chapitre, avec les questionnaires de la partie~\ref{part:qcm}}.
+  \item expliquer ce qu'est la fouille de données et en distinguer les tâches (chapitre~\ref{chap:presentation}) ;
+  \item préparer des données et choisir une mesure de proximité (chapitre~\ref{chap:donnees}) ;
+  \item regrouper des objets par K-means, par clustering hiérarchique et par densité, et juger la qualité du résultat
+        (partie~\ref{part:clusters}) ;
+  \item extraire des règles d'association avec Apriori et juger de leur intérêt (partie~\ref{part:associations}) ;
+  \item construire, évaluer et comparer des classifieurs, dont les arbres de décision (partie~\ref{part:classification}) ;
+  \item mettre en œuvre ces méthodes en Python sur un jeu de données réel (partie~\ref{part:miseenoeuvre}) ;
+  \item vérifier ses acquis chapitre par chapitre, avec les questionnaires de la partie~\ref{part:qcm}.
 \end{itemize}
 
-\paragraph{Public et prérequis.} \aredi{Public (à confirmer) ; prérequis : probabilités et statistiques de base, algèbre linéaire (utile pour l'ACP), programmation Python (TD) ; aucune installation nécessaire pour lire le document.}
+\paragraph{Public et prérequis.} Le cours s'adresse à des étudiants en cycle ingénieur. Il suppose des notions de probabilités et de
+statistiques (moyenne, variance, écart type), un peu d'algèbre linéaire (vecteurs, matrices, valeurs propres : utile pour l'analyse en
+composantes principales) et la pratique de Python, utilisé dans les travaux dirigés. Aucune installation n'est nécessaire pour lire le
+document ; pour pratiquer, NumPy, SciPy et scikit-learn suffisent (chapitre~\ref{chap:outils}).
 
-\paragraph{Un fil conducteur : des données à la connaissance.} \aredi{Choisir le fil conducteur du plan (par exemple : les données, puis ce qu'on peut en tirer sans étiquette, par co-occurrence, puis en prédisant une classe) et présenter la figure ci-dessous.}
+\paragraph{Un fil conducteur : des données à la connaissance.} Le plan suit le chemin d'une analyse : on part des données, on regarde
+d'abord ce qu'elles contiennent sans rien connaître d'avance (regroupements, co-occurrences), puis ce qu'on peut en prédire avec des
+exemples étiquetés. La figure ci-dessous situe chaque partie.
 
 \begin{center}
 \adjustbox{max width=\linewidth}{%
@@ -68,9 +72,22 @@ de clustering). Les repères se masquent avec \texttt{\textbackslash notesredacf
 \end{tikzpicture}}
 \end{center}
 
-\aredi{Un paragraphe par partie : la partie~I donne les fondations (présentation et données) ; la partie~II regroupe sans étiquette ; la partie~III cherche des règles ; la partie~IV prédit une classe ; la partie~V traite les anomalies ; la partie~VI met en œuvre ; la conclusion et la partie~VII ferment le document.}
+La \textbf{partie~I} pose les fondations : la fouille de données, ses tâches et ses défis (chapitre~\ref{chap:presentation}), puis les
+données elles-mêmes : types d'attributs, qualité, prétraitements (standardisation, analyse en composantes principales) et mesures
+de proximité (chapitre~\ref{chap:donnees}). La \textbf{partie~II} regroupe des objets sans connaître de classe : notions de base
+(chapitre~\ref{chap:clusters}), K-means (chapitre~\ref{chap:kmeans}), clustering hiérarchique (chapitre~\ref{chap:hierarchique}),
+puis clustering par densité et évaluation (chapitre~\ref{chap:dbscan}). Elle suffit pour réaliser le premier TD. La \textbf{partie~III}
+cherche des règles d'association dans des transactions, avec l'algorithme Apriori. La \textbf{partie~IV} apprend à prédire une
+classe : arbres de décision, surapprentissage, évaluation et autres classifieurs. La \textbf{partie~V} traite les cas atypiques.
+La \textbf{partie~VI} met en œuvre l'ensemble en Python sur un jeu de données réel. La conclusion et la \textbf{partie~VII}
+(questionnaires à choix multiples avec corrigés) ferment le document.
 
-\paragraph{Comment lire ce document.} \aredi{Structure type d'un chapitre : première section (problème, définition, place dans le cours, exemple), concepts, algorithme, mise en œuvre, exercices corrigés, récapitulatif (« À retenir » et « Savoir-faire »). Les chapitres de complément sont signalés comme tels dans leurs sources. Trois ou quatre parcours de lecture possibles (tableau ci-dessous).}
+\paragraph{Comment lire ce document.} Après les deux chapitres de fondations, chaque chapitre se lit presque seul. Sa première
+section pose le problème que le chapitre résout, définit la notion centrale et donne un exemple : elle suffit pour une première
+découverte. Viennent ensuite les concepts, l'algorithme, la mise en œuvre et les pièges. Les encadrés « Pour le TD » rassemblent
+les indications utiles pour les travaux dirigés (méthode, pièges, vérifications) sans en donner les réponses. Chaque chapitre se
+termine par des exercices corrigés, un encadré « À retenir » et la liste des « Savoir-faire ». Le tableau ci-dessous propose
+quatre parcours.
 
 \begin{center}
 \renewcommand{\arraystretch}{1.3}
@@ -78,15 +95,19 @@ de clustering). Les repères se masquent avec \texttt{\textbackslash notesredacf
 \toprule
 \textbf{Parcours} & \textbf{Chapitres} & \textbf{Pour qui} \\
 \midrule
-Découvrir la fouille de données & \ref{chap:presentation}, puis la première section des chapitres \ref{chap:clusters}, \ref{chap:associations} et \ref{chap:classification} & \aredil{lecteur qui découvre le sujet} \\
-Préparer l'interrogation & \ref{chap:presentation}, \ref{chap:clusters} à \ref{chap:hierarchique}, \ref{chap:associations} à \ref{chap:regles}, \ref{chap:classification} à \ref{chap:surapprentissage} (contenu des diapos), puis la partie~\ref{part:qcm} & \aredil{étudiant avant l'interrogation écrite} \\
-Réaliser les TD & \ref{chap:donnees}, \ref{chap:kmeans}, \ref{chap:hierarchique}, \ref{chap:outils} et \ref{chap:etudecas} & \aredil{étudiant qui prépare un rendu de TD} \\
-Approfondir & \ref{chap:dbscan}, \ref{chap:evalmotifs}, \ref{chap:autresclassifieurs} et \ref{chap:anomalies} (compléments) & \aredil{lecteur qui veut aller au-delà des supports} \\
+Découvrir la fouille de données & \ref{chap:presentation}, puis la première section des chapitres \ref{chap:clusters}, \ref{chap:associations} et \ref{chap:classification} & Un lecteur qui découvre le sujet, en quelques heures. \\
+Préparer l'interrogation & \ref{chap:presentation}, \ref{chap:clusters} à \ref{chap:hierarchique}, \ref{chap:associations} à \ref{chap:regles}, \ref{chap:classification} à \ref{chap:surapprentissage} (contenu des diapos), puis la partie~\ref{part:qcm} & Un étudiant avant l'interrogation écrite. \\
+Réaliser les TD & \ref{chap:donnees}, \ref{chap:kmeans}, \ref{chap:hierarchique}, \ref{chap:outils} et \ref{chap:etudecas} & Un étudiant qui prépare un rendu de TD. \\
+Approfondir & \ref{chap:dbscan}, \ref{chap:evalmotifs}, \ref{chap:autresclassifieurs} et \ref{chap:anomalies} (compléments) & Un lecteur qui veut aller au-delà des supports. \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\paragraph{Modalités du cours.} \aredi{Repris de la diapo 1 (à confirmer et à actualiser) : contrôle continu intégral ; 50\,\% d'interrogation sur papier le 2 décembre, avec une feuille A4 recto verso manuscrite autorisée ; 50\,\% de rendus de TD sur machine, au nombre de trois, individuels ou en binôme, déposés sur Celene. Retirer ce paragraphe si le document est diffusé hors du cours.}
-
-\paragraph{Conventions.} \aredi{Notations mathématiques (objets, attributs, $K$, support, confiance, SSE...), extraits de code Python, termes imprimés en rouge définis dans le glossaire, références entre parenthèses renvoyant à la bibliographie, date de consultation des sources en ligne.}
-
+\paragraph{Conventions.} Un jeu de données comprend $n$ objets décrits par $p$ attributs ; l'objet $i$ est le vecteur
+$\vect{x}_i=(x_{i1},\dots,x_{ip})$ et $d(\vect{x}_i,\vect{x}_j)$ désigne la distance entre deux objets. En clustering, $K$ est le nombre
+de clusters, $C_k$ le cluster $k$ et $\vect{m}_k$ son centroïde. Les extraits de code sont en Python (NumPy, SciPy, scikit-learn) ;
+les nombres décimaux sont écrits avec une virgule dans le texte. Les termes imprimés en rouge sont définis dans le glossaire, en
+fin de document. Les références entre parenthèses renvoient à la bibliographie, qui rassemble le livre de référence, les articles
+fondateurs et la documentation des outils, consultés en octobre 2026. Les exercices sont corrigés, mais les questions notées des
+travaux dirigés ne le sont pas : le cours donne les méthodes, des exemples analogues et des valeurs de contrôle, pas les réponses
+attendues.

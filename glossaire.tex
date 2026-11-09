@@ -5,92 +5,93 @@
 %  Toutes les entrées sont imprimées en fin de document (\glsaddall dans main.tex).
 %  La clé sort={...} donne le texte brut utilisé pour le tri (accents, commandes).
 %  Compilation : deux passes de pdflatex suffisent (\makenoidxglossaries).
-%  SQUELETTE : les termes sont listés par chapitre, leurs définitions restent à rédiger.
+%  Les définitions des chapitres 1 à 6 (parties I et II) sont rédigées ; les autres restent à rédiger (« À définir »).
+%  Les clés text= et plural= donnent la forme imprimée par \gls{...} et \glspl{...} dans le texte (le nom complet n'apparaît que dans le glossaire).
 % =====================================================================
 
 % ---- Fondations --------------------------------------------------
-\newglossaryentry{datamining}{name={fouille de données (data mining)}, sort={fouille de donnees},
-  description={À définir}}
-\newglossaryentry{kdd}{name={KDD (Knowledge Discovery in Databases)}, sort={KDD},
-  description={À définir}}
-\newglossaryentry{crispdm}{name={CRISP-DM}, sort={CRISP-DM},
-  description={À définir}}
-\newglossaryentry{predictif}{name={méthode prédictive}, sort={methode predictive},
-  description={À définir}}
-\newglossaryentry{descriptif}{name={méthode descriptive}, sort={methode descriptive},
-  description={À définir}}
-\newglossaryentry{classification}{name={classification}, sort={classification},
-  description={À définir}}
-\newglossaryentry{regression}{name={régression}, sort={regression},
-  description={À définir}}
-\newglossaryentry{anomalie}{name={anomalie (outlier)}, sort={anomalie},
-  description={À définir}}
-\newglossaryentry{objet}{name={objet (enregistrement, point)}, sort={objet},
-  description={À définir}}
-\newglossaryentry{attribut}{name={attribut (variable)}, sort={attribut},
-  description={À définir}}
-\newglossaryentry{valeurmanquante}{name={valeur manquante}, sort={valeur manquante},
-  description={À définir}}
-\newglossaryentry{standardisation}{name={standardisation (centrage-réduction)}, sort={standardisation},
-  description={À définir}}
-\newglossaryentry{acp}{name={ACP (analyse en composantes principales)}, sort={ACP},
-  description={À définir}}
-\newglossaryentry{similarite}{name={similarité}, sort={similarite},
-  description={À définir}}
-\newglossaryentry{dissimilarite}{name={dissimilarité (distance)}, sort={dissimilarite},
-  description={À définir}}
-\newglossaryentry{matriceproximite}{name={matrice de proximité}, sort={matrice de proximite},
-  description={À définir}}
-\newglossaryentry{euclidienne}{name={distance euclidienne}, sort={distance euclidienne},
-  description={À définir}}
-\newglossaryentry{cosinus}{name={similarité cosinus}, sort={similarite cosinus},
-  description={À définir}}
-\newglossaryentry{jaccard}{name={coefficient de Jaccard}, sort={coefficient de Jaccard},
-  description={À définir}}
+\newglossaryentry{datamining}{name={fouille de données (data mining)}, sort={fouille de donnees}, text={fouille de données},
+  description={Extraction non triviale d'informations implicites, inconnues auparavant et potentiellement utiles à partir de grandes quantités de données, par des moyens automatiques ou semi-automatiques.}}
+\newglossaryentry{kdd}{name={KDD (Knowledge Discovery in Databases)}, sort={KDD}, text={KDD},
+  description={Processus complet d'extraction de connaissances à partir de données : sélection, prétraitement, transformation, fouille de données, puis interprétation et évaluation des motifs.}}
+\newglossaryentry{crispdm}{name={CRISP-DM}, sort={CRISP-DM}, text={CRISP-DM},
+  description={Processus standard de projet de fouille de données en six phases : compréhension du métier, compréhension des données, préparation, modélisation, évaluation, déploiement.}}
+\newglossaryentry{predictif}{name={méthode prédictive}, sort={methode predictive}, text={méthode prédictive}, plural={méthodes prédictives},
+  description={Méthode qui utilise des variables connues pour prédire la valeur inconnue ou future d'une autre variable (classification, régression).}}
+\newglossaryentry{descriptif}{name={méthode descriptive}, sort={methode descriptive}, text={méthode descriptive}, plural={méthodes descriptives},
+  description={Méthode qui cherche des motifs interprétables par un humain décrivant les données, sans variable cible (clustering, règles d'association).}}
+\newglossaryentry{classification}{name={classification}, sort={classification}, text={classification},
+  description={Tâche prédictive qui apprend, à partir d'objets d'étiquette connue, à prédire la classe (variable discrète) d'un nouvel objet.}}
+\newglossaryentry{regression}{name={régression}, sort={regression}, text={régression},
+  description={Tâche prédictive dont la variable à prédire est continue (un montant, une vitesse).}}
+\newglossaryentry{anomalie}{name={anomalie (outlier)}, sort={anomalie}, text={anomalie}, plural={anomalies},
+  description={Objet dont le comportement s'écarte fortement de la norme (valeur aberrante, \textit{outlier}), à corriger ou à étudier selon sa cause.}}
+\newglossaryentry{objet}{name={objet (enregistrement, point)}, sort={objet}, text={objet}, plural={objets},
+  description={Individu décrit par ses attributs, c'est-à-dire une ligne de la matrice de données (enregistrement, point, observation).}}
+\newglossaryentry{attribut}{name={attribut (variable)}, sort={attribut}, text={attribut}, plural={attributs},
+  description={Propriété mesurée d'un objet, colonne de la matrice de données ; de type nominal, ordinal, d'intervalle ou de rapport.}}
+\newglossaryentry{valeurmanquante}{name={valeur manquante}, sort={valeur manquante}, text={valeur manquante}, plural={valeurs manquantes},
+  description={Valeur d'un attribut non renseignée pour un objet : on supprime l'objet, on estime la valeur ou on l'ignore dans les calculs.}}
+\newglossaryentry{standardisation}{name={standardisation (centrage-réduction)}, sort={standardisation}, text={standardisation},
+  description={Transformation $z=(x-\mu)/\sigma$ qui donne à chaque attribut une moyenne nulle et un écart type égal à $1$, pour qu'ils pèsent autant dans une distance.}}
+\newglossaryentry{acp}{name={ACP (analyse en composantes principales)}, sort={ACP}, text={ACP},
+  description={Analyse en composantes principales : projection des données centrées réduites sur les directions de plus grande variance (vecteurs propres de la matrice de corrélation).}}
+\newglossaryentry{similarite}{name={similarité}, sort={similarite}, text={similarité}, plural={similarités},
+  description={Nombre d'autant plus grand que deux objets se ressemblent (souvent dans $[0,1]$).}}
+\newglossaryentry{dissimilarite}{name={dissimilarité (distance)}, sort={dissimilarite}, text={dissimilarité}, plural={dissimilarités},
+  description={Nombre d'autant plus petit que deux objets se ressemblent ; une distance est une dissimilarité positive, symétrique, qui vérifie l'inégalité triangulaire.}}
+\newglossaryentry{matriceproximite}{name={matrice de proximité}, sort={matrice de proximite}, text={matrice de proximité},
+  description={Matrice $n\times n$ des proximités (distances ou similarités) entre toutes les paires d'objets ; symétrique.}}
+\newglossaryentry{euclidienne}{name={distance euclidienne}, sort={distance euclidienne}, text={distance euclidienne},
+  description={Distance de Minkowski pour $r=2$ : racine carrée de la somme des carrés des écarts sur chaque attribut.}}
+\newglossaryentry{cosinus}{name={similarité cosinus}, sort={similarite cosinus}, text={similarité cosinus},
+  description={Produit scalaire de deux vecteurs divisé par le produit de leurs normes : elle compare les directions, non les longueurs.}}
+\newglossaryentry{jaccard}{name={coefficient de Jaccard}, sort={coefficient de Jaccard}, text={coefficient de Jaccard},
+  description={Rapport $f_{11}/(f_{11}+f_{10}+f_{01})$ : part des attributs à $1$ chez les deux objets parmi ceux à $1$ chez l'un au moins ; ignore les absences communes.}}
 
 % ---- Analyse de clusters -----------------------------------------
-\newglossaryentry{clustering}{name={clustering (analyse de clusters)}, sort={clustering},
-  description={À définir}}
-\newglossaryentry{cluster}{name={cluster}, sort={cluster},
-  description={À définir}}
-\newglossaryentry{partitionnel}{name={clustering partitionnel}, sort={clustering partitionnel},
-  description={À définir}}
-\newglossaryentry{hierarchique}{name={clustering hiérarchique}, sort={clustering hierarchique},
-  description={À définir}}
-\newglossaryentry{dendrogramme}{name={dendrogramme}, sort={dendrogramme},
-  description={À définir}}
-\newglossaryentry{centroide}{name={centroïde}, sort={centroide},
-  description={À définir}}
-\newglossaryentry{kmeans}{name={K-means}, sort={K-means},
-  description={À définir}}
-\newglossaryentry{sse}{name={SSE (somme des carrés des erreurs)}, sort={SSE},
-  description={À définir}}
-\newglossaryentry{bisecting}{name={K-means bissecteur (bisecting K-means)}, sort={K-means bissecteur},
-  description={À définir}}
-\newglossaryentry{liensimple}{name={lien simple (MIN)}, sort={lien simple},
-  description={À définir}}
-\newglossaryentry{liencomplet}{name={lien complet (MAX)}, sort={lien complet},
-  description={À définir}}
-\newglossaryentry{moyennegroupe}{name={moyenne de groupe (group average)}, sort={moyenne de groupe},
-  description={À définir}}
-\newglossaryentry{ward}{name={méthode de Ward}, sort={methode de Ward},
-  description={À définir}}
-\newglossaryentry{dbscan}{name={DBSCAN}, sort={DBSCAN},
-  description={À définir}}
-\newglossaryentry{pointcoeur}{name={point cœur (core point)}, sort={point coeur},
-  description={À définir}}
-\newglossaryentry{pointbordure}{name={point de bordure (border point)}, sort={point de bordure},
-  description={À définir}}
-\newglossaryentry{pointbruit}{name={point de bruit (noise point)}, sort={point de bruit},
-  description={À définir}}
-\newglossaryentry{silhouette}{name={coefficient de silhouette}, sort={coefficient de silhouette},
-  description={À définir}}
-\newglossaryentry{cohesion}{name={cohésion}, sort={cohesion},
-  description={À définir}}
-\newglossaryentry{separation}{name={séparation}, sort={separation},
-  description={À définir}}
-\newglossaryentry{purete}{name={pureté}, sort={purete},
-  description={À définir}}
+\newglossaryentry{clustering}{name={clustering (analyse de clusters)}, sort={clustering}, text={clustering},
+  description={Regroupement d'objets en clusters cohésifs et bien séparés, sans étiquette de classe.}}
+\newglossaryentry{cluster}{name={cluster}, sort={cluster}, text={cluster}, plural={clusters},
+  description={Groupe d'objets proches entre eux et éloignés des objets des autres groupes.}}
+\newglossaryentry{partitionnel}{name={clustering partitionnel}, sort={clustering partitionnel}, text={clustering partitionnel},
+  description={Clustering qui divise les objets en sous-ensembles disjoints : chaque objet appartient à exactement un cluster.}}
+\newglossaryentry{hierarchique}{name={clustering hiérarchique}, sort={clustering hierarchique}, text={clustering hiérarchique},
+  description={Clustering formé de clusters emboîtés et organisés en arbre, que l'on représente par un dendrogramme.}}
+\newglossaryentry{dendrogramme}{name={dendrogramme}, sort={dendrogramme}, text={dendrogramme},
+  description={Arbre qui représente un clustering hiérarchique ; la hauteur d'une fusion est la proximité des deux clusters fusionnés.}}
+\newglossaryentry{centroide}{name={centroïde}, sort={centroide}, text={centroïde}, plural={centroïdes},
+  description={Moyenne des points d'un cluster, coordonnée par coordonnée ; il sert de prototype au cluster.}}
+\newglossaryentry{kmeans}{name={K-means}, sort={K-means}, text={K-means},
+  description={Algorithme de clustering partitionnel qui alterne l'affectation de chaque point au centroïde le plus proche et le recalcul des centroïdes, afin de réduire la SSE.}}
+\newglossaryentry{sse}{name={SSE (somme des carrés des erreurs)}, sort={SSE}, text={SSE},
+  description={Somme des carrés des erreurs : somme, sur tous les points, du carré de la distance au centroïde de leur cluster ; fonction objectif de K-means.}}
+\newglossaryentry{bisecting}{name={K-means bissecteur (bisecting K-means)}, sort={K-means bissecteur}, text={K-means bissecteur},
+  description={Variante de K-means qui part d'un seul cluster et en scinde un en deux par K-means avec $K=2$, jusqu'à obtenir $K$ clusters.}}
+\newglossaryentry{liensimple}{name={lien simple (MIN)}, sort={lien simple}, text={lien simple},
+  description={Proximité de deux clusters définie par celle de leurs deux points les plus proches (MIN) ; sensible à l'effet de chaîne.}}
+\newglossaryentry{liencomplet}{name={lien complet (MAX)}, sort={lien complet}, text={lien complet},
+  description={Proximité de deux clusters définie par celle de leurs deux points les plus éloignés (MAX) ; peu sensible au bruit.}}
+\newglossaryentry{moyennegroupe}{name={moyenne de groupe (group average)}, sort={moyenne de groupe}, text={moyenne de groupe},
+  description={Proximité de deux clusters définie par la moyenne des proximités de toutes les paires de points qu'ils forment.}}
+\newglossaryentry{ward}{name={méthode de Ward}, sort={methode de Ward}, text={méthode de Ward},
+  description={Méthode hiérarchique qui fusionne les deux clusters dont l'union fait le moins augmenter la SSE.}}
+\newglossaryentry{dbscan}{name={DBSCAN}, sort={DBSCAN}, text={DBSCAN},
+  description={Algorithme de clustering par densité, de paramètres \texttt{Eps} et \texttt{MinPts}, qui trouve des clusters de forme quelconque et isole le bruit.}}
+\newglossaryentry{pointcoeur}{name={point cœur (core point)}, sort={point coeur}, text={point cœur}, plural={points cœurs},
+  description={Point qui a au moins \texttt{MinPts} points (lui compris) à une distance d'au plus \texttt{Eps}.}}
+\newglossaryentry{pointbordure}{name={point de bordure (border point)}, sort={point de bordure}, text={point de bordure}, plural={points de bordure},
+  description={Point qui n'est pas un point cœur mais qui se trouve dans le voisinage d'un point cœur.}}
+\newglossaryentry{pointbruit}{name={point de bruit (noise point)}, sort={point de bruit}, text={point de bruit}, plural={points de bruit},
+  description={Point ni cœur ni bordure : il n'appartient à aucun cluster.}}
+\newglossaryentry{silhouette}{name={coefficient de silhouette}, sort={coefficient de silhouette}, text={silhouette},
+  description={Mesure interne $s=(b-a)/\max(a,b)\in[-1,1]$, où $a$ est la distance moyenne d'un point aux autres points de son cluster et $b$ la plus petite distance moyenne à un autre cluster.}}
+\newglossaryentry{cohesion}{name={cohésion}, sort={cohesion}, text={cohésion},
+  description={Compacité des clusters : somme des carrés des distances des points à leur centroïde (SSE ou WSS).}}
+\newglossaryentry{separation}{name={séparation}, sort={separation}, text={séparation},
+  description={Éloignement des clusters entre eux : somme des carrés des distances des centroïdes au centroïde global, pondérée par les tailles (BSS).}}
+\newglossaryentry{purete}{name={pureté}, sort={purete}, text={pureté},
+  description={Mesure externe : proportion de la classe majoritaire dans un cluster, pondérée par la taille des clusters pour l'ensemble du clustering.}}
 
 % ---- Analyse d'associations --------------------------------------
 \newglossaryentry{transaction}{name={transaction}, sort={transaction},
@@ -101,8 +102,8 @@
   description={À définir}}
 \newglossaryentry{confiance}{name={confiance}, sort={confiance},
   description={À définir}}
-\newglossaryentry{regleassoc}{name={règle d'association}, sort={regle d'association},
-  description={À définir}}
+\newglossaryentry{regleassoc}{name={règle d'association}, sort={regle d'association}, text={règle d'association}, plural={règles d'association},
+  description={Implication $X\to Y$ entre deux ensembles d'éléments disjoints, évaluée par son support et sa confiance.}}
 \newglossaryentry{itemsetfrequent}{name={itemset fréquent}, sort={itemset frequent},
   description={À définir}}
 \newglossaryentry{minsup}{name={support minimum (minsup)}, sort={support minimum},

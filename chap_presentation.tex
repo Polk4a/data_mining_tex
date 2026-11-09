@@ -2,14 +2,11 @@
 %  Chapitre « Présentation générale de la fouille de données »
 %  Fichier importé par main.tex avec \include{chap_presentation}.
 %  Il ne contient ni préambule ni \begin{document} : les environnements
-%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
-%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
-%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
-%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
-%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
+%  (definition, resultat, remarque, pointcle, pourtd, aretenir, savoirfaire, exercice,
+%  correction), les styles TikZ et pgfplots, les couleurs (insarouge, insagris,
+%  insaorange, insapeche), les algorithmes et les listings (style pycode) sont définis dans main.tex.
 %  Un chapitre = une \section.
 %  Sources : Diapos 3--24 (introduction, ch.~1 du livre) ; TSK1 ch.~1 ; TSK2 ch.~1 ; HKP ch.~1 ; SOL ch.~1 (exercices 1 à 3).
-%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
 % =====================================================================
 
 \part{Fondations}\label{part:fondations}
@@ -19,67 +16,308 @@
 \section{Présentation générale de la fouille de données}\label{chap:presentation}
 % =====================================================================
 
-\sourcesredac{Diapos 3--24 (introduction, ch.~1 du livre) ; TSK1 ch.~1 ; TSK2 ch.~1 ; HKP ch.~1 ; SOL ch.~1 (exercices 1 à 3).}
-\aredi{Point d'entrée du cours. Annoncer les questions auxquelles on saura répondre à la fin du chapitre (qu'est-ce que la fouille de données ? quelles tâches ? quels défis ?) et présenter les quatre blocs du cours : clustering, règles d'association, classification, compléments. Terminer par la transition vers le chapitre suivant (les données).}
+Ce chapitre est le point d'entrée du cours. À sa fin, on sait répondre à trois questions : qu'est-ce que la fouille de données et
+qu'est-ce qui n'en est pas ? quelles tâches distingue-t-on, et comment reconnaître celle qui correspond à un besoin ? quels
+obstacles rencontre-t-on en pratique ? Le cours compte trois blocs de méthodes : regrouper (partie~\ref{part:clusters}), chercher des
+règles d'association (partie~\ref{part:associations}) et classer (partie~\ref{part:classification}). Le chapitre suivant décrit la
+matière première de toutes ces méthodes : les données.
 
 % ---------------------------------------------------------------------
 \subsection{Pourquoi fouiller les données ?}\label{sec:pres-role}
 % ---------------------------------------------------------------------
 
 \begin{definition}{Fouille de données (data mining)}
-\aredi{Diapo 5 : extraction non triviale d'informations implicites, inconnues et potentiellement utiles à partir de grandes quantités de données ; exploration et analyse automatiques ou semi-automatiques pour découvrir des motifs. Diapo 6 : ce qui est et n'est pas de la fouille de données.}
+La \gls{datamining} est l'extraction non triviale d'informations implicites, inconnues auparavant et potentiellement utiles à partir
+de grandes quantités de données ; c'est l'exploration et l'analyse, par des moyens automatiques ou semi-automatiques, de grandes
+quantités de données afin d'y découvrir des motifs (régularités, structures, règles) qui ont un sens.
 \end{definition}
 
-\begin{itemize}
-  \item \textbf{Problème.} \aredil{Diapos 3--4 : l'écart entre les données collectées et stockées et la capacité à les analyser, en commerce (achats, web, télécoms) et en science (astronomie, génomique, simulations).}
-  \item \textbf{Place dans le cours.} \aredil{Situer la fouille de données par rapport aux bases de données, aux statistiques et à l'apprentissage automatique ; annoncer le plan.}
-  \item \textbf{Exemple.} \aredil{Choisir un exemple fil rouge, repris dans les chapitres suivants.}
-\end{itemize}
+« Non triviale » écarte ce qu'une simple consultation donne : chercher un numéro dans un annuaire ou interroger un moteur de recherche
+avec le mot « Amazon » n'est pas de la fouille de données. En revanche, constater que certains noms de famille sont plus fréquents
+dans certaines régions (O'Brien, O'Rourke et O'Reilly autour de Boston), ou regrouper les documents renvoyés par le moteur selon leur
+sujet (la forêt amazonienne, le site marchand), en est : l'information n'était pas demandée et n'est pas lisible directement dans les
+données.
 
-\aredi{Figure à prévoir : croissance des données collectées (points de vue commercial et scientifique, diapos 3--4).}
+\begin{itemize}
+  \item \textbf{Problème.} Les données s'accumulent beaucoup plus vite qu'on ne sait les analyser. Côté commerce, les achats en
+        magasin, les transactions bancaires et le web enregistrent chaque geste de chaque client, et la pression concurrentielle pousse à
+        en tirer des services mieux ciblés (gestion de la relation client). Côté science, les capteurs d'un satellite, les télescopes, les
+        puces à ADN et les simulations produisent des gigaoctets par heure : les techniques traditionnelles sont inapplicables aux données brutes, alors que la
+        fouille peut aider à les classer, à les segmenter et à former des hypothèses.
+  \item \textbf{Place dans le cours.} La fouille de données est à l'intersection de plusieurs disciplines (section~\ref{sec:pres-origines}),
+        et se loge dans une chaîne de traitement plus large (section~\ref{sec:pres-kdd}). Elle fournit les méthodes que les chapitres
+        suivants détaillent.
+  \item \textbf{Exemple fil rouge.} Le jeu Country-data décrit 167 pays par neuf indicateurs socio-économiques (mortalité infantile,
+        espérance de vie, revenu par habitant, etc.) \parencite{country-data}. Regrouper les pays qui se ressemblent est une tâche de fouille
+        de données : personne n'a dit à l'avance quels groupes existent. Ce même exemple sert de travail pratique (partie~\ref{part:miseenoeuvre}).
+\end{itemize}
 
 % ---------------------------------------------------------------------
 \subsection{Le processus d'extraction de connaissances}\label{sec:pres-kdd}
 % ---------------------------------------------------------------------
 
-\aredi{Complément aux diapos. Processus KDD : sélection, prétraitement, transformation, fouille, interprétation et évaluation ; variante CRISP-DM. Placer la fouille de données dans cette chaîne. TSK1 §1.1 ; HKP §1.2 ; \parencite{fayyad-1996,chapman-2000}.}
+La fouille de données n'est qu'une étape d'un processus plus long, appelé \gls{kdd} (\textit{Knowledge Discovery in Databases})
+\parencite{fayyad-1996}. On part de données brutes, on en sélectionne une partie, on les nettoie et on les met en forme (prétraitement,
+transformation), on applique la fouille proprement dite, puis on interprète et on évalue les motifs obtenus. Le processus n'est pas linéaire : une
+interprétation décevante renvoie à une étape antérieure (figure~\ref{fig:kdd}). Le standard industriel \gls{crispdm}
+\parencite{chapman-2000} découpe de la même façon le travail en six phases : compréhension du métier, compréhension des données,
+préparation des données, modélisation, évaluation, déploiement.
 
-\aredi{Figure à prévoir : schéma du processus, de la donnée brute à la connaissance.}
+\begin{figure}[!ht]
+\centering
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[>=Stealth, font=\footnotesize,
+    dat/.style={draw=insagris, fill=insagris!10, thick, minimum width=2.9cm, minimum height=0.9cm, align=center, rounded corners=2pt},
+    res/.style={draw=insarouge, fill=insarouge!8, thick, minimum width=2.9cm, minimum height=0.9cm, align=center, rounded corners=2pt},
+    foc/.style={draw=black, fill=insarouge, text=white, line width=1.1pt, minimum width=2.9cm, minimum height=0.9cm, align=center, rounded corners=2pt}]
+  \node[dat] (d0) at (0,0) {Données\\ brutes};
+  \node[dat] (d1) at (5.2,0) {Données\\ cibles};
+  \node[dat] (d2) at (10.4,0) {Données\\ prétraitées};
+  \node[dat] (d3) at (10.4,-2.4) {Données\\ transformées};
+  \node[foc] (d4) at (5.2,-2.4) {Motifs,\\ modèles};
+  \node[res] (d5) at (0,-2.4) {Connaissances};
+  \draw[flux] (d0) -- node[above, font=\scriptsize, text=black] {sélection} (d1);
+  \draw[flux] (d1) -- node[above, font=\scriptsize, text=black] {prétraitement} (d2);
+  \draw[flux] (d2) -- node[right, font=\scriptsize, text=black] {transformation} (d3);
+  \draw[fluxr] (d3) -- node[above, font=\scriptsize\bfseries, text=insarouge, align=center] {fouille de\\ données} (d4);
+  \draw[flux] (d4) -- node[above, font=\scriptsize, text=black, align=center] {interprétation,\\ évaluation} (d5);
+  \draw[dashed, insagris, -{Stealth[length=2mm]}] (d5.west) -- ++(-0.7,0) -- ++(0,2.4) -- (d0.west);
+  \node[font=\scriptsize, text=insagris, rotate=90] at (-1.0,-1.2) {retours en arrière possibles};
+\end{tikzpicture}}
+\caption{Le processus d'extraction de connaissances (KDD) : la fouille de données n'en est qu'une étape.}\label{fig:kdd}
+\end{figure}
+
+\begin{pointcle}
+Dans un projet réel, l'essentiel du temps passe avant et après l'algorithme : comprendre le besoin, préparer les données
+(chapitre~\ref{chap:donnees}) et interpréter le résultat. Un algorithme appliqué à des données mal préparées donne un résultat
+sans valeur.
+\end{pointcle}
 
 % ---------------------------------------------------------------------
 \subsection{Origines et disciplines voisines}\label{sec:pres-origines}
 % ---------------------------------------------------------------------
 
-\aredi{Diapo 7 : apprentissage automatique et intelligence artificielle, reconnaissance de formes, statistiques, bases de données ; calcul parallèle et distribué. TSK1 §1.3.}
+La fouille de données emprunte des idées à l'apprentissage automatique et à l'intelligence artificielle, à la reconnaissance de
+formes, aux statistiques et aux bases de données ; elle s'appuie aussi sur le calcul parallèle et distribué. Les techniques
+traditionnelles ne suffisent plus à cause de l'énormité des données, de leur dimension élevée (beaucoup d'attributs) et de leur caractère
+hétérogène et distribué (figure~\ref{fig:disciplines}).
 
-\aredi{Figure à prévoir : diagramme des disciplines qui nourrissent la fouille de données.}
+\begin{figure}[!ht]
+\centering
+\adjustbox{max width=0.9\linewidth}{%
+\begin{tikzpicture}[>=Stealth, font=\footnotesize,
+    sat/.style={draw=insagris, fill=insagris!10, thick, rounded corners=2pt, minimum width=3.6cm, minimum height=1.0cm, align=center},
+    ctr/.style={draw=black, fill=insarouge, text=white, line width=1.1pt, ellipse, minimum width=4.2cm, minimum height=1.5cm, align=center, font=\small\bfseries}]
+  \node[ctr] (c) at (0,0) {Fouille\\ de données};
+  \node[sat] (a) at (-4.6,1.9) {Apprentissage automatique,\\ intelligence artificielle};
+  \node[sat] (b) at (0,2.5) {Reconnaissance\\ de formes};
+  \node[sat] (s) at (4.6,1.9) {Statistiques};
+  \node[sat] (d) at (-4.6,-1.9) {Bases de données};
+  \node[sat] (p) at (4.6,-1.9) {Calcul parallèle\\ et distribué};
+  \foreach \n in {a,b,s,d,p} \draw[flux] (\n) -- (c);
+\end{tikzpicture}}
+\caption{Les disciplines qui nourrissent la fouille de données. Les techniques traditionnelles ne suffisent plus face à l'énormité, à la dimension élevée et au caractère hétérogène et distribué des données.}\label{fig:disciplines}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \subsection{Les grandes tâches de la fouille de données}\label{sec:pres-taches}
 % ---------------------------------------------------------------------
 
-\aredi{Diapos 8--9, 17, 21 : méthodes prédictives (classification, régression) et descriptives (clustering, règles d'association, détection d'anomalies). TSK1 §1.4.}
+Les tâches se répartissent en deux familles. Les \glspl{predictif} utilisent certaines variables pour prédire la valeur inconnue ou future d'une
+autre variable. Les \glspl{descriptif} cherchent des motifs interprétables par un humain qui décrivent les données.
+
+\begin{figure}[!ht]
+\centering
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[>=Stealth, font=\footnotesize,
+    niv1/.style={draw=insarouge, fill=insarouge!8, thick, rounded corners=2pt, minimum height=0.9cm, align=center, text width=5.6cm},
+    niv2/.style={draw=insagris, fill=white, thick, rounded corners=2pt, minimum height=0.8cm, align=center, text width=2.55cm},
+    racine/.style={draw=black, fill=insarouge, text=white, line width=1.1pt, rounded corners=2pt, minimum height=0.9cm, align=center, font=\small\bfseries}]
+  \node[racine] (r) at (6.9,2.6) {Tâches de fouille de données};
+  \node[niv1] (p) at (2.3,0.9) {\textbf{Méthodes prédictives}\\ prédire une variable cible};
+  \node[niv1] (d) at (9.9,0.9) {\textbf{Méthodes descriptives}\\ décrire des structures dans les données};
+  \draw[flux] (r) -- (p); \draw[flux] (r) -- (d);
+  \node[niv2] (p1) at (0.9,-0.8) {Classification\\ \scriptsize (chap.~\ref{chap:classification}--\ref{chap:autresclassifieurs})};
+  \node[niv2] (p2) at (3.8,-0.8) {Régression};
+  \node[niv2] (d1) at (7.2,-0.8) {Clustering\\ \scriptsize (chap.~\ref{chap:clusters}--\ref{chap:dbscan})};
+  \node[niv2] (d2) at (10.1,-0.8) {Règles d'association\\ \scriptsize (chap.~\ref{chap:associations}--\ref{chap:evalmotifs})};
+  \node[niv2, dashed] (d3) at (13.0,-0.8) {Détection d'anomalies\\ \scriptsize (chap.~\ref{chap:anomalies}) $^{*}$};
+  \foreach \a/\b in {p/p1,p/p2,d/d1,d/d2,d/d3} \draw[flux] (\a) -- (\b);
+\end{tikzpicture}}
+\caption{Les grandes tâches de la fouille de données. $^{*}$ La diapo~9 range la détection de déviations parmi les méthodes prédictives, le livre parmi les méthodes descriptives : cela dépend de l'usage (avec ou sans exemples étiquetés d'anomalies).}\label{fig:taches}
+\end{figure}
 
 \begin{pointcle}
-\aredi{Une phrase à retenir : prédire une variable ou décrire des structures dans les données ?}
+Pour choisir une tâche, on se demande : veut-on \emph{prédire} une variable que l'on connaît pour des exemples passés (méthode prédictive),
+ou \emph{décrire} des structures dans les données sans variable cible (méthode descriptive) ?
 \end{pointcle}
 
-\aredi{Tableau à prévoir : tâche, question posée, type de sortie, chapitre du cours.}
+Le tableau~\ref{tab:pres-taches} résume chaque tâche, la question qu'elle pose et le chapitre où elle est traitée. Les diapos citent
+aussi la découverte de motifs séquentiels, qui est une variante des règles d'association appliquée à des séquences d'événements.
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{5.1cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{2.0cm}@{}}
+\toprule
+\textbf{Tâche} & \textbf{Question posée} & \textbf{Sortie} & \textbf{Chapitre} \\
+\midrule
+\gls{classification} & À quelle classe appartient cet objet ? & Une classe (variable discrète) & \ref{chap:classification} \\
+\gls{regression} & Quelle valeur prendra cette variable ? & Un nombre (variable continue) & hors cours \\
+\gls{clustering} & Quels objets se ressemblent ? & Des groupes (clusters) & \ref{chap:clusters} à \ref{chap:dbscan} \\
+\glspl{regleassoc} & Quels éléments apparaissent ensemble ? & Des règles « si, alors » & \ref{chap:associations} \\
+Détection d'\glspl{anomalie} & Quels objets s'écartent du comportement normal ? & Une liste d'objets atypiques & \ref{chap:anomalies} \\
+\bottomrule
+\end{tabular}
+\caption{Les grandes tâches de la fouille de données.}\label{tab:pres-taches}
+\end{table}
+
+La figure~\ref{fig:deux-questions} montre la différence sur un même nuage de points : en classification, chaque point porte une
+étiquette connue et on cherche une frontière qui sépare les classes ; en clustering, il n'y a pas d'étiquette et c'est la
+structure du nuage qui suggère des groupes.
+
+\begin{figure}[!ht]
+\centering
+\captionsetup[subfigure]{font=footnotesize,skip=1pt}
+\begin{subfigure}[t]{0.480\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  axis equal image,
+  xlabel={attribut 1},
+  ylabel={attribut 2},
+  xmin=0,xmax=7.5,ymin=0,ymax=6.2,xtick=\empty,ytick=\empty]
+\addplot[pA] coordinates {(2.98,2.24) (2.05,0.98) (1.85,1.80) (1.95,1.66) (1.98,1.74) (1.28,2.49) (2.48,2.94) (2.03,1.78) (1.70,1.15) (2.54,1.39) (1.35,1.89) (2.82,2.13) (1.44,1.61) (2.34,1.91)};
+\addplot[pB] coordinates {(4.78,4.17) (5.61,5.39) (4.52,3.96) (4.76,2.97) (4.69,3.74) (5.82,4.23) (4.31,4.66) (5.00,3.34) (4.87,3.98) (4.72,4.32) (3.96,4.15) (5.76,4.77) (5.81,4.92) (6.02,3.68)};
+\addplot[only marks, mark=*, mark size=2.2pt, color=black, mark options={fill=white}] coordinates {(3.40,3.40)};
+\node[font=\scriptsize\bfseries, anchor=south west] at (axis cs:3.50,3.45) {?};
+\addplot[dashed, insagris, thick] coordinates {(5.52,0.47) (1.58,5.52)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{Classification : les points ont une classe connue ; à quelle classe appartient le point «~?~» ?}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.480\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  axis equal image,
+  xlabel={attribut 1},
+  ylabel={attribut 2},
+  xmin=0,xmax=7.5,ymin=0,ymax=6.2,xtick=\empty,ytick=\empty]
+\addplot[pN] coordinates {(2.98,2.24) (2.05,0.98) (1.85,1.80) (1.95,1.66) (1.98,1.74) (1.28,2.49) (2.48,2.94) (2.03,1.78) (1.70,1.15) (2.54,1.39) (1.35,1.89) (2.82,2.13) (1.44,1.61) (2.34,1.91) (4.78,4.17) (5.61,5.39) (4.52,3.96) (4.76,2.97) (4.69,3.74) (5.82,4.23) (4.31,4.66) (5.00,3.34) (4.87,3.98) (4.72,4.32) (3.96,4.15) (5.76,4.77) (5.81,4.92) (6.02,3.68)};
+\addplot[dashed, insagris, thick, domain=0:360, samples=50] ({2.06+1.33*cos(x)}, {1.84+1.33*sin(x)});
+\addplot[dashed, insagris, thick, domain=0:360, samples=50] ({5.04+1.51*cos(x)}, {4.16+1.51*sin(x)});
+\end{axis}
+\end{tikzpicture}
+\subcaption{Clustering : aucune classe donnée ; quels groupes naturels se dégagent ?}
+\end{subfigure}
+\caption{Les mêmes données, deux questions : méthode prédictive (à gauche) et méthode descriptive (à droite).}\label{fig:deux-questions}
+\end{figure}
+
+\paragraph{Les tâches en bref.} Voici ce que chaque tâche demande précisément (diapos).
+\begin{itemize}
+  \item \textbf{Classification.} Étant donné un ensemble d'enregistrements (le \emph{jeu d'apprentissage}) dont chacun a des attributs, l'un d'eux étant la classe, trouver un modèle qui exprime la classe en fonction des autres attributs. Le but est de classer au mieux des enregistrements encore inconnus ; un \emph{jeu de test}, distinct du jeu d'apprentissage, sert à mesurer la précision du modèle.
+  \item \textbf{Régression.} Prédire la valeur d'une variable continue d'après d'autres variables, en supposant une dépendance linéaire ou non (très étudiée en statistiques).
+  \item \textbf{Clustering.} Étant donné des points décrits par des attributs et une mesure de similarité, trouver des clusters dont les points sont plus semblables entre eux qu'à ceux des autres clusters ; la distance euclidienne convient si les attributs sont continus.
+  \item \textbf{Règles d'association.} Étant donné des enregistrements contenant chacun des éléments d'une collection, produire des règles de dépendance qui prédisent la présence d'un élément à partir d'autres.
+  \item \textbf{Détection d'anomalies.} Repérer des écarts significatifs par rapport au comportement normal.
+\end{itemize}
+Le tableau~\ref{tab:pres-exemples} donne les deux formes de données que l'on retrouvera : des enregistrements étiquetés (classification) et des transactions (règles d'association).
+
+\begin{table}[!ht]
+\centering\footnotesize
+\begin{minipage}[t]{0.57\linewidth}\centering
+\textbf{Classification : jeu d'apprentissage}\\[2pt]
+\begin{tabular}{@{}c|ccc|c@{}}
+\toprule
+Tid & Remboursement & Situation & Revenu & Fraude \\
+\midrule
+1 & oui & célibataire & 125\,k & non \\
+2 & non & marié & 100\,k & non \\
+3 & non & célibataire & 70\,k & non \\
+4 & oui & marié & 120\,k & non \\
+5 & non & divorcé & 95\,k & oui \\
+6 & non & marié & 60\,k & non \\
+7 & oui & divorcé & 220\,k & non \\
+8 & non & célibataire & 85\,k & oui \\
+9 & non & marié & 75\,k & non \\
+10 & non & célibataire & 90\,k & oui \\
+\bottomrule
+\end{tabular}\\[2pt]
+La classe est la dernière colonne.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}\centering
+\textbf{Règles d'association : transactions}\\[2pt]
+\begin{tabular}{@{}c|l@{}}
+\toprule
+TID & Éléments \\
+\midrule
+1 & pain, coca, lait \\
+2 & bière, pain \\
+3 & bière, coca, couches, lait \\
+4 & bière, pain, couches, lait \\
+5 & coca, couches, lait \\
+\bottomrule
+\end{tabular}\\[4pt]
+Règles découvertes : $\{\text{lait}\}\to\{\text{coca}\}$ ; $\{\text{couches},\text{lait}\}\to\{\text{bière}\}$.
+\end{minipage}
+\caption{Deux formes de données (exemples des diapos) : un jeu d'apprentissage où la classe est connue, et des transactions.}\label{tab:pres-exemples}
+\end{table}
 
 % ---------------------------------------------------------------------
 \subsection{Exemples d'applications}\label{sec:pres-applications}
 % ---------------------------------------------------------------------
 
-\aredi{Diapos 10--23 : classification (marketing direct, détection de fraude, attrition, catalogage d'objets célestes), clustering (segmentation de marché, regroupement de documents), règles d'association (promotion, gestion des rayons), détection d'anomalies (diapo 14), régression (diapo 17). Un exemple par tâche, avec ses données d'entrée et sa sortie.}
+Chaque tâche a ses applications classiques. Dans tous les cas, on distingue les données d'entrée de la sortie attendue.
+
+\begin{itemize}
+  \item \textbf{Classification, marketing direct.} Pour réduire le coût d'un envoi, on cible les clients susceptibles d'acheter un
+        nouveau téléphone. On dispose d'un produit similaire lancé auparavant : on sait qui a acheté ou non (la classe), et on connaît des
+        attributs démographiques et de mode de vie. On apprend un modèle qui prédit la classe d'un nouveau client.
+  \item \textbf{Classification, détection de fraude.} Les transactions passées, étiquetées « fraude » ou « normale », servent à apprendre un modèle
+        qui juge les transactions en cours (quand, quoi, combien, régularité des paiements).
+  \item \textbf{Classification, attrition (churn).} À partir de l'historique des appels et de la situation du client, on prédit
+        s'il va partir chez un concurrent.
+  \item \textbf{Classification, catalogage d'objets célestes.} On segmente des images de relevés du ciel, on mesure une quarantaine
+        d'attributs par objet et on prédit s'il s'agit d'une étoile ou d'une galaxie, y compris pour des objets très faibles.
+  \item \textbf{Régression.} Prédire les ventes d'un produit d'après le budget publicitaire, la vitesse du vent d'après la température et la
+        pression, ou un indice boursier (série temporelle).
+  \item \textbf{Clustering, segmentation de marché.} On regroupe les clients selon leur situation géographique et leur mode de vie ;
+        chaque segment peut recevoir une offre propre. On juge la qualité du regroupement en comparant les comportements d'achat
+        dans un même cluster et entre clusters.
+  \item \textbf{Règles d'association, promotion et rayons.} Une règle $\{\text{Bagels}\}\to\{\text{Chips}\}$ montre que les
+        chips sont un levier de vente (conséquent) et que l'arrêt des bagels pèserait sur les chips (antécédent). La règle célèbre « couches et lait,
+        donc bière » a guidé la disposition des rayons.
+  \item \textbf{Détection d'anomalies.} Repérer un comportement qui s'écarte de la norme : fraude à la carte bancaire, intrusion dans
+        un réseau où l'on observe plus de cent millions de connexions par jour à l'échelle d'une université.
+\end{itemize}
 
 % ---------------------------------------------------------------------
 \subsection{Défis de la fouille de données}\label{sec:pres-defis}
 % ---------------------------------------------------------------------
 
-\aredi{Diapo 24 : passage à l'échelle, dimensionnalité, données complexes et hétérogènes, qualité des données, propriété et distribution des données, préservation de la vie privée, données en flux. TSK1 §1.2 ; SOL ch.~1 ex.~3.}
+\begin{itemize}
+  \item \textbf{Passage à l'échelle.} Les ensembles de données se comptent en gigaoctets, téraoctets ou plus : il faut des algorithmes
+        efficaces en temps et en mémoire, parfois parallèles ou fondés sur l'échantillonnage.
+  \item \textbf{Dimensionnalité.} Des centaines ou des milliers d'attributs (génomique, séries temporelles) rendent les calculs coûteux
+        et les distances moins parlantes (chapitre~\ref{chap:donnees}).
+  \item \textbf{Données complexes et hétérogènes.} Textes, graphes, séries temporelles, données spatiales ou mixtes (attributs de
+        types différents) demandent des méthodes adaptées.
+  \item \textbf{Qualité des données.} Valeurs manquantes, bruit, valeurs aberrantes et doublons faussent les résultats.
+  \item \textbf{Propriété et distribution des données.} Les données sont souvent réparties entre plusieurs organisations ou
+        sites, qui ne peuvent pas ou ne veulent pas les mettre en commun.
+  \item \textbf{Préservation de la vie privée.} Voir la remarque ci-dessous.
+  \item \textbf{Données en flux.} Des données qui arrivent en continu (capteurs, transactions) ne se relisent pas : le modèle doit
+        se mettre à jour au fil de l'eau.
+\end{itemize}
 
 \begin{remarque}[Vie privée et éthique]
-\aredi{Risques liés à l'usage de données personnelles ; fausses découvertes (TSK2 ch.~10) ; HKP §13.4.}
+Fouiller des données personnelles peut révéler ce que les personnes n'ont jamais voulu communiquer (santé, opinions, habitudes) : on
+parle de \emph{ré-identification} quand un croisement de jeux de données prétendument anonymes permet de retrouver un individu. Il faut aussi se méfier des fausses
+découvertes : plus on cherche de motifs dans un jeu de données, plus on en trouve qui ne sont dus qu'au hasard (TSK2 ch.~10). Ces motifs n'ont pas de valeur
+prédictive, et les présenter comme des découvertes est une faute professionnelle.
 \end{remarque}
 
 % ---------------------------------------------------------------------
@@ -87,24 +325,51 @@
 % ---------------------------------------------------------------------
 
 \begin{exercice}{Fouille de données ou non ?}\label{ex:pres-nature}
-\aredi{Liste d'activités à classer : relève ou non de la fouille de données (SOL ch.~1 ex.~1).}
+Pour chaque activité, dites si elle relève de la fouille de données, et pourquoi.
+\begin{enumerate}[label=(\alph*), nosep]
+  \item Regrouper les clients d'un site marchand selon leurs achats pour en tirer des segments.
+  \item Calculer le chiffre d'affaires total de chaque magasin d'une chaîne.
+  \item Trier le fichier des étudiants par numéro d'inscription.
+  \item Prédire la face qui sortira au prochain lancer d'un dé équilibré d'après les lancers précédents.
+  \item Prédire, à partir de l'historique d'un abonné, s'il résiliera son contrat.
+  \item Calculer la fréquence dominante d'un signal sonore par transformée de Fourier.
+\end{enumerate}
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : justification pour chaque activité.}
+(a) Oui : c'est du clustering, les segments ne sont pas connus d'avance. (b) Non : c'est une requête d'agrégation sur une base de
+données, la réponse se lit directement. (c) Non : un tri n'extrait aucune connaissance. (d) Non : le hasard est parfait, il n'y a
+aucun motif à découvrir ; un modèle ne ferait pas mieux qu'une réponse tirée au sort. (e) Oui : c'est de la classification (résilie ou non), à
+partir d'exemples étiquetés. (f) Non : c'est du traitement du signal, une transformation mathématique déterministe, bien que ses résultats puissent ensuite servir d'attributs.
 \end{correction}
 
 \begin{exercice}{Choisir la tâche}\label{ex:pres-tache}
-\aredi{Scénarios d'un moteur de recherche ou d'une banque : quelle tâche (clustering, classification, règles, anomalies) ? (SOL ch.~1 ex.~2).}
+Pour chaque besoin, indiquez la tâche de fouille de données la plus adaptée (classification, régression, clustering, règles d'association,
+détection d'anomalies) et la nature des données d'entrée.
+\begin{enumerate}[label=(\alph*), nosep]
+  \item Une banque veut savoir si une demande de prêt sera remboursée.
+  \item Une banque veut repérer des opérations inhabituelles sur des comptes, sans exemple de fraude étiqueté.
+  \item Un moteur de recherche veut présenter les pages trouvées par thème.
+  \item Un supermarché veut savoir quels produits se retrouvent ensemble dans les paniers.
+  \item Une entreprise veut prévoir son chiffre d'affaires du mois prochain.
+\end{enumerate}
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : tâche retenue et justification.}
+(a) Classification : l'historique des prêts fournit des exemples étiquetés (remboursé ou non). (b) Détection d'anomalies : sans étiquettes,
+on décrit le comportement normal et on repère les écarts. (c) Clustering : on regroupe les pages selon leur ressemblance (similarité des
+textes), sans thèmes prédéfinis. (d) Règles d'association : les données sont des transactions (paniers), on cherche des règles du type
+$\{\text{couches},\text{lait}\}\to\{\text{bière}\}$. (e) Régression : la variable à prédire est un nombre, d'après les mois passés (série temporelle) et des variables explicatives.
 \end{correction}
 
 \begin{exercice}{Données et vie privée}\label{ex:pres-vie-privee}
-\aredi{Jeux de données où la vie privée pose problème (SOL ch.~1 ex.~3).}
+Un hôpital publie, pour la recherche, un jeu de données « anonymisé » : on y a supprimé les noms, mais on a gardé l'âge, le sexe, le
+code postal et le diagnostic. Un chercheur dispose par ailleurs de la liste électorale de la commune (nom, âge, sexe, code postal).
+Où est le risque ? Que proposez-vous ?
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : discussion argumentée.}
+Les attributs conservés forment des \emph{quasi-identifiants} : la combinaison âge, sexe et code postal est rare, parfois unique dans une petite
+commune. Croiser les deux jeux permet de retrouver le nom attaché à un diagnostic : c'est la ré-identification. Parmi les remèdes : généraliser
+les attributs (tranche d'âge au lieu de l'âge, département au lieu du code postal), supprimer les combinaisons rares avant publication,
+ou ne partager que des résultats agrégés. Supprimer les noms ne suffit donc pas à anonymiser.
 \end{correction}
 
 % ---------------------------------------------------------------------
@@ -113,18 +378,18 @@
 
 \begin{aretenir}
 \begin{itemize}
-  \item \aredil{Définition et place de la fouille de données dans le processus KDD.}
-  \item \aredil{Tâches prédictives et tâches descriptives.}
-  \item \aredil{Principaux défis : échelle, dimensionnalité, qualité, vie privée.}
+  \item La fouille de données extrait des motifs non triviaux de grandes quantités de données ; elle n'est qu'une étape du processus KDD,
+        entre la préparation des données et l'interprétation.
+  \item Les méthodes prédictives (classification, régression) utilisent des exemples étiquetés ; les méthodes descriptives (clustering, règles
+        d'association, détection d'anomalies selon l'usage) décrivent des structures sans variable cible.
+  \item Principaux défis : passage à l'échelle, dimensionnalité, hétérogénéité et qualité des données, vie privée.
 \end{itemize}
 \end{aretenir}
 
-\aredi{Tableau récapitulatif : tâches, exemples et chapitres du cours.}
-
 \begin{savoirfaire}
 \begin{itemize}
-  \item \aredil{Dire si une activité relève de la fouille de données.}
-  \item \aredil{Associer un besoin à une tâche de fouille de données.}
-  \item \aredil{Repérer un problème de vie privée dans un jeu de données.}
+  \item Dire si une activité relève de la fouille de données.
+  \item Associer un besoin à une tâche et à ses données d'entrée.
+  \item Repérer un problème de vie privée dans un jeu de données.
 \end{itemize}
 \end{savoirfaire}

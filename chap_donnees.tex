@@ -1,113 +1,528 @@
 % =====================================================================
 %  Chapitre « Les données : types, qualité, prétraitement et proximité »
 %  Fichier importé par main.tex avec \include{chap_donnees}.
-%  Il ne contient ni préambule ni \begin{document} : les environnements
-%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
-%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
-%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
-%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
-%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
-%  Un chapitre = une \section.
-%  Sources : Chapitre de complément, prérequis des TD (non couvert par les 176 diapos) : TSK1 ch.~2 et ch.~3, annexe B (ACP) ; HKP ch.~2--3 ; ZM ch.~1--3 et 7 ; TD §3 (centrage-réduction et ACP) ; SOL ch.~2--3.
-%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+%  Il ne contient ni préambule ni \begin{document} : les environnements, styles TikZ/pgfplots, couleurs
+%  et listings (style pycode) sont définis dans main.tex. Un chapitre = une \section.
+%  Sources : chapitre de complément, prérequis des TD (non couvert par les 176 diapos) : TSK1 ch.~2 et ch.~3,
+%  annexe B (ACP) ; HKP ch.~2--3 ; ZM ch.~1--3 et 7 ; TD §3 (centrage-réduction et ACP) ; SOL ch.~2--3.
 % =====================================================================
 
 % =====================================================================
 \section{Les données : types, qualité, prétraitement et proximité}\label{chap:donnees}
 % =====================================================================
 
-\sourcesredac{Chapitre de complément, prérequis des TD (non couvert par les 176 diapos) : TSK1 ch.~2 et ch.~3, annexe B (ACP) ; HKP ch.~2--3 ; ZM ch.~1--3 et 7 ; TD §3 (centrage-réduction et ACP) ; SOL ch.~2--3.}
-\aredi{Transition depuis le chapitre précédent : toute méthode de fouille de données part d'un jeu de données et d'une manière de comparer des objets. Annoncer le plan : types de données, qualité, prétraitement (dont la standardisation et l'ACP utilisées dans le TD), mesures de proximité, exploration.}
+Toute méthode de fouille de données part d'un jeu de données et d'une manière de comparer deux objets. Ce chapitre prépare donc
+ce qui suit : la nature des données (section~\ref{sec:don-role}), leur qualité (\ref{sec:don-qualite}), les prétraitements qui rendent
+une analyse possible, dont la standardisation et l'analyse en composantes principales (\ref{sec:don-pretraitement} et \ref{sec:don-acp}),
+et les mesures de proximité qui mesurent à quel point deux objets se ressemblent (\ref{sec:don-proximite}). Les deux outils des
+sections~\ref{sec:don-pretraitement} et~\ref{sec:don-acp} servent directement à l'étude de cas du premier TD.
 
 % ---------------------------------------------------------------------
 \subsection{Objets, attributs et types de données}\label{sec:don-role}
 % ---------------------------------------------------------------------
 
 \begin{definition}{Jeu de données, objet, attribut}
-\aredi{TSK1 §2.1 ; HKP §2.1 : un jeu de données est un ensemble d'objets (enregistrements, points) décrits par des attributs (variables).}
+Un jeu de données est un ensemble de $n$ \glspl{objet} (enregistrements, points, observations) décrits chacun par $p$ \glspl{attribut}
+(variables, caractéristiques). L'objet $i$ est noté $\vect{x}_i=(x_{i1},\dots,x_{ip})$ ; l'ensemble forme une \emph{matrice de données}
+de $n$ lignes et $p$ colonnes.
 \end{definition}
 
 \begin{itemize}
-  \item \textbf{Problème.} \aredil{Des attributs de natures différentes appellent des traitements et des mesures de proximité différents.}
-  \item \textbf{Place dans le cours.} \aredil{Prérequis des parties II à IV : tableaux de points (clustering), transactions (règles d'association), enregistrements étiquetés (classification).}
-  \item \textbf{Exemple.} \aredil{Country-data : 167 objets décrits par 9 attributs quantitatifs (TD §3).}
+  \item \textbf{Problème.} Des attributs de natures différentes (un numéro de client, une température, une note) n'autorisent pas les
+        mêmes opérations : on ne peut pas faire la moyenne de numéros de téléphone. Le type d'un attribut décide du traitement et de la
+        mesure de proximité qui ont un sens.
+  \item \textbf{Place dans le cours.} Les parties suivantes manipulent trois formes de données : des points d'un espace
+        (clustering), des transactions (règles d'association) et des enregistrements étiquetés (classification).
+  \item \textbf{Exemple.} Country-data : $n=167$ pays décrits par $p=9$ attributs quantitatifs \parencite{country-data}.
 \end{itemize}
 
-\aredi{Types d'attributs : nominal, ordinal, intervalle, rapport ; discret ou continu ; attributs asymétriques. Tableau à prévoir : type, opérations permises, exemples (SOL ch.~2 ex.~2).}
+\paragraph{Types d'attributs.} On distingue quatre types selon les propriétés du nombre ou du symbole qui représente la mesure
+(tableau~\ref{tab:don-types}). Les deux premiers sont dits \emph{qualitatifs}, les deux derniers \emph{quantitatifs} ; seuls ces derniers
+ont une moyenne qui ait un sens.
 
-\aredi{Types de jeux de données : matrice de données, transactions, documents, séries temporelles, graphes (TSK1 §2.1.2).}
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+\textbf{Type} & \textbf{Ce qui a un sens} & \textbf{Statistiques} & \textbf{Exemples} \\
+\midrule
+Nominal & égalité ($=$, $\neq$) & mode, fréquences & code postal, couleur des yeux, numéro d'identification \\
+Ordinal & ordre ($<$, $>$) & médiane, centiles & note \{A, B, C\}, taille \{petit, moyen, grand\} \\
+Intervalle & différences ($+$, $-$) & moyenne, écart type & date du calendrier, température en °C \\
+Rapport & rapports ($\times$, $\div$), zéro absolu & toutes, moyenne géométrique & âge, longueur, température en kelvin, nombre d'enfants \\
+\bottomrule
+\end{tabular}
+\caption{Les quatre types d'attributs. Chaque type hérite des propriétés du précédent.}\label{tab:don-types}
+\end{table}
+
+Un attribut est \emph{discret} s'il prend un nombre fini ou dénombrable de valeurs (codes, comptages) et \emph{continu} s'il prend des
+valeurs réelles (taille, température) ; un attribut \emph{binaire} n'a que deux valeurs. Un attribut est \emph{asymétrique} si seule sa
+valeur non nulle porte de l'information : la présence d'un mot dans un document, l'achat d'un article dans un panier. Deux paniers
+n'ont pas à être jugés semblables parce qu'ils ne contiennent \emph{pas} les mêmes cent mille articles absents.
+
+\paragraph{Types de jeux de données.} La matrice de données (points d'un espace à $p$ dimensions) est la forme la plus courante.
+Les \emph{transactions} sont des ensembles d'éléments (un panier) ; une \emph{matrice de documents} compte les termes de chaque
+document ; une \emph{série temporelle} est une suite ordonnée de mesures ; un \emph{graphe} décrit des objets reliés entre eux. Les
+méthodes de ce cours travaillent sur des matrices de données (clustering et classification) ou sur des transactions (règles d'association).
 
 % ---------------------------------------------------------------------
 \subsection{Qualité des données}\label{sec:don-qualite}
 % ---------------------------------------------------------------------
 
-\aredi{TSK1 §2.2 ; HKP §3.2 : bruit, valeurs aberrantes, valeurs manquantes, données dupliquées, incohérences ; problèmes de mesure et de collecte. SOL ch.~2 ex.~12 (bruit et anomalies).}
+Les données réelles sont imparfaites, et un algorithme ne corrige pas leurs défauts : il les amplifie parfois. Il faut donc d'abord les
+repérer.
+
+\begin{itemize}
+  \item \textbf{Bruit.} Déformation aléatoire de la valeur mesurée (capteur imprécis, erreur de saisie). Le bruit s'atténue en moyennant
+        ou en lissant, il ne se supprime pas.
+  \item \textbf{Valeurs aberrantes (outliers).} Objets, ou valeurs d'un attribut, très différents des autres. Une valeur aberrante n'est pas
+        forcément une erreur : elle peut être exacte et précieuse (une fraude), ou parasite (une faute de frappe). Contrairement au bruit,
+        elle est une propriété de l'objet et non de la mesure : on ne la corrige donc pas sans l'avoir comprise (chapitre~\ref{chap:anomalies}).
+  \item \textbf{Valeurs manquantes.} On peut supprimer les objets ou les attributs concernés (si leur part est faible), estimer la
+        valeur (moyenne de l'attribut, valeur des voisins les plus proches), ou ignorer la valeur dans le calcul des proximités. Le choix
+        dépend de la raison pour laquelle la valeur manque.
+  \item \textbf{Doublons et incohérences.} Un même objet enregistré deux fois (avec de légères différences) fausse les effectifs ; un âge négatif
+        ou un code postal qui ne correspond pas à la ville signale un problème de collecte.
+\end{itemize}
+
+\begin{remarque}[Qualité et conclusion]
+Une conclusion fondée sur des données de mauvaise qualité est fragile. On vérifie donc les ordres de grandeur, les plages de
+valeurs et la proportion de valeurs manquantes \emph{avant} tout calcul ; c'est l'objet de l'exploration de la
+section~\ref{sec:don-exploration}.
+\end{remarque}
 
 % ---------------------------------------------------------------------
 \subsection{Prétraitement des données}\label{sec:don-pretraitement}
 % ---------------------------------------------------------------------
 
-\aredi{TSK1 §2.3 ; HKP ch.~3 : agrégation, échantillonnage, réduction de dimension, sélection et création de variables, discrétisation et binarisation, transformation de variables.}
+Le prétraitement transforme les données brutes en une forme que les algorithmes savent exploiter \parencite{tsk-2006}. Les opérations
+courantes sont :
+\begin{itemize}
+  \item l'\emph{agrégation} (remplacer des objets ou des attributs par leur résumé : des ventes quotidiennes par des ventes
+        mensuelles) ;
+  \item l'\emph{échantillonnage} (ne traiter qu'une partie des objets : l'échantillon doit être \emph{représentatif}, c'est-à-dire avoir à peu près les mêmes propriétés que l'ensemble complet ; on tire au hasard avec ou sans remise, ou par strates pour conserver la part de chaque groupe ; plus l'échantillon est petit, plus on risque de perdre des structures) ;
+  \item la \emph{réduction de dimension} (remplacer $p$ attributs par $q<p$ nouveaux : section~\ref{sec:don-acp}) ;
+  \item la \emph{sélection} d'attributs pertinents, la \emph{création} de nouveaux attributs (un ratio, une date convertie en jour de la
+        semaine) ;
+  \item la \emph{discrétisation} (découper un attribut continu en classes) et la \emph{binarisation} (un attribut nominal à $m$ valeurs devient $m$ attributs
+        binaires) ;
+  \item la \emph{transformation de variables}, dont la standardisation, qui est indispensable avant de calculer des distances.
+\end{itemize}
 
 \begin{definition}{Standardisation (centrage-réduction)}
-\aredi{Pourquoi mettre toutes les variables à la même échelle avant de calculer des distances (TD §3 : la variable gdpp domine les autres) ; formule $z=(x-\mu)/\sigma$ ; effet sur les clusters.}
+La \gls{standardisation} remplace chaque valeur $x_{ij}$ par $z_{ij}=\dfrac{x_{ij}-\mu_j}{\sigma_j}$, où $\mu_j$ est la moyenne et
+$\sigma_j$ l'écart type de l'attribut $j$ (calculé en divisant par $n$). Après la transformation, chaque colonne a une moyenne nulle et un écart type égal à $1$ :
+tous les attributs ont le même poids dans un calcul de distance.
 \end{definition}
 
+La figure~\ref{fig:echelles} montre pourquoi c'est nécessaire. Les deux groupes du jeu synthétique ne se distinguent que par l'attribut $A$, qui varie sur une plage
+d'environ une unité, tandis que l'attribut $B$, de même nature mais exprimé sur une échelle bien plus large, n'est qu'un bruit sans lien avec les groupes. En distance
+euclidienne brute, $B$ domine (le rapport des écarts types est de 935) : K-means coupe le nuage
+selon $B$, et l'accord avec les vrais groupes, mesuré par l'indice de Rand ajusté (chapitre~\ref{chap:dbscan}), n'est que de
+0,52. Après standardisation, les deux attributs pèsent autant et les groupes sont retrouvés (indice de 1,00).
+
+\begin{figure}[!ht]
+\centering
+\captionsetup[subfigure]{font=footnotesize,skip=1pt}
+\begin{subfigure}[t]{0.480\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  height=0.82\linewidth,
+  xlabel={variable $A$ (de 0 à 1)},
+  ylabel={variable $B$ (de 0 à 1000)},
+  xmin=0,xmax=1,ymin=0,ymax=1000,ytick={0,250,500,750,1000},xtick={0,0.25,0.5,0.75,1}]
+\addplot[pA] coordinates {(0.23,801.52) (0.25,980.00) (0.27,859.19) (0.19,618.70) (0.22,604.74) (0.30,636.55) (0.29,585.22) (0.16,809.44) (0.17,733.67) (0.30,636.91) (0.33,658.08) (0.30,702.20) (0.36,924.66) (0.21,690.97) (0.74,796.99) (0.75,562.47) (0.77,697.49) (0.64,756.42) (0.84,600.00) (0.73,701.08) (0.82,688.09) (0.76,912.05) (0.63,980.00) (0.79,944.57) (0.79,699.42) (0.76,633.16) (0.83,618.81) (0.74,656.89) (0.78,534.67)};
+\addplot[pB] coordinates {(0.37,137.18) (0.22,317.64) (0.06,483.50) (0.23,309.23) (0.21,378.24) (0.28,251.56) (0.18,400.63) (0.36,342.96) (0.25,335.88) (0.20,61.09) (0.23,80.71) (0.29,255.82) (0.26,342.57) (0.30,390.47) (0.24,301.43) (0.21,469.98) (0.74,379.69) (0.72,442.21) (0.72,278.23) (0.76,516.50) (0.85,209.26) (0.66,516.48) (0.74,123.02) (0.76,351.12) (0.68,508.46) (0.77,488.80) (0.67,491.47) (0.80,41.48) (0.83,28.72) (0.78,439.75) (0.69,479.44)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{Données brutes : K-means coupe selon $B$}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.480\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  height=0.82\linewidth,
+  xlabel={$A$ centrée réduite},
+  ylabel={$B$ centrée réduite},
+  xmin=-2.4,xmax=2.4,ymin=-2.4,ymax=2.4]
+\addplot[pA] coordinates {(0.91,-0.58) (0.84,-0.32) (0.92,1.15) (0.87,-1.00) (0.99,-0.01) (0.99,0.18) (1.05,0.74) (1.35,-1.28) (0.55,0.98) (1.32,0.33) (0.90,0.75) (0.64,-0.01) (0.92,-1.64) (0.99,-0.70) (1.26,0.70) (0.68,-0.05) (1.03,-0.13) (1.00,1.62) (0.51,1.90) (0.65,-0.12) (1.13,1.76) (1.16,-1.98) (1.26,-2.03) (1.11,0.74) (1.08,-0.33) (1.00,0.47) (1.30,0.41) (0.74,-0.17) (0.93,0.57) (1.07,0.06)};
+\addplot[pB] coordinates {(-0.49,-1.58) (-1.04,1.17) (-1.10,-0.84) (-1.68,-0.15) (-0.97,1.90) (-1.05,-0.87) (-1.11,-0.58) (-0.88,1.40) (-0.85,-1.11) (-1.25,-0.49) (-1.21,0.41) (-1.09,0.35) (-0.78,0.48) (-0.81,0.27) (-1.32,1.20) (-1.27,0.89) (-0.77,0.49) (-0.54,-0.73) (-0.97,-0.76) (-1.15,-1.90) (-0.67,0.57) (-1.05,-1.82) (-0.77,0.76) (-0.55,1.68) (-0.79,-1.09) (-0.95,-0.73) (-0.77,-0.53) (-1.14,0.71) (-1.01,-0.90) (-1.12,-0.21)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{Données centrées réduites : K-means coupe selon $A$}
+\end{subfigure}
+\caption{Effet de l'échelle sur K-means ($K=2$, jeu synthétique de 60 points, deux groupes séparés seulement selon $A$). Les couleurs indiquent les clusters trouvés.}\label{fig:echelles}
+\end{figure}
+
 \begin{remarque}[Quand ne pas standardiser]
-\aredi{Cas où les échelles portent une information ; sensibilité aux valeurs aberrantes.}
+La standardisation efface l'information portée par les échelles. On s'en passe quand tous les attributs ont la même unité et que leurs
+écarts ont un sens (des coordonnées en kilomètres), ou quand les données sont creuses (centrer détruit les zéros). Elle est aussi
+sensible aux valeurs aberrantes, qui gonflent $\sigma_j$ : on peut alors préférer la médiane et l'écart interquartile, ou ramener chaque attribut
+dans $[0,1]$ (transformation min-max).
 \end{remarque}
 
 % ---------------------------------------------------------------------
 \subsection{Réduction de dimension : l'analyse en composantes principales}\label{sec:don-acp}
 % ---------------------------------------------------------------------
 
-\aredi{TSK1 annexe B.1 ; ZM ch.~7 ; \parencite{jolliffe-2016}. Idée, matrice de covariance, valeurs et vecteurs propres, variance expliquée, projection sur deux composantes (squelette NumPy du TD §3). Figure à prévoir : projection en deux dimensions du jeu Country-data.}
+Un nuage à neuf dimensions ne se dessine pas. L'\gls{acp} (analyse en composantes principales) \parencite{jolliffe-2016} remplace les $p$ attributs
+par $q$ nouveaux attributs, les \emph{composantes principales}, qui sont des combinaisons linéaires des attributs initiaux et qui conservent le
+plus possible de la variance du nuage. Avec $q=2$, on obtient une carte plane sur laquelle on peut lire les regroupements.
 
 \begin{pointcle}
-\aredi{Une phrase à retenir : l'ACP cherche les directions qui conservent le plus de variance.}
+L'ACP cherche les directions de l'espace selon lesquelles le nuage de points est le plus étalé, car ce sont celles qui conservent le plus d'information.
 \end{pointcle}
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=0.62\linewidth,
+  axis equal image,
+  xlabel={variable 1 centrée réduite},
+  ylabel={variable 2 centrée réduite},
+  xmin=-3,xmax=3,ymin=-3,ymax=3]
+\addplot[pN] coordinates {(0.48,0.35) (-0.31,-0.45) (2.50,2.68) (-0.23,-0.65) (0.14,0.02) (1.64,1.40) (-0.90,-0.99) (-0.57,-0.52) (0.22,0.20) (-0.31,0.29) (-1.19,-1.28) (-0.18,0.52) (-0.34,-0.58) (0.64,0.26) (-1.67,-1.64) (-0.68,-0.58) (1.20,1.17) (1.92,2.38) (-1.51,-0.96) (0.68,0.80) (-0.97,-1.20) (-0.84,-0.96) (-0.86,-0.20) (-0.40,-0.38) (1.04,0.21) (0.75,0.26) (0.09,-0.32) (-0.34,0.16)};
+\addplot[thin, insagris, dotted] coordinates {(0.48,0.35) (0.41,0.41)};
+\addplot[thin, insagris, dotted] coordinates {(-0.23,-0.65) (-0.44,-0.44)};
+\addplot[thin, insagris, dotted] coordinates {(-0.90,-0.99) (-0.94,-0.94)};
+\addplot[thin, insagris, dotted] coordinates {(-0.31,0.29) (-0.01,-0.01)};
+\addplot[thin, insagris, dotted] coordinates {(0.64,0.26) (0.45,0.45)};
+\addplot[thin, insagris, dotted] coordinates {(1.92,2.38) (2.15,2.15)};
+\addplot[thin, insagris, dotted] coordinates {(-0.84,-0.96) (-0.90,-0.90)};
+\addplot[thin, insagris, dotted] coordinates {(0.75,0.26) (0.50,0.50)};
+\addplot[only marks, mark=*, mark size=1.3pt, color=clA, mark options={fill=clA}] coordinates {(0.41,0.41) (-0.44,-0.44) (-0.94,-0.94) (-0.01,-0.01) (0.45,0.45) (2.15,2.15) (-0.90,-0.90) (0.50,0.50)};
+\draw[-{Stealth}, very thick, clA] (axis cs:-1.98,-1.98) -- (axis cs:1.98,1.98) node[above right, font=\scriptsize\bfseries, clA] {$\vect{v}_1$ (CP1)};
+\draw[-{Stealth}, very thick, clB] (axis cs:0,0) -- (axis cs:-1.13,1.13) node[above left, font=\scriptsize\bfseries, clB] {$\vect{v}_2$ (CP2)};
+\end{axis}
+\end{tikzpicture}
+\caption{ACP sur deux variables centrées réduites : la première composante principale $\vect{v}_1$ est la direction de plus grande variance ; les points rouges sont les projections (pointillés) de quelques objets sur $\vect{v}_1$. Ici $\vect{v}_1$ porte 97\,\% de la variance totale.}\label{fig:acp}
+\end{figure}
+
+\paragraph{Méthode.} On part des données centrées réduites $Z$ ($n\times p$), comme au paragraphe précédent.
+\begin{enumerate}[nosep]
+  \item Calculer la matrice des corrélations $R=\dfrac{1}{n}Z^{\top}Z$ ($p\times p$, symétrique, de diagonale égale à $1$). Pour des données
+        centrées réduites, c'est aussi la matrice de variance-covariance.
+  \item Calculer ses valeurs propres $\lambda_1\ge\lambda_2\ge\dots\ge\lambda_p\ge 0$ et les vecteurs propres associés $\vect{v}_1,\dots,\vect{v}_p$, orthogonaux de norme $1$.
+  \item La composante principale $j$ est la colonne $Z\vect{v}_j$ : les coordonnées des objets dans la nouvelle direction. Sa variance est $\lambda_j$.
+  \item La part de variance conservée par les $q$ premières composantes est $\dfrac{\lambda_1+\dots+\lambda_q}{p}$, car la trace de $R$ vaut $p$.
+  \item Pour un graphique, retenir $Z\vect{v}_1$ et $Z\vect{v}_2$ comme abscisse et ordonnée.
+\end{enumerate}
+
+\paragraph{Un exemple complet.} Six pays fictifs sont décrits par le PIB par habitant (en milliers de dollars), l'espérance de vie et le taux d'inflation (tableau~\ref{tab:acp-x}).
+Les échelles diffèrent : sans précaution, le PIB, dont l'écart type est de 19,8 contre 4,6 pour l'inflation, dominerait les distances.
+
+\begin{table}[!ht]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Objet & PIB/hab. (k\$) & Espérance de vie (ans) & Inflation (\%) \\
+\midrule
+Pays A & 1,2 & 56 & 14,0 \\
+Pays B & 3,5 & 62 & 6,0 \\
+Pays C & 8,0 & 71 & 10,0 \\
+Pays D & 27,0 & 78 & 2,0 \\
+Pays E & 38,0 & 81 & 1,5 \\
+Pays F & 55,0 & 83 & 3,0 \\
+\midrule
+Moyenne $\mu_j$ & 22,117 & 71,833 & 6,083 \\
+Écart type $\sigma_j$ & 19,752 & 9,957 & 4,568 \\
+\bottomrule
+\end{tabular}
+\caption{Exemple fictif : six pays décrits par trois variables aux échelles très différentes (moyennes et écarts types de population).}\label{tab:acp-x}
+\end{table}
+
+On centre puis on réduit chaque colonne (tableau~\ref{tab:acp-z}, colonnes $z_1$ à $z_3$). La matrice des corrélations est
+\[
+R=\begin{pmatrix}1{,}000 & 0{,}906 & -0{,}764 \\ 0{,}906 & 1{,}000 & -0{,}841 \\ -0{,}764 & -0{,}841 & 1{,}000\end{pmatrix},
+\]
+ce qui montre que le PIB et l'espérance de vie évoluent ensemble ($0{,}91$) et en sens inverse de l'inflation. Ses valeurs propres et la part de variance expliquée sont :
+
+\begin{center}
+\small
+\begin{tabular}{l|ccc}
+\toprule
+ & CP1 & CP2 & CP3 \\
+\midrule
+Valeur propre $\lambda_j$ & $2{,}675$ & $0{,}245$ & $0{,}080$ \\
+Part de la variance & $89{,}2\,\%$ & $8{,}2\,\%$ & $2{,}7\,\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Les deux premières composantes conservent donc $97{,}3\,\%$ de la variance : l'essentiel de l'information tient en deux dimensions. Les
+coordonnées des pays sur ces composantes figurent dans les deux dernières colonnes du tableau~\ref{tab:acp-z}.
+
+\begin{table}[!ht]
+\centering
+\small
+\begin{tabular}{lccc|cc}
+\toprule
+Objet & $z_1$ (PIB) & $z_2$ (vie) & $z_3$ (inflation) & CP1 & CP2 \\
+\midrule
+Pays A & $-1{,}06$ & $-1{,}59$ & $1{,}73$ & $-2{,}53$ & $0{,}47$ \\
+Pays B & $-0{,}94$ & $-0{,}99$ & $-0{,}02$ & $-1{,}12$ & $-0{,}74$ \\
+Pays C & $-0{,}71$ & $-0{,}08$ & $0{,}86$ & $-0{,}94$ & $0{,}25$ \\
+Pays D & $0{,}25$ & $0{,}62$ & $-0{,}89$ & $1{,}01$ & $-0{,}45$ \\
+Pays E & $0{,}80$ & $0{,}92$ & $-1{,}00$ & $1{,}57$ & $-0{,}16$ \\
+Pays F & $1{,}66$ & $1{,}12$ & $-0{,}67$ & $2{,}00$ & $0{,}64$ \\
+\bottomrule
+\end{tabular}
+\caption{Données centrées réduites $Z$ et coordonnées des objets sur les deux premières composantes principales (colonnes CP1 et CP2).}\label{tab:acp-z}
+\end{table}
+
+Les poids des attributs dans les composantes (colonnes $\vect{v}_j$ de la matrice des vecteurs propres) donnent leur sens : la première composante, $\vect{v}_1=(0{,}58;\ 0{,}59;\ -0{,}56)$,
+pèse presque également le PIB et l'espérance de vie, et négativement l'inflation : elle ressemble à un indice de développement, et sépare les pays
+A, B, C (négatifs) des pays D, E, F (positifs). La deuxième composante, bien plus faible, pondère surtout l'inflation et le PIB avec le même signe : elle capte l'écart à la
+tendance de la première (un pays dont l'inflation est plus forte ou plus faible que ne le laisse prévoir son niveau de développement).
+
+\begin{remarque}[ACP sans standardisation]
+Sur les mêmes données centrées mais non réduites, la première composante serait presque l'axe du PIB (pondération $0{,}89$ contre $0{,}42$ pour l'espérance de vie) et capterait
+95,6\,\% de la variance, seulement parce que le PIB a la plus grande échelle. L'ACP sur matrice de corrélation évite cet artefact.
+\end{remarque}
+
+\begin{pourtd}[Pour le TD : préparer Country-data]
+Le squelette du sujet est complet, mais quatre points font perdre du temps. Aucune valeur de l'énoncé n'est donnée ici : ces vérifications
+servent à contrôler votre résultat.
+\begin{enumerate}[nosep]
+  \item \textbf{Lire le fichier.} La première ligne du fichier est un en-tête ; la première colonne contient le nom du pays, les neuf
+        suivantes sont numériques. Avec le module \texttt{csv}, convertissez chaque champ numérique par \texttt{float}, et rangez les noms dans une
+        liste séparée (utile pour étiqueter les figures). Vérifiez \texttt{len(data\_country)} $=167$ et \texttt{len(data\_country[0])} $=9$.
+  \item \textbf{Trier les valeurs propres.} \texttt{numpy.linalg.eig} ne garantit aucun ordre : le sujet prend les colonnes 0 et 1 des
+        vecteurs propres, ce qui n'est correct que si elles correspondent aux deux plus grandes valeurs propres. Triez toujours.
+\end{enumerate}
+\begin{lstlisting}[style=pycode]
+valeurs, vecteurs = np.linalg.eig(R)
+ordre = np.argsort(valeurs.real)[::-1]       # indices par valeur propre décroissante
+valeurs, vecteurs = valeurs.real[ordre], vecteurs.real[:, ordre]
+\end{lstlisting}
+\begin{enumerate}[nosep, resume]
+  \item \textbf{Le signe est arbitraire.} Si $\vect{v}$ est un vecteur propre, $-\vect{v}$ l'est aussi : votre projection peut être le miroir de
+        celle de l'énoncé (colonne multipliée par $-1$). Comparez les valeurs absolues, ou comparez colonne par colonne \og à un signe près \fg.
+  \item \textbf{Contrôles.} Après le calcul, les moyennes des colonnes de $Z$ sont nulles (à $10^{-12}$ près), leurs écarts types valent $1$, la
+        diagonale de $R$ vaut $1$ et la somme des valeurs propres vaut $p=9$. Un test d'une ligne :
+\end{enumerate}
+\begin{lstlisting}[style=pycode]
+assert np.allclose(Z.mean(axis=0), 0) and np.allclose(Z.std(axis=0), 1)
+assert np.isclose(valeurs.sum(), p) and np.allclose(np.diag(R), 1)
+\end{lstlisting}
+Le tableau~\ref{tab:acp-z} sert de jeu de contrôle : appliquez votre code aux six pays du tableau~\ref{tab:acp-x} avant de passer aux 167.
+Pour aller plus vite, \texttt{X - X.mean(axis=0)} calcule la même chose que le produit matriciel du sujet (le sujet construit explicitement des matrices
+de uns et une matrice identité $n\times n$), et \texttt{Z.T @ Z / n} remplace le produit à trois facteurs. Un contrôle indépendant est
+possible avec \texttt{sklearn.decomposition.PCA(n\_components=2)} appliqué à $Z$ : mêmes composantes à un signe près, et
+\texttt{explained\_variance\_ratio\_} donne la part de variance de chaque composante.
+\end{pourtd}
 
 % ---------------------------------------------------------------------
 \subsection{Mesures de similarité et de dissimilarité}\label{sec:don-proximite}
 % ---------------------------------------------------------------------
 
-\aredi{TSK1 §2.4 ; HKP §2.4 : distances euclidienne, de Manhattan et de Minkowski ; similarité cosinus ; coefficients de Jaccard et de concordance simple ; corrélation ; propriétés d'une distance ; choisir la bonne mesure (TSK1 §2.4.7).}
+Les algorithmes de clustering regroupent des objets « proches ». Il faut donc définir la proximité.
 
-\begin{definition}{Matrice de proximité}
-\aredi{Matrice symétrique des distances (ou des similarités) entre paires d'objets ; passage similarité vers distance par $d=1-s$ (TD §2).}
+\begin{definition}{Similarité, dissimilarité, distance}
+Une \gls{similarite} $s(\vect{x},\vect{y})$ est un nombre d'autant plus grand que les objets se ressemblent (souvent dans $[0,1]$, avec $s=1$ pour des objets identiques).
+Une \gls{dissimilarite} $d(\vect{x},\vect{y})$ est un nombre d'autant plus petit que les objets se ressemblent. Une \emph{distance} est une dissimilarité qui vérifie
+la positivité ($d\ge 0$, et $d=0$ seulement si $\vect{x}=\vect{y}$), la symétrie ($d(\vect{x},\vect{y})=d(\vect{y},\vect{x})$) et l'inégalité triangulaire
+($d(\vect{x},\vect{z})\le d(\vect{x},\vect{y})+d(\vect{y},\vect{z})$). Le passage d'une similarité à une dissimilarité se fait par
+$d=1-s$ quand $s\in[0,1]$.
 \end{definition}
 
-\aredi{Tableau à prévoir : mesure, type de données adapté, propriétés. SOL ch.~2 ex.~18 à 20.}
+\paragraph{Distances pour des attributs quantitatifs.} La \emph{distance de Minkowski} généralise les distances usuelles :
+\[
+d_r(\vect{x},\vect{y})=\Bigl(\sum_{k=1}^{p}|x_k-y_k|^{r}\Bigr)^{1/r}.
+\]
+Pour $r=1$, c'est la distance de Manhattan (somme des écarts) ; pour $r=2$, la \gls{euclidienne}, la plus courante ; pour $r\to\infty$, la distance de Tchebychev,
+$\max_k|x_k-y_k|$. La figure~\ref{fig:minkowski} montre la forme des points situés à distance $1$ de l'origine, et le tableau~\ref{tab:dist} calcule les trois distances
+sur quatre points.
+
+\begin{figure}[!ht]
+\centering
+\adjustbox{max width=0.85\linewidth}{%
+\begin{tikzpicture}[scale=1.15, font=\footnotesize]
+  \foreach \x/\t in {0/{$r=1$ : Manhattan ($L_1$)}, 4.6/{$r=2$ : euclidienne ($L_2$)}, 9.2/{$r=\infty$ : Tchebychev ($L_\infty$)}} {
+    \begin{scope}[shift={(\x,0)}]
+      \draw[insagris!40, ->] (-1.3,0) -- (1.35,0); \draw[insagris!40, ->] (0,-1.3) -- (0,1.35);
+      \node[above, text=black] at (0,1.4) {\t};
+    \end{scope}}
+  \draw[clA, thick, fill=clA!10] (-1,0) -- (0,1) -- (1,0) -- (0,-1) -- cycle;
+  \draw[clB, thick, fill=clB!10] (4.6,0) circle (1);
+  \draw[clC, thick, fill=clC!10] (8.2,-1) rectangle (10.2,1);
+  \foreach \x in {0,4.6,9.2} \fill[black] (\x,0) circle (1.3pt);
+\end{tikzpicture}}
+\caption{Ensembles des points à distance $1$ de l'origine pour trois distances de Minkowski : la forme de la « boule » change avec $r$.}\label{fig:minkowski}
+\end{figure}
+
+\begin{table}[!ht]
+\centering\small
+\begin{minipage}[t]{0.32\linewidth}\centering\textbf{Euclidienne}\\[2pt]\begin{tabular}{l|cccc}
+ & $P_1$ & $P_2$ & $P_3$ & $P_4$ \\
+\midrule
+$P_1$ & 0,00 & 5,00 & 6,00 & 3,16 \\
+$P_2$ & 5,00 & 0,00 & 5,00 & 5,00 \\
+$P_3$ & 6,00 & 5,00 & 0,00 & 3,16 \\
+$P_4$ & 3,16 & 5,00 & 3,16 & 0,00 \\
+\end{tabular}\end{minipage}\hfill
+\begin{minipage}[t]{0.32\linewidth}\centering\textbf{Manhattan}\\[2pt]\begin{tabular}{l|cccc}
+ & $P_1$ & $P_2$ & $P_3$ & $P_4$ \\
+\midrule
+$P_1$ & 0 & 7 & 6 & 4 \\
+$P_2$ & 7 & 0 & 7 & 5 \\
+$P_3$ & 6 & 7 & 0 & 4 \\
+$P_4$ & 4 & 5 & 4 & 0 \\
+\end{tabular}\end{minipage}\hfill
+\begin{minipage}[t]{0.32\linewidth}\centering\textbf{Tchebychev}\\[2pt]\begin{tabular}{l|cccc}
+ & $P_1$ & $P_2$ & $P_3$ & $P_4$ \\
+\midrule
+$P_1$ & 0 & 4 & 6 & 3 \\
+$P_2$ & 4 & 0 & 4 & 5 \\
+$P_3$ & 6 & 4 & 0 & 3 \\
+$P_4$ & 3 & 5 & 3 & 0 \\
+\end{tabular}\end{minipage}
+\caption{Matrices de distances entre quatre points du plan, $P_1=(0,0)$, $P_2=(3,4)$, $P_3=(6,0)$, $P_4=(3,-1)$. Chaque matrice est symétrique, de diagonale nulle.}\label{tab:dist}
+\end{table}
+
+\paragraph{Similarité cosinus.} Pour des vecteurs de grande dimension et creux (documents), on compare la direction et non la longueur :
+\[
+\cos(\vect{x},\vect{y})=\frac{\vect{x}\cdot\vect{y}}{\norm{\vect{x}}\,\norm{\vect{y}}},
+\]
+qui vaut $1$ pour des vecteurs de même direction et $0$ pour des vecteurs orthogonaux. Exemple : $\vect{x}=(3,2,0,5,0,0,0,2,0,0)$ et $\vect{y}=(1,0,0,0,0,0,0,1,0,2)$ donnent
+$\vect{x}\cdot\vect{y}=5$, $\norm{\vect{x}}=6,48$, $\norm{\vect{y}}=2,45$, donc $\cos=0,315$. Deux documents de longueurs très différentes mais de même sujet restent
+proches pour le cosinus.
+
+\paragraph{Données binaires.} Soit deux objets décrits par $p$ attributs binaires. On note $f_{11}$ le nombre d'attributs égaux à $1$ chez les deux, $f_{10}$ et $f_{01}$ ceux qui valent $1$ chez un seul des deux, et $f_{00}$
+ceux qui valent $0$ chez les deux. Le coefficient de concordance simple (SMC) compte aussi les absences communes :
+\[
+\mathrm{SMC}=\frac{f_{11}+f_{00}}{f_{11}+f_{10}+f_{01}+f_{00}},\qquad
+\mathrm{J}=\frac{f_{11}}{f_{11}+f_{10}+f_{01}}.
+\]
+Le \gls{jaccard} $\mathrm{J}$ ignore les doubles absences : c'est la mesure des attributs asymétriques, comme des paniers d'achats (deux clients ne se ressemblent pas parce qu'aucun n'a acheté un même article).
+
+\paragraph{Corrélation.} Le coefficient de corrélation de Pearson entre deux vecteurs mesure leur relation linéaire ; il est insensible aux changements d'échelle et de position. On l'utilise
+surtout entre attributs, parfois entre objets.
+
+\begin{definition}{Matrice de proximité}
+La \gls{matriceproximite} d'un jeu de $n$ objets est la matrice $n\times n$ dont l'entrée $(i,j)$ est la proximité entre les objets $i$ et $j$. Elle est symétrique, et sa diagonale est nulle pour une distance (égale à $1$
+pour une similarité). Elle suffit à certains algorithmes (clustering hiérarchique) qui n'ont pas besoin des coordonnées.
+\end{definition}
+
+\paragraph{Choisir la mesure.} Le tableau~\ref{tab:don-mesures} résume les cas d'usage. La règle générale est d'adapter la mesure au type des attributs
+et à ce que la ressemblance doit signifier ; avec des attributs de types ou d'échelles différents, on standardise d'abord.
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{7.8cm}@{}}
+\toprule
+\textbf{Mesure} & \textbf{Données} & \textbf{Remarque} \\
+\midrule
+Euclidienne ($r=2$) & Quantitatives standardisées & Mesure par défaut de K-means ; sensible aux valeurs aberrantes et aux échelles. \\
+Manhattan ($r=1$) & Quantitatives & Moins sensible aux grands écarts isolés. \\
+Tchebychev ($r\to\infty$) & Quantitatives & Retient le plus grand écart sur un attribut. \\
+Cosinus & Documents, vecteurs creux & Ignore la longueur des vecteurs. \\
+SMC & Binaires symétriques & Compte les $0$ communs comme les $1$ communs. \\
+Jaccard & Binaires asymétriques, ensembles & Ignore les absences communes. \\
+\bottomrule
+\end{tabular}
+\caption{Quelle mesure pour quelles données.}\label{tab:don-mesures}
+\end{table}
+
+\begin{pourtd}[Pour le TD : matrices de distance et SciPy]
+Le TD fournit une matrice de distance, puis une matrice de \emph{similarité} à transformer. Quelques règles pour éviter les erreurs.
+\begin{itemize}
+  \item \textbf{Similarité vers distance.} Appliquez $d=1-s$ à chaque entrée, \emph{y compris la diagonale} : elle devient $0$. Contrôlez que la
+        matrice obtenue est symétrique et de diagonale nulle.
+  \item \textbf{Format compact de SciPy.} \texttt{linkage} attend soit la matrice de points, soit le vecteur des $n(n-1)/2$ distances du triangle supérieur,
+        lues \emph{ligne par ligne} (d'abord $d_{12},d_{13},\dots,d_{1n}$, puis $d_{23},\dots$). Pour les quatre points du tableau~\ref{tab:dist} (distance euclidienne), on lit
+        \texttt{[5, 6, 3.16, 5, 5, 3.16]}. La fonction \texttt{scipy.spatial.distance.squareform} convertit dans les deux sens.
+  \item \textbf{Ne pas mélanger les deux formats.} Si vous donnez une matrice carrée $n\times n$ à \texttt{linkage}, elle est lue comme $n$ points de dimension $n$,
+        sans erreur ni avertissement, et le résultat est faux.
+\end{itemize}
+\begin{lstlisting}[style=pycode]
+from scipy.spatial.distance import pdist, squareform
+P = [[0, 0], [3, 4], [6, 0], [3, -1]]
+condensee = pdist(P)                 # euclidienne par défaut ; metric="cityblock", "chebyshev", ...
+D = squareform(condensee)            # matrice carrée n x n (et squareform(D) revient à condensee)
+\end{lstlisting}
+\end{pourtd}
+
+% ---------------------------------------------------------------------
+\subsection{Pièges du calcul de proximité}\label{sec:don-pieges}
+% ---------------------------------------------------------------------
+
+Calculer une distance est facile ; savoir si elle a un sens l'est moins. Trois situations demandent de la prudence \parencite{tsk-2006}.
+\begin{itemize}
+  \item \textbf{Dimension élevée.} Quand le nombre d'attributs $p$ augmente, les distances entre points d'un jeu aléatoire se ressemblent : l'écart relatif entre la plus grande et la plus petite distance s'effondre (figure~\ref{fig:dimension}), si bien que « proche » et « loin » perdent leur sens. Cette \emph{malédiction de la dimension} dégrade K-means et surtout les méthodes par densité (chapitre~\ref{chap:dbscan}). On l'atténue en réduisant la dimension (ACP : section~\ref{sec:don-acp}), en sélectionnant des attributs ou en employant la similarité cosinus ou la corrélation.
+  \item \textbf{Attributs corrélés.} Deux attributs qui mesurent presque la même chose comptent double dans la distance euclidienne. La \emph{distance de Mahalanobis} $d(\vect{x},\vect{y})=\sqrt{(\vect{x}-\vect{y})^{\top}\Sigma^{-1}(\vect{x}-\vect{y})}$, où $\Sigma$ est la matrice de covariance du jeu, tient compte des corrélations et des échelles ; elle équivaut à la distance euclidienne après avoir décorrélé et réduit les attributs.
+  \item \textbf{Attributs de types différents.} On calcule d'abord une dissimilarité par attribut, ramenée dans $[0,1]$ (nominal : $0$ si les valeurs sont égales, $1$ sinon ; ordinal : écart de rangs divisé par l'étendue ; quantitatif : écart divisé par l'étendue), puis on les combine par une moyenne, éventuellement pondérée si certains attributs comptent plus que d'autres. Les pondérations sont un choix de l'analyste : on les explicite dans le compte rendu.
+\end{itemize}
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=0.62\linewidth,
+  height=4.6cm,
+  xlabel={dimension $p$ (échelle logarithmique)},
+  ylabel={$(d_{\max}-d_{\min})/d_{\min}$},
+  xmode=log,ymode=log,xtick={1,10,100,1000},enlargelimits=0.06]
+\addplot[thick, clA, mark=*, mark size=1.6pt] coordinates {(1,1.493e+05) (2,616.4) (3,73.87) (5,18.54) (10,5.917) (20,2.436) (50,1.146) (100,0.662) (200,0.4566) (500,0.2579) (1000,0.1618)};
+\end{axis}
+\end{tikzpicture}
+\caption{Concentration des distances : pour $300$ points tirés uniformément dans $[0,1]^p$, l'écart relatif entre la plus grande et la plus petite distance entre deux points s'effondre quand la dimension $p$ augmente.}\label{fig:dimension}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \subsection{Explorer et visualiser les données}\label{sec:don-exploration}
 % ---------------------------------------------------------------------
 
-\aredi{Section optionnelle. TSK1 ch.~3 (chapitre en ligne de TSK2) : statistiques descriptives, histogrammes, boîtes à moustaches, nuages de points, visualisation de données multidimensionnelles ; HKP §2.2--2.3.}
+Avant toute méthode, on regarde les données \parencite{tsk-2006}. Les statistiques descriptives (moyenne $\mu=\frac1n\sum_i x_i$, médiane, écart type $\sigma=\sqrt{\frac1n\sum_i(x_i-\mu)^2}$, minimum et maximum, centiles) révèlent
+les échelles, l'asymétrie et les valeurs extrêmes ; les histogrammes montrent la distribution de chaque attribut, les boîtes à moustaches les valeurs aberrantes, et les
+nuages de points (une matrice de nuages pour chaque paire d'attributs) les corrélations. Avec Country-data, un simple tableau des minima et maxima des neuf colonnes
+suffit à voir que le revenu par habitant dépasse de plusieurs ordres de grandeur la plupart des autres attributs : c'est le signal qui impose la standardisation.
 
 % ---------------------------------------------------------------------
 \subsection{Exercices corrigés}\label{sec:don-exercices}
 % ---------------------------------------------------------------------
 
 \begin{exercice}{Types d'attributs}\label{ex:don-types}
-\aredi{Classer des attributs (binaire, discret, continu ; nominal, ordinal, intervalle, rapport), SOL ch.~2 ex.~2.}
+Donnez le type (nominal, ordinal, intervalle, rapport), le caractère discret ou continu, et dites si la moyenne a un sens :
+(a) le code postal ; (b) le niveau de satisfaction \{faible, moyen, élevé\} ; (c) la date de naissance ; (d) la température en °C ; (e) le nombre d'enfants ;
+(f) la présence ou l'absence d'un mot dans un document.
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : classement justifié.}
+(a) Nominal, discret : un code postal est un identifiant, la moyenne n'a pas de sens même si c'est un nombre. (b) Ordinal, discret : on peut ordonner et prendre la médiane,
+mais les écarts entre niveaux ne sont pas définis. (c) Intervalle, continu (ou discret au jour près) : on peut calculer des différences (un âge) mais pas des rapports (« deux fois plus tard »)
+car le zéro est arbitraire. (d) Intervalle, continu : le zéro des degrés Celsius est arbitraire (20\,°C n'est pas « deux fois plus chaud » que 10\,°C) ; en kelvin, ce serait un rapport. (e) Rapport, discret : zéro absolu, la moyenne a un sens.
+(f) Binaire et asymétrique : seule la présence porte l'information ; on la compare avec Jaccard, pas avec SMC.
 \end{correction}
 
 \begin{exercice}{Calculer des proximités}\label{ex:don-proximites}
-\aredi{Calculer distances et similarités sur des vecteurs donnés (SOL ch.~2 ex.~19).}
+(a) Pour $\vect{x}=(1,2,0,3)$ et $\vect{y}=(2,0,1,3)$, calculez les distances euclidienne, de Manhattan et de Tchebychev, et la similarité cosinus.
+(b) Pour les vecteurs binaires $\vect{a}=0101010001$ et $\vect{b}=0100011000$, calculez SMC et Jaccard. Lequel est le plus pertinent pour des paniers d'achats ?
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : calculs détaillés.}
+(a) Les écarts valent $(-1,2,-1,0)$. Euclidienne : $\sqrt{1+4+1+0}=\sqrt{6}\approx 2{,}449$. Manhattan : $1+2+1+0=4$. Tchebychev : $\max=2$. Cosinus : $\vect{x}\cdot\vect{y}=2+0+0+9=11$ et
+$\norm{\vect{x}}^2=\norm{\vect{y}}^2=14$, donc $\cos=11/14\approx 0{,}786$.
+(b) On compte $f_{11}=2$ (positions 2 et 6), $f_{10}=2$ (positions 4 et 10), $f_{01}=1$ (position 7) et $f_{00}=5$. Donc $\mathrm{SMC}=(2+5)/10=0{,}7$ et $\mathrm J=2/(2+2+1)=0{,}4$. Pour des paniers,
+la plupart des articles sont absents des deux : SMC est gonflé par ces $0$ communs ; Jaccard, qui les ignore, est le plus pertinent.
 \end{correction}
 
 \begin{exercice}{Standardiser puis projeter}\label{ex:don-standardiser}
-\aredi{Petit jeu de données : centrer-réduire, matrice de covariance, première composante (TD §3).}
+Quatre objets sont décrits par deux attributs : $(1;100)$, $(2;300)$, $(3;200)$, $(4;400)$. (a) Centrez et réduisez les données (écart type de population). (b) Calculez $R$, ses valeurs propres et la part de variance de la première composante.
+(c) Donnez la projection des quatre objets sur la première composante. (d) Que se passerait-il sans standardisation ?
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : étapes du calcul.}
+(a) Les moyennes valent $(2{,}5;\,250)$, les écarts types $\sqrt{1{,}25}\approx1{,}118$ et $\sqrt{12\,500}\approx111{,}8$. On obtient $Z$ : première colonne $(-1{,}342;\,-0{,}447;\,0{,}447;\,1{,}342)$, deuxième colonne
+$(-1{,}342;\,0{,}447;\,-0{,}447;\,1{,}342)$.
+(b) $R=\begin{pmatrix}1&0{,}8\\0{,}8&1\end{pmatrix}$ ; ses valeurs propres sont $1+0{,}8=1{,}8$ et $1-0{,}8=0{,}2$, de vecteurs propres $(1,1)/\sqrt2$ et $(1,-1)/\sqrt2$. La première composante conserve $1{,}8/2=90\,\%$ de la variance.
+(c) La projection est $(z_1+z_2)/\sqrt2$, soit $(-1{,}897;\ 0;\ 0;\ 1{,}897)$ (au signe près).
+(d) Sans réduction, les variances sont $1{,}25$ et $12\,500$ : la première composante est presque exactement le deuxième attribut et conserve plus de $99{,}99\,\%$ de la variance ; les deux objets du milieu, pourtant opposés sur le premier attribut, seraient
+quasi indiscernables d'après lui. La standardisation répartit le poids de façon équitable.
 \end{correction}
 
 % ---------------------------------------------------------------------
@@ -116,19 +531,19 @@
 
 \begin{aretenir}
 \begin{itemize}
-  \item \aredil{Les types d'attributs et de jeux de données.}
-  \item \aredil{Les problèmes de qualité et les prétraitements courants.}
-  \item \aredil{Standardisation et ACP : pourquoi et comment.}
-  \item \aredil{Les mesures de proximité et leurs propriétés.}
+  \item Les attributs sont nominaux, ordinaux, d'intervalle ou de rapport : le type fixe les opérations et les statistiques qui ont un sens.
+  \item Bruit, valeurs aberrantes, valeurs manquantes et doublons se repèrent avant l'analyse.
+  \item Standardiser ($z=(x-\mu)/\sigma$) donne le même poids à tous les attributs dans un calcul de distance.
+  \item L'ACP projette sur les directions de plus grande variance : valeurs propres de $R=Z^{\top}Z/n$, part de variance $\lambda_j/p$ ; on trie les valeurs propres et le signe des composantes est arbitraire.
+  \item Une distance est positive, symétrique et vérifie l'inégalité triangulaire ; $d=1-s$ convertit une similarité en dissimilarité ; Minkowski, cosinus, SMC et Jaccard répondent à des données de natures différentes.
 \end{itemize}
 \end{aretenir}
 
-\aredi{Tableau récapitulatif : mesures de proximité, formules et cas d'usage.}
-
 \begin{savoirfaire}
 \begin{itemize}
-  \item \aredil{Identifier le type d'un attribut et en déduire les opérations permises.}
-  \item \aredil{Choisir et calculer une mesure de proximité adaptée.}
-  \item \aredil{Standardiser des données et les projeter par ACP.}
+  \item Identifier le type d'un attribut et en déduire les opérations permises.
+  \item Choisir et calculer une mesure de proximité adaptée.
+  \item Standardiser des données et les projeter par ACP, en vérifiant le résultat.
+  \item Écrire une matrice de distance au format compact attendu par SciPy.
 \end{itemize}
 \end{savoirfaire}

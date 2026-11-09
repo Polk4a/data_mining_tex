@@ -1,15 +1,9 @@
 % =====================================================================
 %  Chapitre « Analyse de clusters : notions de base »
 %  Fichier importé par main.tex avec \include{chap_clusters}.
-%  Il ne contient ni préambule ni \begin{document} : les environnements
-%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
-%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
-%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
-%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
-%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
-%  Un chapitre = une \section.
-%  Sources : Diapos 25--40 ; TSK1 §8.1 ; TSK2 §7.1 ; HKP §10.1 ; SOL ch.~8 ex.~1 à 5.
-%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+%  Il ne contient ni préambule ni \begin{document} : les environnements, styles TikZ/pgfplots, couleurs
+%  et listings (style pycode) sont définis dans main.tex. Un chapitre = une \section.
+%  Sources : Diapos 25--41 ; TSK1 §8.1 ; TSK2 §7.1 ; HKP §10.1 ; SOL ch.~8 ex.~1 à 5.
 % =====================================================================
 
 \part{Analyse de clusters}\label{part:clusters}
@@ -19,82 +13,304 @@
 \section{Analyse de clusters : notions de base}\label{chap:clusters}
 % =====================================================================
 
-\sourcesredac{Diapos 25--40 ; TSK1 §8.1 ; TSK2 §7.1 ; HKP §10.1 ; SOL ch.~8 ex.~1 à 5.}
-\aredi{Transition depuis la partie I : on cherche maintenant des structures dans des données sans étiquette. Annoncer le plan du chapitre : définition, ce qui n'est pas du clustering, types de clusterings, types de clusters, vue d'ensemble des algorithmes des chapitres suivants.}
+Les chapitres de la partie~\ref{part:fondations} ont préparé les données et la notion de proximité. On cherche maintenant des structures dans des données
+\emph{sans étiquette} : personne n'a dit à l'avance quels groupes existent. Ce chapitre définit l'analyse de clusters, ses variantes et les différentes façons
+de concevoir un « cluster » ; les chapitres~\ref{chap:kmeans}, \ref{chap:hierarchique} et \ref{chap:dbscan} détaillent les algorithmes.
 
 % ---------------------------------------------------------------------
 \subsection{Qu'est-ce que l'analyse de clusters ?}\label{sec:cl-role}
 % ---------------------------------------------------------------------
 
 \begin{definition}{Clustering (analyse de clusters)}
-\aredi{Diapo 26 : trouver des groupes d'objets tels que les objets d'un groupe soient proches (similaires) entre eux et éloignés des objets des autres groupes ; cohésion à l'intérieur, séparation entre groupes.}
+Le \gls{clustering} consiste à trouver des groupes d'objets, appelés \gls{cluster}s, tels que les objets d'un groupe soient proches (similaires, apparentés)
+entre eux et éloignés des objets des autres groupes. Un bon clustering a des clusters \emph{cohésifs} (distances faibles à l'intérieur) et
+\emph{bien séparés} (distances grandes entre clusters) ; la proximité est celle du chapitre~\ref{chap:donnees}.
 \end{definition}
 
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=0.58\linewidth,
+  axis equal image,
+  xmin=-3.3,xmax=7,ymin=-2.2,ymax=6.8,xtick=\empty,ytick=\empty]
+\addplot[pA] coordinates {(-0.03,-0.07) (0.65,-0.78) (0.46,-1.06) (-0.13,-0.15) (0.70,-0.01) (-0.38,0.85) (1.00,-0.43) (0.43,-0.28) (0.10,0.16) (-0.79,0.04) (-0.66,-0.61) (-0.28,-1.23) (-0.92,0.14) (0.40,0.53) (-0.29,0.43) (0.97,0.73)};
+\addplot[pB] coordinates {(4.14,-0.28) (5.25,1.57) (4.99,1.39) (5.15,0.94) (5.18,0.94) (4.74,1.94) (5.57,0.45) (4.82,0.15) (5.30,-0.08) (4.79,1.26) (5.35,1.16) (4.27,1.27) (4.92,1.62) (4.83,1.84) (5.26,1.26) (4.76,0.55)};
+\addplot[pC] coordinates {(1.96,5.42) (1.92,4.73) (2.92,5.12) (2.04,4.98) (1.33,3.86) (2.47,6.51) (3.45,6.36) (2.55,4.47) (2.86,4.06) (0.43,5.06) (2.84,5.24) (3.16,5.27) (2.41,4.15) (2.12,4.07) (1.97,5.98) (2.33,5.03)};
+\addplot[dashed, insagris, thick, domain=0:360, samples=60, forget plot] ({0.08+1.55*cos(x)}, {-0.11+1.55*sin(x)});
+\addplot[dashed, insagris, thick, domain=0:360, samples=60, forget plot] ({4.96+1.55*cos(x)}, {1.00+1.55*sin(x)});
+\addplot[dashed, insagris, thick, domain=0:360, samples=60, forget plot] ({2.30+1.55*cos(x)}, {5.02+1.55*sin(x)});
+\node[anchor=east, font=\scriptsize, inner sep=1pt] at (axis cs:-1.57,-0.11) {cohésion};
+\draw[{Stealth}-{Stealth}, thick, black] (axis cs:1.63,-0.31) -- (axis cs:3.41,0.80) node[midway, sloped, above, font=\scriptsize, inner sep=2pt] {séparation};
+\end{axis}
+\end{tikzpicture}
+\caption{Un bon clustering a des clusters cohésifs (objets proches à l'intérieur d'un cluster) et bien séparés (clusters éloignés les uns des autres).}\label{fig:notion}
+\end{figure}
+
 \begin{itemize}
-  \item \textbf{Problème.} \aredil{Découvrir des groupes naturels sans connaître de classe à l'avance.}
-  \item \textbf{Place dans le cours.} \aredil{Tâche descriptive (chapitre~\ref{chap:presentation}) ; ouvre la partie II.}
-  \item \textbf{Exemple.} \aredil{Diapo 27 : regrouper des documents, des gènes, des séries financières ; résumer un jeu de données par ses prototypes.}
+  \item \textbf{Problème.} On dispose d'objets décrits par des attributs et d'une mesure de proximité, mais d'aucune classe : on veut en découvrir la structure
+        naturelle. Le clustering \emph{comprend} les données, en regroupant des gènes ou des protéines de fonction proche, des documents consultés ensemble ou des actions
+        boursières qui varient de la même façon ; il \emph{résume} aussi un grand jeu de données en remplaçant chaque groupe par un représentant.
+  \item \textbf{Place dans le cours.} C'est la méthode descriptive du chapitre~\ref{chap:presentation} par excellence ; ses résultats servent aussi à prétraiter pour
+        d'autres méthodes (un représentant par groupe, un groupe pour une classe inconnue).
+  \item \textbf{Exemple.} Regrouper les 167 pays de Country-data selon neuf indicateurs socio-économiques, sans connaître de catégorie préalable.
 \end{itemize}
 
-\aredi{Figure à prévoir : nuage de points et clusters (diapo 26).}
-
-% ---------------------------------------------------------------------
-\subsection{Ce qui n'est pas de l'analyse de clusters}\label{sec:cl-hors}
-% ---------------------------------------------------------------------
-
-\aredi{Diapo 28 : classification supervisée (les étiquettes existent), segmentation simple, résultats d'une requête, partitionnement de graphe.}
+\paragraph{Ce qui n'est pas de l'analyse de clusters.}
+\begin{itemize}
+  \item La \emph{classification supervisée} : les classes sont connues et on apprend à les prédire (partie~\ref{part:classification}) ; en clustering, il n'y a aucune étiquette.
+  \item La \emph{segmentation simple} : répartir des étudiants en groupes d'inscription selon l'ordre alphabétique de leur nom suit une règle externe, non la ressemblance de leurs données.
+  \item Le \emph{résultat d'une requête} : les groupes sont dictés par une spécification extérieure (par exemple tous les clients de telle ville).
+  \item Le \emph{partitionnement de graphe} : ses groupes sont liés par des relations, mais ne reposent pas sur une mesure de proximité entre attributs.
+\end{itemize}
 
 \begin{remarque}[Un cluster peut être ambigu]
-\aredi{Diapo 29 : le même nuage de points se lit en deux, quatre ou six clusters ; figure à reprendre.}
+La notion de cluster n'a pas de définition universelle : sur un même nuage de points, on peut lire deux, quatre ou six clusters selon l'échelle à laquelle on regarde
+(figure~\ref{fig:ambigu}). Il n'existe donc pas de « bon » nombre de clusters dans l'absolu : il dépend de l'objectif et de la mesure de proximité (section~\ref{sec:db-evaluation}).
 \end{remarque}
+
+\begin{figure}[!ht]
+\centering
+\captionsetup[subfigure]{font=footnotesize,skip=1pt}
+\begin{subfigure}[t]{0.310\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(0.03,0.27) (-0.55,0.38) (-0.23,-0.87) (-0.36,0.33) (0.18,-0.63) (0.34,-0.05) (0.23,0.18) (-0.64,0.19) (-0.33,0.85) (0.40,0.03) (-0.54,3.63) (0.09,2.94) (1.22,3.82) (0.93,2.99) (0.90,2.85) (-0.36,3.90) (0.03,2.30) (-0.61,4.06) (1.15,4.10) (-0.15,4.04) (-0.63,7.48) (-0.74,7.19) (-0.07,7.64) (-0.17,7.86) (-0.11,7.66) (0.43,6.19) (0.02,7.22) (-0.43,7.30) (-0.80,7.51) (0.28,7.37)};
+\addplot[pB] coordinates {(10.36,0.19) (9.04,-0.40) (9.16,-0.53) (9.70,-0.36) (9.09,1.09) (9.64,0.13) (9.76,-0.03) (9.44,0.01) (8.50,0.24) (9.51,-0.19) (8.40,3.31) (7.69,3.27) (8.41,4.71) (8.69,2.75) (9.48,3.50) (9.03,3.70) (9.12,3.39) (9.53,3.89) (8.73,3.51) (8.48,3.75) (9.41,7.56) (9.34,7.13) (9.87,7.09) (9.02,7.02) (9.04,7.07) (10.12,7.43) (8.07,6.96) (8.22,7.68) (9.76,6.95) (9.34,7.08)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{$K=2$ clusters}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.310\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(0.03,0.27) (-0.55,0.38) (-0.23,-0.87) (-0.36,0.33) (0.18,-0.63) (0.34,-0.05) (0.23,0.18) (-0.64,0.19) (-0.33,0.85) (0.40,0.03) (0.09,2.94) (0.93,2.99) (0.90,2.85) (0.03,2.30)};
+\addplot[pB] coordinates {(10.36,0.19) (9.04,-0.40) (9.16,-0.53) (9.70,-0.36) (9.09,1.09) (9.64,0.13) (9.76,-0.03) (9.44,0.01) (8.50,0.24) (9.51,-0.19) (8.40,3.31) (7.69,3.27) (8.69,2.75) (9.48,3.50) (9.03,3.70) (9.12,3.39) (9.53,3.89) (8.73,3.51) (8.48,3.75)};
+\addplot[pC] coordinates {(-0.54,3.63) (1.22,3.82) (-0.36,3.90) (-0.61,4.06) (1.15,4.10) (-0.15,4.04) (-0.63,7.48) (-0.74,7.19) (-0.07,7.64) (-0.17,7.86) (-0.11,7.66) (0.43,6.19) (0.02,7.22) (-0.43,7.30) (-0.80,7.51) (0.28,7.37)};
+\addplot[pD] coordinates {(8.41,4.71) (9.41,7.56) (9.34,7.13) (9.87,7.09) (9.02,7.02) (9.04,7.07) (10.12,7.43) (8.07,6.96) (8.22,7.68) (9.76,6.95) (9.34,7.08)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{$K=4$ clusters}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.310\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(-0.54,3.63) (0.09,2.94) (1.22,3.82) (0.93,2.99) (0.90,2.85) (-0.36,3.90) (0.03,2.30) (-0.61,4.06) (1.15,4.10) (-0.15,4.04)};
+\addplot[pB] coordinates {(8.40,3.31) (7.69,3.27) (8.41,4.71) (8.69,2.75) (9.48,3.50) (9.03,3.70) (9.12,3.39) (9.53,3.89) (8.73,3.51) (8.48,3.75)};
+\addplot[pC] coordinates {(0.03,0.27) (-0.55,0.38) (-0.23,-0.87) (-0.36,0.33) (0.18,-0.63) (0.34,-0.05) (0.23,0.18) (-0.64,0.19) (-0.33,0.85) (0.40,0.03)};
+\addplot[pD] coordinates {(10.36,0.19) (9.04,-0.40) (9.16,-0.53) (9.70,-0.36) (9.09,1.09) (9.64,0.13) (9.76,-0.03) (9.44,0.01) (8.50,0.24) (9.51,-0.19)};
+\addplot[pE] coordinates {(9.41,7.56) (9.34,7.13) (9.87,7.09) (9.02,7.02) (9.04,7.07) (10.12,7.43) (8.07,6.96) (8.22,7.68) (9.76,6.95) (9.34,7.08)};
+\addplot[pF] coordinates {(-0.63,7.48) (-0.74,7.19) (-0.07,7.64) (-0.17,7.86) (-0.11,7.66) (0.43,6.19) (0.02,7.22) (-0.43,7.30) (-0.80,7.51) (0.28,7.37)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{$K=6$ clusters}
+\end{subfigure}
+\caption{Combien de clusters ? Le même nuage de points se lit comme deux, quatre ou six clusters (résultats de K-means pour $K=2$, $4$ et $6$) : la notion de cluster est ambiguë.}\label{fig:ambigu}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \subsection{Types de clusterings}\label{sec:cl-types-clusterings}
 % ---------------------------------------------------------------------
 
-\aredi{Diapos 30--33 : partitionnel et hiérarchique (figures des diapos 31--32) ; exclusif ou non exclusif, flou ou non flou, partiel ou complet. TSK1 §8.1.2.}
+Un \emph{clustering} est un ensemble de clusters. La distinction essentielle oppose deux familles (figure~\ref{fig:part-hier}).
+\begin{itemize}
+  \item Un clustering \textbf{\gls{partitionnel}} divise les objets en sous-ensembles qui ne se chevauchent pas, de sorte que chaque objet appartient à exactement un sous-ensemble.
+  \item Un clustering \textbf{\gls{hierarchique}} est un ensemble de clusters emboîtés, organisés en arbre ; l'arbre se représente par un \gls{dendrogramme}.
+\end{itemize}
 
-\aredi{Tableau à prévoir : type de clustering, définition, exemple.}
+\begin{figure}[!ht]
+\centering
+\adjustbox{max width=\linewidth}{%
+\begin{tikzpicture}[font=\footnotesize]
+  % (a) points et clustering partitionnel
+  \begin{scope}
+    \foreach \n/\x/\y in {1/0.2/1.9, 2/1.0/1.4, 3/2.8/1.8, 4/3.5/1.1} \fill[black] (\x,\y) circle (1.6pt) node[above=1pt] {$p_\n$};
+    \node[text=insagris] at (1.8,-0.6) {points d'origine};
+  \end{scope}
+  % (b) clustering partitionnel
+  \begin{scope}[shift={(5.2,0)}]
+    \foreach \n/\x/\y/\c in {1/0.2/1.9/clA, 2/1.0/1.4/clA, 3/2.8/1.8/clB, 4/3.5/1.1/clB} \fill[\c] (\x,\y) circle (1.6pt) node[above=1pt, text=black] {$p_\n$};
+    \draw[clA, thick, rotate around={-30:(0.6,1.65)}] (0.6,1.65) ellipse (0.9 and 0.5);
+    \draw[clB, thick, rotate around={-30:(3.15,1.45)}] (3.15,1.45) ellipse (0.9 and 0.5);
+    \node[text=insagris] at (1.8,-0.6) {clustering partitionnel};
+  \end{scope}
+  % (c) clusters emboîtés
+  \begin{scope}[shift={(10.4,0)}]
+    \foreach \n/\x/\y/\c in {1/0.2/1.9/clA, 2/1.0/1.4/clA, 3/2.8/1.8/clB, 4/3.5/1.1/clB} \fill[\c] (\x,\y) circle (1.6pt) node[above=1pt, text=black] {$p_\n$};
+    \draw[clA, thick, rotate around={-30:(0.6,1.65)}] (0.6,1.65) ellipse (0.9 and 0.5);
+    \draw[clB, thick, rotate around={-30:(3.15,1.45)}] (3.15,1.45) ellipse (0.9 and 0.5);
+    \draw[insagris, thick, dashed, rounded corners=14pt] (-0.5,0.5) rectangle (4.3,2.7);
+    \node[text=insagris] at (1.8,-0.6) {clusters emboîtés};
+  \end{scope}
+  % (d) dendrogramme
+  \begin{scope}[shift={(15.9,0)}]
+    \draw[->, insagris] (0,0) -- (0,2.7) node[above] {distance};
+    \foreach \n/\x in {1/0.5, 2/1.2, 3/1.9, 4/2.6} \node[below] at (\x,0) {$p_\n$};
+    \draw[clA, thick] (0.5,0) -- (0.5,0.8) -- (1.2,0.8) -- (1.2,0);
+    \draw[clB, thick] (1.9,0) -- (1.9,0.65) -- (2.6,0.65) -- (2.6,0);
+    \draw[insagris, thick] (0.85,0.8) -- (0.85,2.1) -- (2.25,2.1) -- (2.25,0.65);
+    \node[text=insagris] at (1.5,-0.9) {dendrogramme};
+  \end{scope}
+\end{tikzpicture}}
+\caption{Clustering partitionnel (en deux sous-ensembles disjoints) et clustering hiérarchique (clusters emboîtés, représentés par un dendrogramme) sur les mêmes quatre points.}\label{fig:part-hier}
+\end{figure}
+
+D'autres distinctions précisent la nature d'un clustering (tableau~\ref{tab:cl-clusterings}).
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{6.3cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
+\toprule
+\textbf{Type} & \textbf{Définition} & \textbf{Exemple} \\
+\midrule
+Exclusif / non exclusif & Chaque objet est dans un seul cluster, ou peut appartenir à plusieurs & Un objet à la frontière de deux groupes, ou une personne dans deux communautés \\
+Flou / non flou & En flou, un objet appartient à chaque cluster avec un poids dans $[0,1]$, la somme des poids valant $1$ (voisin du clustering probabiliste) & Un document à $70\,\%$ sur le sport, $30\,\%$ sur la politique \\
+Partiel / complet & Un clustering complet affecte tous les objets ; un partiel n'en regroupe qu'une partie & Écarter le bruit ou les valeurs aberrantes (DBSCAN) \\
+Hétérogène / homogène & Les clusters ont des tailles, des formes ou des densités très différentes, ou non & Un grand groupe et deux petits (figure~\ref{fig:km-limites}) \\
+\bottomrule
+\end{tabular}
+\caption{Autres distinctions entre clusterings.}\label{tab:cl-clusterings}
+\end{table}
 
 % ---------------------------------------------------------------------
 \subsection{Types de clusters}\label{sec:cl-types-clusters}
 % ---------------------------------------------------------------------
 
-\aredi{Diapos 34--40 : clusters bien séparés, basés sur un centre (prototype), basés sur la contiguïté, basés sur la densité, conceptuels, définis par une fonction objectif. TSK1 §8.1.3. Une figure par type, et l'algorithme associé (K-means, lien simple, DBSCAN).}
+Ce qu'on appelle « cluster » varie selon le problème. Les diapos distinguent six types (figure~\ref{fig:types-clusters}).
+\begin{itemize}
+  \item \textbf{Clusters bien séparés.} Tout point d'un cluster est plus proche de chaque autre point du cluster que de n'importe quel point extérieur. C'est le cas idéal, qui exige que les groupes soient nettement distincts.
+  \item \textbf{Clusters basés sur un centre (prototype).} Un objet est plus proche du « centre » de son cluster que du centre de tout autre cluster. Le centre est le \gls{centroide} (moyenne des points du cluster) ou un \emph{médoïde} (le point le plus représentatif).
+        Les clusters ont tendance à être globulaires.
+  \item \textbf{Clusters basés sur la contiguïté (plus proche voisin).} Un point est plus proche d'un ou de plusieurs autres points du cluster que d'un point extérieur : la ressemblance se transmet de proche en proche, ce qui permet des formes allongées.
+  \item \textbf{Clusters basés sur la densité.} Un cluster est une région dense de points, séparée d'autres régions denses par des zones de faible densité ; ce type convient aux clusters irréguliers ou imbriqués et résiste au bruit.
+  \item \textbf{Clusters conceptuels (propriété commune).} Ils regroupent des objets qui partagent une propriété ou représentent un concept (deux cercles qui se chevauchent) ; on les trouve par la forme du cluster plutôt que par la distance.
+  \item \textbf{Clusters définis par une fonction objectif.} On cherche les clusters qui minimisent ou maximisent une fonction objectif. Énumérer tous les découpages possibles est un problème NP-difficile ; on a recours à des heuristiques. Les algorithmes partitionnels ont typiquement un objectif global, les algorithmes hiérarchiques un objectif local.
+\end{itemize}
+
+\begin{figure}[!ht]
+\centering
+\captionsetup[subfigure]{font=footnotesize,skip=1pt}
+\begin{subfigure}[t]{0.310\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(0.03,0.41) (-0.74,-0.53) (-0.87,0.92) (0.66,0.84) (0.30,0.37) (-0.45,0.73) (-0.43,-0.25) (-0.14,-0.30) (0.33,-0.09) (-0.02,-0.08) (0.51,-0.23) (-0.07,0.16) (-0.63,-0.18) (0.20,0.44) (0.06,-0.26) (0.55,-0.08) (0.01,0.07) (-0.02,-0.21)};
+\addplot[pB] coordinates {(4.18,-0.14) (3.81,0.14) (3.64,0.33) (4.05,0.33) (3.94,0.51) (4.65,0.68) (2.81,0.73) (3.29,-0.38) (4.05,-0.21) (4.59,0.56) (3.69,-0.32) (4.13,0.77) (4.04,1.01) (4.20,0.60) (3.88,0.44) (3.91,-0.42) (4.94,0.24) (4.04,0.81)};
+\addplot[pC] coordinates {(2.04,3.68) (2.16,3.16) (2.58,3.74) (1.77,3.95) (2.14,3.24) (2.06,3.60) (2.13,3.74) (2.27,3.14) (2.00,3.25) (2.19,3.09) (1.17,3.43) (2.97,4.04) (2.03,4.54) (1.93,3.53) (2.32,3.72) (1.97,3.42) (1.98,4.00) (1.50,3.35)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{bien séparés}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.310\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(2.56,2.04) (2.09,1.68) (1.41,2.83) (1.74,2.86) (3.17,2.97) (2.97,2.64) (2.81,2.00) (2.30,3.07) (1.96,2.30) (3.16,2.67) (2.18,2.88) (3.50,2.08) (1.75,2.77) (2.15,2.47) (2.34,2.14) (2.66,2.80) (2.00,3.30) (3.50,2.55) (2.78,3.60) (1.86,1.99) (2.42,2.63) (3.03,2.80)};
+\addplot[pB] coordinates {(-1.14,0.25) (-0.36,0.77) (-0.34,-0.45) (-0.35,-0.86) (-1.49,0.72) (-0.13,0.31) (-0.11,-1.08) (-0.75,0.26) (-0.24,-0.97) (-0.89,0.59) (-0.95,0.70) (0.30,-0.62) (-0.20,0.10) (0.22,0.16)};
+\addplot[pC] coordinates {(1.01,-0.14) (1.05,0.14) (0.88,0.57) (1.78,0.29) (1.54,0.08) (2.15,-1.06) (2.16,0.37) (1.95,-0.41) (1.74,-0.07) (2.06,-1.11) (1.89,0.69) (1.55,-0.19) (2.48,0.81) (2.13,0.88) (2.47,-0.18) (2.33,0.97) (1.66,0.63) (2.88,1.01) (2.74,0.25) (1.73,1.49) (2.10,1.21) (1.06,0.44)};
+\addplot[pD] coordinates {(0.83,1.57) (-0.32,1.80) (0.98,1.76) (0.92,3.02) (0.05,2.01) (0.49,2.94) (-0.45,2.50) (0.11,1.27) (0.92,1.95) (1.24,1.90) (0.70,1.26) (1.29,2.12) (0.00,2.36) (0.39,1.68)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{basés sur un centre}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.310\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(-0.39,1.00) (0.02,1.04) (0.60,0.86) (0.19,0.94) (0.93,0.05) (-0.15,1.00) (-0.20,0.96) (0.74,0.76) (0.61,0.74) (1.03,-0.03) (0.24,1.04) (0.88,0.21) (-0.36,0.92) (-0.62,0.72) (0.78,0.67) (-0.98,0.29) (0.93,0.29) (-0.01,1.04) (0.97,0.06) (0.50,0.84) (-1.00,0.07) (-0.63,0.72) (0.89,0.43) (0.86,0.66) (0.71,0.71) (-0.40,0.92) (0.40,0.93) (-0.08,0.99) (0.91,0.53) (0.51,0.79) (-0.89,0.53) (-0.89,0.23) (0.95,0.41) (-1.05,0.12) (-0.53,0.82) (-0.80,0.77) (-1.02,0.47) (0.96,0.22) (-0.84,0.63) (-0.69,0.65) (0.25,0.94) (-0.37,0.86) (-1.04,0.12) (-0.99,-0.01) (-0.59,0.72) (0.94,0.39) (-0.91,0.40) (0.23,0.95) (0.61,0.79) (-0.80,0.58)};
+\addplot[pB] coordinates {(1.42,-0.29) (0.04,0.06) (2.03,0.50) (1.86,0.20) (1.19,-0.57) (0.24,-0.11) (1.27,-0.43) (1.48,-0.31) (0.80,-0.49) (1.17,-0.51) (1.01,-0.53) (0.26,-0.19) (0.47,-0.33) (1.31,-0.48) (1.76,-0.07) (1.85,0.04) (0.01,0.39) (1.74,-0.21) (-0.07,0.28) (1.98,0.22) (0.18,-0.03) (0.08,0.08) (2.04,0.36) (0.13,-0.05) (0.09,0.05) (0.43,-0.32) (2.02,0.35) (0.76,-0.49) (1.97,0.18) (1.87,-0.08) (2.06,0.37) (1.61,-0.21) (1.33,-0.36) (-0.03,0.46) (-0.03,0.45) (0.55,-0.39) (1.74,-0.22) (0.75,-0.44) (0.55,-0.50) (0.71,-0.44) (1.43,-0.45) (0.16,-0.01) (0.02,0.43) (0.49,-0.43) (0.46,-0.29) (1.58,-0.30) (1.91,0.18) (0.99,-0.50) (1.36,-0.38) (0.72,-0.48)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{basés sur la contiguïté}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.310\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pBruit] coordinates {(0.22,-0.44) (-0.60,0.65) (-1.13,0.71) (-1.08,-0.71) (1.51,-0.54) (1.48,1.28) (-1.00,-1.49) (-0.40,0.62) (1.44,-0.45) (-0.42,-1.16) (0.82,-0.10) (-0.06,-1.00)};
+\addplot[pA] coordinates {(-0.04,1.03) (0.15,1.00) (-0.67,0.63) (0.93,0.16) (0.31,-0.94) (0.71,-0.73) (-0.60,-0.74) (-1.03,0.05) (-0.49,-0.88) (-1.02,0.25) (-0.92,0.42) (0.40,-0.89) (-0.98,-0.22) (-0.95,-0.27) (-1.07,0.07) (-0.28,0.95) (0.92,0.00) (0.92,0.31) (0.88,0.52) (0.34,0.94) (-0.79,0.43) (0.99,0.12) (-0.47,0.95) (1.01,-0.13) (0.83,0.66) (0.47,0.90) (0.25,1.02) (-0.83,-0.52) (-0.51,0.80) (-0.96,0.15) (-0.04,-1.01) (0.54,0.83) (1.02,-0.28) (-0.39,0.99) (0.56,0.74) (0.81,-0.44) (0.95,-0.34) (0.48,-0.83) (-0.85,-0.60) (-0.40,-0.95) (0.89,-0.39) (0.10,-1.00) (0.88,0.36) (-0.29,-0.97) (-0.55,-0.88) (-0.64,0.78) (-1.02,-0.38) (0.64,-0.77) (0.78,-0.64) (-0.72,-0.66) (0.74,0.74) (0.24,-1.03) (-0.80,0.57) (-0.15,1.01) (-0.16,-0.90)};
+\addplot[pB] coordinates {(-0.30,-0.13) (0.20,-0.31) (-0.23,0.21) (0.08,-0.29) (-0.38,0.19) (-0.07,0.37) (0.00,-0.37) (-0.30,0.21) (0.25,0.22) (0.27,-0.21) (-0.13,-0.32) (0.10,-0.35) (-0.38,-0.01) (0.21,0.27) (0.16,0.32) (-0.12,0.36) (-0.39,-0.15) (0.34,-0.14) (-0.15,-0.30) (0.33,0.15) (0.17,-0.24) (0.37,-0.12) (0.18,0.24) (0.32,-0.01) (0.29,0.18) (0.28,-0.16) (-0.28,-0.01) (0.36,0.08) (-0.40,0.01) (0.34,0.10) (0.29,-0.18) (-0.28,0.07) (0.33,-0.13) (-0.17,0.31) (-0.36,0.07) (-0.09,-0.32) (0.17,-0.35) (0.13,-0.35) (-0.29,-0.24) (0.01,0.36) (-0.09,-0.36) (-0.09,0.32) (0.06,0.31) (-0.03,0.33) (-0.23,-0.28) (0.43,0.08) (0.10,0.30) (-0.18,-0.29) (0.24,0.25) (-0.32,-0.15) (0.27,-0.26) (0.00,-0.40) (-0.20,0.28) (-0.35,0.04) (-0.10,0.42)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{basés sur la densité (et bruit)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.310\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[clA, thick, domain=0:360, samples=60] ({-0.60+1.00*cos(x)}, {0.00+1.00*sin(x)});
+\addplot[clB, thick, domain=0:360, samples=60] ({0.60+1.00*cos(x)}, {0.00+1.00*sin(x)});
+\addplot[pA] coordinates {(-0.77,0.44) (-1.23,-0.31) (-0.81,0.08) (-0.76,0.37) (-1.19,0.76) (-0.77,0.12) (-1.32,-0.60) (-0.97,0.38) (-1.40,-0.16) (-0.23,0.67) (-1.04,0.58) (-1.39,-0.10) (-1.02,-0.74) (-1.18,-0.47) (-0.62,-0.89) (-0.45,-0.71) (-0.42,0.40) (-1.40,-0.17) (-1.50,0.07)};
+\addplot[pB] coordinates {(0.47,-0.95) (0.70,-0.13) (0.44,-0.34) (0.84,0.06) (1.31,-0.01) (0.61,-0.87) (0.46,-0.81) (0.05,-0.79) (0.54,-0.60) (0.88,-0.03) (0.61,-0.23) (1.19,0.16) (1.53,0.00) (1.38,-0.32) (0.73,-0.14) (0.47,0.55) (0.67,0.91)};
+\addplot[only marks, mark=*, mark size=1.5pt, color=clE, mark options={fill=clE}] coordinates {(0.32,0.07) (-0.22,-0.37) (0.22,-0.41) (-0.21,-0.17) (-0.27,0.03) (0.01,0.24) (0.20,-0.47) (-0.13,0.03) (-0.03,0.57) (-0.15,0.19) (0.04,-0.30) (-0.08,0.40)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{conceptuels (propriété commune)}
+\end{subfigure}
+\caption{Cinq façons de définir un cluster. Un algorithme tend à correspondre à chaque type : K-means pour (a) et (b), lien simple pour (c), DBSCAN pour (d).}\label{fig:types-clusters}
+\end{figure}
 
 \begin{pointcle}
-\aredi{Une phrase à retenir : le type de cluster que l'on cherche guide le choix de l'algorithme.}
+Le type de cluster que l'on cherche guide le choix de l'algorithme : K-means pour des groupes compacts autour d'un centre, le lien simple pour la contiguïté, DBSCAN pour la densité.
 \end{pointcle}
 
 % ---------------------------------------------------------------------
 \subsection{Vue d'ensemble des algorithmes}\label{sec:cl-algos}
 % ---------------------------------------------------------------------
 
-\aredi{Diapo 41 : K-means et variantes, clustering hiérarchique ; DBSCAN en complément. Carte des chapitres~\ref{chap:kmeans} à~\ref{chap:dbscan}. TSK1 §9.6 pour les critères de choix ; panorama \parencite{jain-2010}.}
+Les diapos présentent trois familles d'algorithmes \parencite{jain-2010}, traitées dans les chapitres suivants.
+\begin{itemize}
+  \item \textbf{K-means et ses variantes} (chapitre~\ref{chap:kmeans}) : clustering partitionnel, par prototypes, qui minimise une fonction d'erreur ; rapide, mais sensible à l'initialisation et limité aux groupes globulaires.
+  \item \textbf{Clustering hiérarchique} (chapitre~\ref{chap:hierarchique}) : construit un arbre de clusters emboîtés, sans fixer $K$ à l'avance ; le choix de la proximité entre clusters (lien simple, lien complet, moyenne de groupe, Ward) décide du résultat.
+  \item \textbf{Clustering par densité} (chapitre~\ref{chap:dbscan}) : DBSCAN trouve des clusters de forme quelconque et isole le bruit ; le chapitre aborde aussi l'évaluation d'un clustering.
+\end{itemize}
+
+\paragraph{Une démarche de clustering.} Quel que soit l'algorithme, le travail suit les mêmes étapes : (1) choisir les objets et les attributs pertinents ; (2) prétraiter (valeurs manquantes, standardisation, éventuellement ACP :
+chapitre~\ref{chap:donnees}) ; (3) choisir la mesure de proximité ; (4) choisir l'algorithme et ses paramètres ($K$, lien, \texttt{Eps}\dots) ; (5) évaluer le résultat et l'interpréter. Un clustering n'a pas de bonne réponse unique : l'étape~5 compte autant que le calcul.
+
+\begin{pourtd}[Pour le TD : interpréter un clustering]
+L'étude de cas du TD demande de discuter chaque clustering obtenu. Une grille de lecture pour ne pas se contenter de décrire les figures :
+\begin{itemize}
+  \item \textbf{Équilibre.} Comptez les objets par cluster : un cluster de 3 objets à côté d'un de 150 signale souvent des valeurs aberrantes isolées plutôt qu'une vraie structure.
+  \item \textbf{Sens.} Les objets d'un même cluster se ressemblent-ils selon vos connaissances extérieures (pour des pays : zone géographique, niveau de développement) ? Les ressemblances
+        qui vous surprennent sont à expliquer par les attributs (lisez les poids des composantes de l'ACP), ou à mettre sur le compte du modèle (carte 2D qui aplatit 9 dimensions : section~\ref{sec:don-acp}).
+  \item \textbf{Stabilité.} Relancez K-means avec d'autres centroïdes initiaux tirés au hasard : si le résultat change, vos conclusions dépendent du tirage (section~\ref{sec:km-init}).
+  \item \textbf{Choix de $K$ et du lien.} Justifiez-les par un critère (SSE, silhouette : section~\ref{sec:db-evaluation}, hauteur de coupe du dendrogramme : section~\ref{sec:hc-lecture}) et non par la simple apparence d'une figure.
+\end{itemize}
+\end{pourtd}
 
 % ---------------------------------------------------------------------
 \subsection{Exercices corrigés}\label{sec:cl-exercices}
 % ---------------------------------------------------------------------
 
-\begin{exercice}{Repérer les clusters}\label{ex:cl-bien-separes}
-\aredi{Trouver les clusters bien séparés dans une figure (SOL ch.~8 ex.~2) ; les lire selon les critères de centre, de contiguïté et de densité (ex.~5).}
+\begin{exercice}{Repérer les types de clusters}\label{ex:cl-bien-separes}
+Reprenez les cinq nuages de la figure~\ref{fig:types-clusters}. (a) Pour chacun, dites quel type de cluster est le plus naturel, et quel algorithme du chapitre suivant conviendrait. (b) Un point isolé est-il bien placé dans un cluster « bien séparé » ?
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : clusters identifiés et justification.}
+(a) Panneau (a) : groupes bien séparés, que n'importe quel algorithme trouve (K-means convient). (b) Groupes autour d'un centre : K-means. (c) Formes allongées reliées de proche en proche (contiguïté) : lien simple. (d) Régions denses et bruit : DBSCAN. (e) Deux cercles qui se chevauchent
+(propriété commune) : aucune des méthodes basées sur la distance ne les sépare directement ; il faut une définition adaptée à la forme. (b) Non : un cluster bien séparé exige que chaque point soit plus proche de tous les points de son cluster que de tout point extérieur ;
+un point isolé, plus proche d'un autre cluster, viole cette condition : on parlera de bruit ou on passera à un clustering partiel.
 \end{correction}
 
 \begin{exercice}{Classer des clusterings}\label{ex:cl-types}
-\aredi{Pour plusieurs clusterings donnés : partitionnel ou hiérarchique, exclusif ou non, flou ou non.}
+Dites pour chaque situation s'il s'agit d'un clustering et, le cas échéant, de quel type (partitionnel ou hiérarchique ; exclusif ou non ; flou ou non ; partiel ou complet) :
+(a) répartir les étudiants en groupes d'inscription selon l'initiale de leur nom ; (b) l'arbre taxonomique des espèces animales ; (c) chaque page web est rangée dans un unique thème ;
+(d) un article est rattaché au thème « sport » avec le poids $0{,}7$ et au thème « politique » avec le poids $0{,}3$ ; (e) on ne regroupe que les zones denses d'un jeu et on laisse le reste hors de tout cluster ; (f) un patient est inscrit dans deux groupes de maladies.
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : classement justifié.}
+(a) Ce n'est pas du clustering : la règle est externe (segmentation simple). (b) Hiérarchique (clusters emboîtés), exclusif. (c) Partitionnel, exclusif, complet. (d) Flou (poids dont la somme vaut $1$), donc non exclusif au sens strict. (e) Partiel : certains objets restent hors de tout cluster (c'est le cas de DBSCAN). (f) Non exclusif : un objet peut appartenir à plusieurs clusters.
 \end{correction}
 
 \begin{exercice}{Combien de clusters ?}\label{ex:cl-ambigu}
-\aredi{Un même jeu de points lu à plusieurs échelles (diapo 29) : discuter la notion de cluster.}
+La figure~\ref{fig:ambigu} montre le même jeu de points partitionné en $2$, $4$ et $6$ clusters. Lequel est le « bon » ? Que vous manque-t-il pour trancher ?
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : discussion.}
+Les trois sont défendables : le nuage forme deux grands blocs, quatre groupes de tailles variées ou six petits groupes compacts selon la finesse voulue. La géométrie seule ne tranche pas : il faut un objectif (une segmentation en deux grandes catégories de clients ou en six profils fins ?) et un critère chiffré, comme le SSE ou la silhouette
+en fonction de $K$ (section~\ref{sec:db-evaluation}), qui ne donnent qu'une indication. Dans la pratique, on confronte aussi les clusters à des connaissances extérieures.
 \end{correction}
 
 % ---------------------------------------------------------------------
@@ -103,18 +319,34 @@
 
 \begin{aretenir}
 \begin{itemize}
-  \item \aredil{Définition d'un clustering et distinction avec la classification.}
-  \item \aredil{Partitionnel, hiérarchique, exclusif, flou : le vocabulaire des clusterings.}
-  \item \aredil{Les six types de clusters.}
+  \item Le clustering regroupe des objets sans étiquette : cohésion à l'intérieur des clusters, séparation entre eux ; ce n'est ni de la classification supervisée, ni une segmentation par règle externe, ni une requête.
+  \item Partitionnel (sous-ensembles disjoints) ou hiérarchique (arbre emboîté) ; exclusif ou non, flou ou non, partiel ou complet.
+  \item Six types de clusters : bien séparés, à centre, contigus, denses, conceptuels, définis par une fonction objectif ; le nombre de clusters est ambigu.
 \end{itemize}
 \end{aretenir}
 
-\aredi{Tableau récapitulatif : types de clusters et algorithmes associés.}
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{5.3cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
+\toprule
+\textbf{Type de cluster} & \textbf{Idée} & \textbf{Algorithme associé} \\
+\midrule
+Bien séparé & Distinct de tout point extérieur & Tous, dans le cas idéal \\
+Basé sur un centre & Plus proche de son centre que d'un autre & K-means (chapitre~\ref{chap:kmeans}) \\
+Contigu & Transmission de proche en proche & Lien simple (chapitre~\ref{chap:hierarchique}) \\
+Basé sur la densité & Région dense séparée du reste & DBSCAN (chapitre~\ref{chap:dbscan}) \\
+Défini par une fonction objectif & Minimise ou maximise un critère & K-means (SSE), Ward \\
+\bottomrule
+\end{tabular}
+\caption{Types de clusters et algorithmes associés.}\label{tab:cl-recap}
+\end{table}
 
 \begin{savoirfaire}
 \begin{itemize}
-  \item \aredil{Dire si une situation relève du clustering.}
-  \item \aredil{Classer un clustering selon ses propriétés.}
-  \item \aredil{Associer un type de cluster à un algorithme.}
+  \item Dire si une situation relève du clustering.
+  \item Classer un clustering selon ses propriétés.
+  \item Associer un type de cluster à un algorithme.
+  \item Préparer l'interprétation d'un clustering (équilibre, sens, stabilité).
 \end{itemize}
 \end{savoirfaire}

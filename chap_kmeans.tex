@@ -1,91 +1,416 @@
 % =====================================================================
 %  Chapitre « K-means »
 %  Fichier importé par main.tex avec \include{chap_kmeans}.
-%  Il ne contient ni préambule ni \begin{document} : les environnements
-%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
-%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
-%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
-%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
-%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
-%  Un chapitre = une \section.
-%  Sources : Diapos 41--67 ; TSK1 §8.2 ; TSK2 §7.2 ; HKP §10.2 ; ZM ch.~13 ; TD §1 ; SOL ch.~8 ex.~3 à 14.
-%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+%  Il ne contient ni préambule ni \begin{document} : les environnements, styles TikZ/pgfplots, couleurs,
+%  algorithmes et listings (style pycode) sont définis dans main.tex. Un chapitre = une \section.
+%  Sources : Diapos 42--60 ; TSK1 §8.2 ; TSK2 §7.2 ; HKP §10.2 ; ZM ch.~13 ; SOL ch.~8 ex.~6 à 16 ; TD §1.
+%  Les exemples chiffrés (jeu 1D de sept points, jeu 2D de dix points, quatre groupes) sont calculés pour ce
+%  document ; ils ne reprennent ni les données ni les résultats du TD.
 % =====================================================================
 
 % =====================================================================
 \section{K-means}\label{chap:kmeans}
 % =====================================================================
 
-\sourcesredac{Diapos 41--67 ; TSK1 §8.2 ; TSK2 §7.2 ; HKP §10.2 ; ZM ch.~13 ; TD §1 ; SOL ch.~8 ex.~3 à 14.}
-\aredi{Transition : le premier algorithme de clustering partitionnel, le plus utilisé. Annoncer le plan : principe, algorithme, erreur SSE, choix des centroïdes initiaux, questions pratiques, K-means bissecteur, limites, mise en œuvre en Python (TD §1).}
+K-means est l'algorithme de clustering le plus connu : rapide, simple, souvent suffisant. Ce chapitre définit le principe, déroule l'algorithme sur deux exemples
+chiffrés, introduit l'erreur SSE qui mesure la qualité d'un résultat, et étudie ses faiblesses (initialisation, forme des clusters). Le chapitre se termine par
+des indications pour l'implémenter en Python (premier TD).
 
 % ---------------------------------------------------------------------
 \subsection{Principe du K-means}\label{sec:km-role}
 % ---------------------------------------------------------------------
 
 \begin{definition}{K-means}
-\aredi{Diapo 42 : clustering partitionnel ; chaque cluster est associé à un centroïde ; chaque point est affecté au centroïde le plus proche ; le nombre de clusters $K$ est fixé à l'avance.}
+Le \gls{kmeans} est un algorithme de clustering partitionnel, par prototypes : le nombre $K$ de clusters est fixé à l'avance et chaque cluster est représenté par son
+\gls{centroide} $\vect{m}_k$, la moyenne des points du cluster. Chaque point est affecté au centroïde le plus proche (en général pour la distance euclidienne).
 \end{definition}
 
 \begin{itemize}
-  \item \textbf{Problème.} \aredil{Partitionner $n$ points en $K$ groupes compacts.}
-  \item \textbf{Place dans le cours.} \aredil{Premier algorithme de la partie II ; sert de base au chapitre~\ref{chap:etudecas}.}
-  \item \textbf{Exemple.} \aredil{Jeu de données 1D du TD §1 : [[1], [2], [18], [20], [31]].}
+  \item \textbf{Problème.} Partitionner $n$ points en $K$ groupes compacts, c'est-à-dire minimiser la dispersion des points autour de leur centroïde (section~\ref{sec:km-sse}).
+        Chercher le meilleur découpage parmi tous les découpages possibles est un problème NP-difficile ; K-means est une heuristique qui trouve rapidement un bon découpage, pas forcément le meilleur.
+  \item \textbf{Place dans le cours.} C'est l'algorithme de référence des clusters « à centre » (section~\ref{sec:cl-types-clusters}). Le clustering hiérarchique (chapitre~\ref{chap:hierarchique})
+        et DBSCAN (chapitre~\ref{chap:dbscan}) en corrigent des limites. Son origine est ancienne \parencite{macqueen-1967,lloyd-1982}.
+  \item \textbf{Exemple.} Sept points d'une droite $\{3,5,6,14,16,17,30\}$ à regrouper en $K=3$ clusters : l'œil repère $\{3,5,6\}$, $\{14,16,17\}$ et $\{30\}$ ; on verra si l'algorithme les retrouve (section~\ref{sec:km-algorithme}).
 \end{itemize}
-
-\aredi{Figure à prévoir : un clustering K-means en deux dimensions (diapo 42).}
 
 % ---------------------------------------------------------------------
 \subsection{L'algorithme de base}\label{sec:km-algorithme}
 % ---------------------------------------------------------------------
 
-\aredi{Diapos 42--43 ; TSK1 §8.2.1 : initialisation, affectation des points, recalcul des centroïdes, test de convergence ; complexité en temps et en espace ; origines de l'algorithme \parencite{macqueen-1967,lloyd-1982}.}
+L'algorithme alterne deux étapes : affecter chaque point au centroïde le plus proche, puis recalculer chaque centroïde comme la moyenne de son cluster.
 
 \begin{algorithm}[!ht]
 \caption{K-means de base}\label{alg:km-base}
 \begin{algorithmic}[1]
-\State \aredil{Pseudo-code : initialiser $K$ centroïdes, répéter (affecter, recalculer) jusqu'à stabilité.}
+\Require points $\vect{x}_1,\dots,\vect{x}_n$, nombre de clusters $K$
+\Ensure clusters $C_1,\dots,C_K$ et centroïdes $\vect{m}_1,\dots,\vect{m}_K$
+\State choisir $K$ centroïdes initiaux $\vect{m}_1,\dots,\vect{m}_K$
+\Repeat
+  \State \textbf{affectation} : placer chaque point dans le cluster $C_k$ dont le centroïde $\vect{m}_k$ est le plus proche
+  \State \textbf{mise à jour} : recalculer chaque centroïde, $\vect{m}_k\gets\dfrac{1}{|C_k|}\sum_{\vect{x}\in C_k}\vect{x}$
+\Until{les affectations ne changent plus}
 \end{algorithmic}
 \end{algorithm}
 
-\aredi{Exemple pas à pas à prévoir : le jeu 1D du TD §1 avec deux jeux de centroïdes initiaux (sorties du TD : erreurs 98,0 et 2,5).}
+\paragraph{Exemple à une dimension.} La figure~\ref{fig:km-1d} et le tableau~\ref{tab:km-1d} déroulent K-means sur $\{3,5,6,14,16,17,30\}$ avec $K=3$ pour deux choix de centroïdes initiaux (A :
+$3$, $14$, $30$ ; B : $3$, $5$, $6$). À chaque itération on affecte d'abord les points aux centroïdes courants, puis on recalcule les centroïdes. L'exécution A s'arrête dès l'itération~2, car l'affectation ne change plus : les centroïdes sont alors les moyennes des clusters
+$\{3,5,6\}$, $\{14,16,17\}$ et $\{30\}$. L'exécution B, partie de trois centroïdes très proches, aboutit à $\{3\}$, $\{5,6\}$ et $\{14,16,17,30\}$ : les deux clusterings sont des \emph{points fixes} de l'algorithme, mais ne se valent pas
+(section~\ref{sec:km-sse}).
 
-\aredi{Figure à prévoir : deux clusterings K-means différents d'un même jeu de points (diapo 44).}
+\begin{figure}[!ht]
+\centering
+\begin{minipage}{0.92\linewidth}
+\par\smallskip\noindent\textbf{Exécution A}\quad centroïdes initiaux $3, 14, 30$ ; SSE final $= 9{,}333$\par\vspace{-1pt}
+\begin{tikzpicture}
+\begin{axis}[nuage, width=0.95\linewidth, height=1.15cm, scale only axis, xmin=0, xmax=32, ymin=-0.5, ymax=0.9, ytick=\empty, grid=none, axis y line=none, axis x line=bottom, xtick={0,5,10,15,20,25,30}, title={itération 1}, enlargelimits=false, title style={font=\scriptsize, yshift=-3pt, align=left}]
+\addplot[pA] coordinates {(3.00,0.00) (5.00,0.00) (6.00,0.00)};
+\addplot[pB] coordinates {(14.00,0.00) (16.00,0.00) (17.00,0.00)};
+\addplot[pC] coordinates {(30.00,0.00)};
+\addplot[cA] coordinates {(3.000,0.000)};
+\addplot[cB] coordinates {(14.000,0.000)};
+\addplot[cC] coordinates {(30.000,0.000)};
+\end{axis}
+\end{tikzpicture}
+\par\vspace{-2pt}
+\begin{tikzpicture}
+\begin{axis}[nuage, width=0.95\linewidth, height=1.15cm, scale only axis, xmin=0, xmax=32, ymin=-0.5, ymax=0.9, ytick=\empty, grid=none, axis y line=none, axis x line=bottom, xtick={0,5,10,15,20,25,30}, title={itération 2}, enlargelimits=false, title style={font=\scriptsize, yshift=-3pt, align=left}]
+\addplot[pA] coordinates {(3.00,0.00) (5.00,0.00) (6.00,0.00)};
+\addplot[pB] coordinates {(14.00,0.00) (16.00,0.00) (17.00,0.00)};
+\addplot[pC] coordinates {(30.00,0.00)};
+\addplot[cA] coordinates {(4.667,0.000)};
+\addplot[cB] coordinates {(15.667,0.000)};
+\addplot[cC] coordinates {(30.000,0.000)};
+\end{axis}
+\end{tikzpicture}
+\par\vspace{-2pt}
+\par\smallskip\noindent\textbf{Exécution B}\quad centroïdes initiaux $3, 5, 6$ ; SSE final $= 159{,}25$\par\vspace{-1pt}
+\begin{tikzpicture}
+\begin{axis}[nuage, width=0.95\linewidth, height=1.15cm, scale only axis, xmin=0, xmax=32, ymin=-0.5, ymax=0.9, ytick=\empty, grid=none, axis y line=none, axis x line=bottom, xtick={0,5,10,15,20,25,30}, title={itération 1}, enlargelimits=false, title style={font=\scriptsize, yshift=-3pt, align=left}]
+\addplot[pA] coordinates {(3.00,0.00)};
+\addplot[pB] coordinates {(5.00,0.00)};
+\addplot[pC] coordinates {(6.00,0.00) (14.00,0.00) (16.00,0.00) (17.00,0.00) (30.00,0.00)};
+\addplot[cA] coordinates {(3.000,0.000)};
+\addplot[cB] coordinates {(5.000,0.000)};
+\addplot[cC] coordinates {(6.000,0.000)};
+\end{axis}
+\end{tikzpicture}
+\par\vspace{-2pt}
+\begin{tikzpicture}
+\begin{axis}[nuage, width=0.95\linewidth, height=1.15cm, scale only axis, xmin=0, xmax=32, ymin=-0.5, ymax=0.9, ytick=\empty, grid=none, axis y line=none, axis x line=bottom, xtick={0,5,10,15,20,25,30}, title={itération 2}, enlargelimits=false, title style={font=\scriptsize, yshift=-3pt, align=left}]
+\addplot[pA] coordinates {(3.00,0.00)};
+\addplot[pB] coordinates {(5.00,0.00) (6.00,0.00)};
+\addplot[pC] coordinates {(14.00,0.00) (16.00,0.00) (17.00,0.00) (30.00,0.00)};
+\addplot[cA] coordinates {(3.000,0.000)};
+\addplot[cB] coordinates {(5.000,0.000)};
+\addplot[cC] coordinates {(16.600,0.000)};
+\end{axis}
+\end{tikzpicture}
+\par\vspace{-2pt}
+\begin{tikzpicture}
+\begin{axis}[nuage, width=0.95\linewidth, height=1.15cm, scale only axis, xmin=0, xmax=32, ymin=-0.5, ymax=0.9, ytick=\empty, grid=none, axis y line=none, axis x line=bottom, xtick={0,5,10,15,20,25,30}, title={itération 3}, enlargelimits=false, title style={font=\scriptsize, yshift=-3pt, align=left}]
+\addplot[pA] coordinates {(3.00,0.00)};
+\addplot[pB] coordinates {(5.00,0.00) (6.00,0.00)};
+\addplot[pC] coordinates {(14.00,0.00) (16.00,0.00) (17.00,0.00) (30.00,0.00)};
+\addplot[cA] coordinates {(3.000,0.000)};
+\addplot[cB] coordinates {(5.500,0.000)};
+\addplot[cC] coordinates {(19.250,0.000)};
+\end{axis}
+\end{tikzpicture}
+\par\vspace{-2pt}
+\end{minipage}
+\caption{K-means ($K=3$) sur le jeu 1D $\{3,5,6,14,16,17,30\}$ avec deux jeux de centroïdes initiaux. Les étoiles sont les centroïdes utilisés pour l'affectation de l'itération, la forme et la couleur des points indiquent leur cluster. Les deux exécutions convergent vers des clustering de SSE très différents.}\label{fig:km-1d}
+\end{figure}
+
+\begin{table}[!ht]
+\centering\small
+\begin{tabular}{c|lll}
+\toprule
+\multicolumn{4}{l}{\textbf{Exécution A} : centroïdes initiaux $3$, $14$, $30$} \\
+Itér. & cluster 1 & cluster 2 & cluster 3 \\
+\midrule
+1 & $m_1=3{,}00$ : $\{3,\,5,\,6\}$ & $m_2=14{,}00$ : $\{14,\,16,\,17\}$ & $m_3=30{,}00$ : $\{30\}$ \\
+2 & $m_1=4{,}67$ : $\{3,\,5,\,6\}$ & $m_2=15{,}67$ : $\{14,\,16,\,17\}$ & $m_3=30{,}00$ : $\{30\}$ \\
+\midrule
+\multicolumn{4}{l}{\textbf{Exécution B} : centroïdes initiaux $3$, $5$, $6$} \\
+Itér. & cluster 1 & cluster 2 & cluster 3 \\
+\midrule
+1 & $m_1=3{,}00$ : $\{3\}$ & $m_2=5{,}00$ : $\{5\}$ & $m_3=6{,}00$ : $\{6,\,14,\,16,\,17,\,30\}$ \\
+2 & $m_1=3{,}00$ : $\{3\}$ & $m_2=5{,}00$ : $\{5,\,6\}$ & $m_3=16{,}60$ : $\{14,\,16,\,17,\,30\}$ \\
+3 & $m_1=3{,}00$ : $\{3\}$ & $m_2=5{,}50$ : $\{5,\,6\}$ & $m_3=19{,}25$ : $\{14,\,16,\,17,\,30\}$ \\
+\bottomrule
+\end{tabular}
+\caption{Déroulement de K-means sur le jeu 1D $\{3,5,6,14,16,17,30\}$ ($K=3$). À l'itération $t$, on indique le centroïde $m_k$ utilisé pour affecter les points puis les points affectés.}\label{tab:km-1d}
+\end{table}
+
+\paragraph{Exemple à deux dimensions.} Dix points $P_1=(5,2)$, $P_2=(8,3)$, $P_3=(4,10)$, $P_4=(2,8)$, $P_5=(6,2)$, $P_6=(5,1)$, $P_7=(10,6)$, $P_8=(2,7)$, $P_9=(7,0)$, $P_{10}=(7,7)$ et $K=3$ avec $P_2$, $P_5$ et $P_6$ pour centroïdes initiaux
+(figure~\ref{fig:km-2d} et tableau~\ref{tab:km-2d}). L'algorithme converge en 4 itérations vers trois clusters de centroïdes $(8{,}5;\,6{,}5)$, $(2{,}67;\,8{,}33)$ et $(6{,}2;\,1{,}6)$.
+
+\begin{figure}[!ht]
+\centering
+\captionsetup[subfigure]{font=footnotesize,skip=1pt}
+\begin{subfigure}[t]{0.380\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  axis equal image,
+  xmin=-0.5,xmax=11,ymin=-1,ymax=11,xtick={0,5,10},ytick={0,5,10}]
+\addplot[pA] coordinates {(8.00,3.00) (4.00,10.00) (10.00,6.00) (7.00,7.00)};
+\addplot[pB] coordinates {(5.00,2.00) (2.00,8.00) (6.00,2.00) (2.00,7.00) (7.00,0.00)};
+\addplot[pC] coordinates {(5.00,1.00)};
+\addplot[cA] coordinates {(8.00,3.00)};
+\addplot[cB] coordinates {(6.00,2.00)};
+\addplot[cC] coordinates {(5.00,1.00)};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:5.00,2.00) {1};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:8.00,3.00) {2};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:4.00,10.00) {3};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:2.00,8.00) {4};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:6.00,2.00) {5};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:5.00,1.00) {6};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:10.00,6.00) {7};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:2.00,7.00) {8};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:7.00,0.00) {9};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:7.00,7.00) {10};
+\end{axis}
+\end{tikzpicture}
+\subcaption{itération 1}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.380\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  axis equal image,
+  xmin=-0.5,xmax=11,ymin=-1,ymax=11,xtick={0,5,10},ytick={0,5,10}]
+\addplot[pA] coordinates {(8.00,3.00) (4.00,10.00) (10.00,6.00) (7.00,7.00)};
+\addplot[pB] coordinates {(2.00,8.00) (2.00,7.00)};
+\addplot[pC] coordinates {(5.00,2.00) (6.00,2.00) (5.00,1.00) (7.00,0.00)};
+\addplot[cA] coordinates {(7.25,6.50)};
+\addplot[cB] coordinates {(4.40,3.80)};
+\addplot[cC] coordinates {(5.00,1.00)};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:5.00,2.00) {1};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:8.00,3.00) {2};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:4.00,10.00) {3};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:2.00,8.00) {4};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:6.00,2.00) {5};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:5.00,1.00) {6};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:10.00,6.00) {7};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:2.00,7.00) {8};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:7.00,0.00) {9};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:7.00,7.00) {10};
+\end{axis}
+\end{tikzpicture}
+\subcaption{itération 2}
+\end{subfigure}
+\par\smallskip
+\begin{subfigure}[t]{0.380\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  axis equal image,
+  xmin=-0.5,xmax=11,ymin=-1,ymax=11,xtick={0,5,10},ytick={0,5,10}]
+\addplot[pA] coordinates {(10.00,6.00) (7.00,7.00)};
+\addplot[pB] coordinates {(4.00,10.00) (2.00,8.00) (2.00,7.00)};
+\addplot[pC] coordinates {(5.00,2.00) (8.00,3.00) (6.00,2.00) (5.00,1.00) (7.00,0.00)};
+\addplot[cA] coordinates {(7.25,6.50)};
+\addplot[cB] coordinates {(2.00,7.50)};
+\addplot[cC] coordinates {(5.75,1.25)};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:5.00,2.00) {1};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:8.00,3.00) {2};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:4.00,10.00) {3};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:2.00,8.00) {4};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:6.00,2.00) {5};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:5.00,1.00) {6};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:10.00,6.00) {7};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:2.00,7.00) {8};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:7.00,0.00) {9};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:7.00,7.00) {10};
+\end{axis}
+\end{tikzpicture}
+\subcaption{itération 3}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.380\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  axis equal image,
+  xmin=-0.5,xmax=11,ymin=-1,ymax=11,xtick={0,5,10},ytick={0,5,10}]
+\addplot[pA] coordinates {(10.00,6.00) (7.00,7.00)};
+\addplot[pB] coordinates {(4.00,10.00) (2.00,8.00) (2.00,7.00)};
+\addplot[pC] coordinates {(5.00,2.00) (8.00,3.00) (6.00,2.00) (5.00,1.00) (7.00,0.00)};
+\addplot[cA] coordinates {(8.50,6.50)};
+\addplot[cB] coordinates {(2.67,8.33)};
+\addplot[cC] coordinates {(6.20,1.60)};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:5.00,2.00) {1};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:8.00,3.00) {2};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:4.00,10.00) {3};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:2.00,8.00) {4};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:6.00,2.00) {5};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:5.00,1.00) {6};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:10.00,6.00) {7};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:2.00,7.00) {8};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:7.00,0.00) {9};
+\node[font=\tiny, anchor=south west, inner sep=1pt] at (axis cs:7.00,7.00) {10};
+\end{axis}
+\end{tikzpicture}
+\subcaption{itération 4}
+\end{subfigure}
+\caption{K-means ($K=3$) sur dix points du plan, avec les points 2, 5 et 6 comme centroïdes initiaux. Les étoiles sont les centroïdes utilisés pour l'affectation, les couleurs et les formes donnent les clusters. L'algorithme s'arrête à l'itération 4 car l'affectation ne change plus.}\label{fig:km-2d}
+\end{figure}
+
+\begin{table}[!ht]
+\centering\small
+\begin{tabular}{c|l|c}
+\toprule
+Itér. & centroïdes utilisés (clusters A ; B ; C) & affectation des points 1 à 10 \\
+\midrule
+1 & $(8{,}00 ; 3{,}00)$ ; $(6{,}00 ; 2{,}00)$ ; $(5{,}00 ; 1{,}00)$ & B A A B B C A B B A \\
+2 & $(7{,}25 ; 6{,}50)$ ; $(4{,}40 ; 3{,}80)$ ; $(5{,}00 ; 1{,}00)$ & C A A B C C A B C A \\
+3 & $(7{,}25 ; 6{,}50)$ ; $(2{,}00 ; 7{,}50)$ ; $(5{,}75 ; 1{,}25)$ & C C B B C C A B C A \\
+4 & $(8{,}50 ; 6{,}50)$ ; $(2{,}67 ; 8{,}33)$ ; $(6{,}20 ; 1{,}60)$ & C C B B C C A B C A \\
+\bottomrule
+\end{tabular}
+\caption{Détail des itérations de la figure~\ref{fig:km-2d}.}\label{tab:km-2d}
+\end{table}
+
+\paragraph{Détails de l'algorithme.}
+\begin{itemize}
+  \item \textbf{Initialisation.} Les centroïdes initiaux sont souvent choisis au hasard parmi les points ; ce choix pèse sur le résultat (section~\ref{sec:km-init}).
+  \item \textbf{Affectation.} On compare les distances à chaque centroïde ; en cas d'égalité, on convient d'un ordre (par exemple le plus petit numéro de cluster) pour que le résultat soit reproductible. Comme la comparaison de deux distances est la même qu'avec leurs carrés, on évite la racine carrée.
+  \item \textbf{Mise à jour.} Le centroïde d'un cluster est la moyenne de ses points, coordonnée par coordonnée ; il n'est en général pas un point du jeu de données.
+  \item \textbf{Arrêt.} On s'arrête quand plus aucun point ne change de cluster (de façon équivalente, quand les centroïdes ne bougent plus). Comme garde-fou, on borne le nombre d'itérations. Comparer des centroïdes en nombres flottants est à éviter ; comparer les affectations est exact.
+  \item \textbf{Complexité.} Chaque itération calcule $nK$ distances de dimension $d$ : le temps est en $O(I\,K\,n\,d)$ pour $I$ itérations (peu nombreuses en pratique) et la mémoire en $O((n+K)\,d)$. K-means est donc linéaire en $n$, ce qui le rend adapté aux gros jeux.
+\end{itemize}
 
 % ---------------------------------------------------------------------
 \subsection{Évaluer un clustering : l'erreur SSE}\label{sec:km-sse}
 % ---------------------------------------------------------------------
 
 \begin{definition}{Somme des carrés des erreurs (SSE)}
-\aredi{Diapo 47 ; TSK1 §8.2.6 : erreur de chaque point à son centroïde, élevée au carré, puis sommée ; le centroïde qui minimise le SSE d'un cluster est la moyenne ; $K$ plus grand donne un SSE plus petit.}
+Pour un clustering $C_1,\dots,C_K$ de centroïdes $\vect{m}_1,\dots,\vect{m}_K$, la \gls{sse} (\textit{Sum of Squared Errors}) est
+\[
+\mathrm{SSE}=\sum_{k=1}^{K}\sum_{\vect{x}\in C_k}\norm{\vect{x}-\vect{m}_k}^2 .
+\]
+C'est la somme des carrés des distances de chaque point au centroïde de son cluster : plus elle est faible, plus les clusters sont compacts.
 \end{definition}
 
-\aredi{Lien avec la fonction objectif des clusters du chapitre~\ref{chap:clusters} (diapo 40).}
+La SSE est la fonction objectif de K-means, et les deux étapes de l'algorithme la diminuent. L'affectation ne peut que la réduire, puisque chaque point passe à un centroïde au moins aussi proche. La mise à jour aussi,
+car la moyenne est le point qui minimise la somme des carrés des distances à un ensemble : en dérivant $\sum_{\vect{x}\in C_k}\norm{\vect{x}-\vect{m}}^2$ par rapport à $\vect{m}$ on obtient
+$2\sum_{\vect{x}\in C_k}(\vect{m}-\vect{x})=0$, soit $\vect{m}=\frac{1}{|C_k|}\sum_{\vect{x}\in C_k}\vect{x}$. Comme le nombre de découpages possibles est fini et que la SSE ne remonte jamais, l'algorithme termine toujours ; mais il s'arrête sur un \emph{minimum local}.
+
+Sur l'exemple 1D, les deux exécutions donnent :
+\[
+\mathrm{SSE}_A=9,33,\qquad \mathrm{SSE}_B=159,25 .
+\]
+Entre deux clusterings obtenus pour le \emph{même} $K$, on garde celui de plus petite SSE : ici A, très nettement meilleur. En revanche, la SSE diminue toujours quand $K$ augmente (avec $K=n$ elle est nulle) : elle ne permet pas de choisir $K$ seule (section~\ref{sec:db-evaluation}).
 
 % ---------------------------------------------------------------------
 \subsection{Le choix des centroïdes initiaux}\label{sec:km-init}
 % ---------------------------------------------------------------------
 
-\aredi{Diapos 43--55 : sensibilité à l'initialisation (figures « Importance of choosing initial centroids ») ; probabilité de tirer un centroïde dans chaque cluster (diapo 50, SOL ch.~8 ex.~4) ; exemple à dix clusters (diapos 51--54).}
+Le résultat dépend des centroïdes initiaux : l'exemple de la section précédente en donnait deux issues très différentes. Si, avec $K$ clusters réels, on pioche $K$ centroïdes au hasard, la probabilité d'obtenir exactement un centroïde dans chacun
+(pour des clusters de même taille) vaut $K!/K^K$ : le tableau~\ref{tab:proba} montre qu'elle devient vite faible (environ $0,036\,\%$ pour $K=10$). Un mauvais départ laisse un vrai cluster coupé en deux et deux vrais clusters fusionnés (figure~\ref{fig:km-init}).
 
-\aredi{Solutions (diapo 55) : exécutions multiples, échantillonnage et clustering hiérarchique, centroïdes bien séparés, K-means++ \parencite{arthur-2007}, post-traitement.}
+\begin{figure}[!ht]
+\centering
+\captionsetup[subfigure]{font=footnotesize,skip=1pt}
+\begin{subfigure}[t]{0.480\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  axis equal image,
+  xmin=-3,xmax=9,ymin=-3,ymax=9.5,xtick={0,3,6},ytick={0,3,6}]
+\addplot[pA] coordinates {(1.52,-0.42) (0.03,0.37) (-0.71,0.00) (0.00,-1.58) (0.92,0.54) (-0.56,-0.15) (0.45,-0.24) (-0.22,-1.31) (0.50,0.11) (0.25,-1.37) (1.49,0.14) (-0.35,1.83) (-0.04,-1.31) (-0.36,-2.06) (0.94,-0.37) (-0.67,0.97) (-1.49,0.48) (-1.86,-0.60)};
+\addplot[pB] coordinates {(4.92,1.32) (7.59,-0.30) (6.76,-0.16) (6.51,-0.68) (4.46,-1.62) (6.34,2.02) (6.24,-0.47) (7.72,0.21) (6.09,0.23) (5.88,-0.28) (4.71,0.45) (5.91,1.07) (5.67,-1.72) (5.91,1.53) (5.65,-0.80) (4.93,-0.95) (5.73,-1.06) (7.35,-0.25)};
+\addplot[pC] coordinates {(0.10,7.29) (1.35,5.81) (0.30,6.66) (-0.17,4.40) (0.59,6.80) (0.37,5.17) (-0.18,5.47) (-0.27,7.17) (1.38,6.60) (0.49,6.61) (-0.01,5.93) (-0.61,5.95) (2.03,6.78) (-0.31,5.58) (-0.78,6.34) (0.35,4.70) (0.44,5.49) (1.28,6.14)};
+\addplot[pD] coordinates {(7.55,6.09) (5.74,6.77) (6.95,7.01) (4.89,6.66) (6.02,6.11) (5.42,8.07) (5.65,5.74) (6.57,6.62) (5.93,7.20) (6.44,6.83) (6.87,6.76) (5.44,6.17) (5.53,6.69) (5.03,4.85) (6.08,5.30) (4.24,6.84) (5.36,6.95) (5.52,5.49)};
+\addplot[cA] coordinates {(-0.01,-0.28)};
+\addplot[cB] coordinates {(6.02,-0.08)};
+\addplot[cC] coordinates {(0.35,6.05)};
+\addplot[cD] coordinates {(5.85,6.45)};
+\addplot[only marks, mark=o, mark size=3.6pt, thick, color=black] coordinates {(1.52,-0.42) (4.92,1.32) (0.10,7.29) (7.55,6.09)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{Un centroïde initial par groupe : SSE $=106{,}1$}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.480\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  axis equal image,
+  xmin=-3,xmax=9,ymin=-3,ymax=9.5,xtick={0,3,6},ytick={0,3,6}]
+\addplot[pA] coordinates {(0.10,7.29) (1.35,5.81) (0.30,6.66) (-0.17,4.40) (0.59,6.80) (0.37,5.17) (-0.18,5.47) (-0.27,7.17) (1.38,6.60) (0.49,6.61) (-0.01,5.93) (-0.61,5.95) (2.03,6.78) (-0.31,5.58) (-0.78,6.34) (0.35,4.70) (0.44,5.49) (1.28,6.14) (7.55,6.09) (5.74,6.77) (6.95,7.01) (4.89,6.66) (6.02,6.11) (5.42,8.07) (5.65,5.74) (6.57,6.62) (5.93,7.20) (6.44,6.83) (6.87,6.76) (5.44,6.17) (5.53,6.69) (5.03,4.85) (6.08,5.30) (4.24,6.84) (5.36,6.95) (5.52,5.49)};
+\addplot[pB] coordinates {(4.92,1.32) (7.59,-0.30) (6.76,-0.16) (6.51,-0.68) (6.34,2.02) (6.24,-0.47) (7.72,0.21) (6.09,0.23) (5.88,-0.28) (4.71,0.45) (5.91,1.07) (5.67,-1.72) (5.91,1.53) (5.65,-0.80) (4.93,-0.95) (5.73,-1.06) (7.35,-0.25)};
+\addplot[pC] coordinates {(0.03,0.37) (-0.71,0.00) (0.00,-1.58) (0.92,0.54) (-0.56,-0.15) (0.45,-0.24) (-0.22,-1.31) (0.50,0.11) (0.25,-1.37) (1.49,0.14) (-0.35,1.83) (-0.04,-1.31) (-0.36,-2.06) (0.94,-0.37) (-0.67,0.97) (-1.49,0.48) (-1.86,-0.60)};
+\addplot[pD] coordinates {(1.52,-0.42) (4.46,-1.62)};
+\addplot[cA] coordinates {(3.10,6.25)};
+\addplot[cB] coordinates {(6.11,0.01)};
+\addplot[cC] coordinates {(-0.10,-0.27)};
+\addplot[cD] coordinates {(2.99,-1.02)};
+\addplot[only marks, mark=o, mark size=3.6pt, thick, color=black] coordinates {(5.53,6.69) (7.55,6.09) (-1.86,-0.60) (0.50,0.11)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{Deux centroïdes initiaux dans un même groupe : SSE $=376{,}6$}
+\end{subfigure}
+\caption{Sensibilité de K-means à l'initialisation ($K=4$, quatre groupes bien séparés). Les cercles noirs marquent les centroïdes initiaux ; les étoiles, les centroïdes finaux. Dans le mauvais cas, deux groupes sont fusionnés et un « cluster » de deux points isolés apparaît.}\label{fig:km-init}
+\end{figure}
+
+\begin{table}[!ht]
+\centering\small
+\begin{tabular}{c|ccccccc}
+\toprule
+$K$ & 2 & 3 & 4 & 5 & 6 & 8 & 10 \\
+\midrule
+$K!/K^K$ & 0,500 & 0,222 & 0,094 & 0,038 & 0,0154 & 0,0024 & 0,0004 \\
+\bottomrule
+\end{tabular}
+\caption{Probabilité de tirer exactement un centroïde initial dans chacun des $K$ clusters, pour $K$ clusters de même taille.}\label{tab:proba}
+\end{table}
+
+Cette fragilité n'est pas une fatalité. Les remèdes classiques :
+\begin{itemize}
+  \item \textbf{Exécuter plusieurs fois} K-means avec des initialisations différentes et garder le clustering de plus petite SSE (c'est le paramètre \texttt{n\_init} de scikit-learn). Cela marche bien quand il y a peu de clusters, moins bien quand ils sont nombreux.
+  \item \textbf{K-means++} \parencite{arthur-2007} : le premier centroïde est tiré au hasard, puis chacun des suivants est tiré parmi les points restants avec une probabilité proportionnelle au carré de la distance au centroïde le plus proche déjà choisi ; les centroïdes sont ainsi dispersés. C'est l'initialisation par défaut de scikit-learn.
+  \item \textbf{Initialiser par un clustering hiérarchique} d'un échantillon (chapitre~\ref{chap:hierarchique}), dont on prend les $K$ centres.
+  \item \textbf{Éviter les valeurs aberrantes} comme centroïdes initiaux en prenant, par exemple, des points proches d'autres points.
+\end{itemize}
 
 % ---------------------------------------------------------------------
 \subsection{Questions pratiques}\label{sec:km-pratique}
 % ---------------------------------------------------------------------
 
-\aredi{Diapos 56--58 : clusters vides, mise à jour incrémentale des centroïdes, prétraitement (normaliser, éliminer les valeurs aberrantes) et post-traitement (éclater ou fusionner des clusters). TSK1 §8.2.2.}
+\begin{itemize}
+  \item \textbf{Clusters vides.} Il arrive qu'un centroïde n'attire aucun point. Sa moyenne n'est alors pas définie : on le remplace par le point le plus éloigné de tous les centroïdes, ou par un point du cluster de plus grande SSE.
+  \item \textbf{Valeurs aberrantes.} Un point très isolé tire un centroïde vers lui et pèse lourd dans la SSE (distance au carré). On repère et on traite les valeurs aberrantes avant de lancer K-means (chapitre~\ref{chap:donnees}) ; la variante \emph{K-médoïdes}, dont les représentants sont des points du jeu, y résiste mieux (et fonctionne avec n'importe quelle matrice de distances). Les \emph{c-moyennes floues} (\textit{fuzzy c-means}) en sont une autre variante, où un point appartient à tous les clusters avec un poids.
+  \item \textbf{Mise à jour incrémentale.} Au lieu de recalculer les centroïdes après toutes les affectations, on peut les mettre à jour à chaque changement de cluster d'un point. Cela évite les clusters vides et accélère parfois la convergence, mais l'ordre de traitement des points devient un nouveau facteur de variabilité.
+  \item \textbf{Attributs.} La moyenne n'a de sens que pour des attributs quantitatifs, et la distance euclidienne suppose des attributs de même échelle : on standardise d'abord.
+  \item \textbf{Post-traitement.} On peut réduire la SSE en augmentant le nombre de clusters (scinder le cluster de plus grande SSE) ou, à $K$ fixé, en fusionnant deux clusters aux centroïdes très proches pour en scinder un autre.
+  \item \textbf{Choix de $K$.} Par la méthode du coude ou la silhouette (section~\ref{sec:db-evaluation}), à confronter à l'objectif.
+\end{itemize}
 
 % ---------------------------------------------------------------------
 \subsection{K-means bissecteur}\label{sec:km-bisecting}
 % ---------------------------------------------------------------------
 
-\aredi{Diapos 59--60 ; TSK1 §8.2.3 : principe, choix du cluster à scinder, exemple.}
+Le \gls{bisecting} (\textit{bisecting K-means}) est une variante : on part d'un seul cluster contenant tous les points, et on le scinde en deux par K-means avec $K=2$, puis on scinde à nouveau l'un des clusters obtenus, jusqu'à en avoir $K$. On choisit le cluster à scinder selon sa taille ou sa SSE ; à chaque scission, on essaie plusieurs initialisations et on retient celle de plus petite SSE totale. L'algorithme est moins sensible à l'initialisation (chaque scission n'a que deux centroïdes) et produit une hiérarchie.
 
 \begin{algorithm}[!ht]
 \caption{K-means bissecteur}\label{alg:km-bisect}
 \begin{algorithmic}[1]
-\State \aredil{Pseudo-code : partir d'un seul cluster, scinder répétitivement par K-means avec $K=2$.}
+\Require points $\vect{x}_1,\dots,\vect{x}_n$, nombre de clusters $K$, nombre d'essais $T$
+\Ensure $K$ clusters
+\State liste de clusters $\gets$ un seul cluster contenant tous les points
+\Repeat
+  \State choisir un cluster de la liste (le plus gros, ou celui de plus grande SSE) et le retirer de la liste
+  \For{$t=1$ \textbf{à} $T$}
+     \State scinder le cluster en deux par K-means avec $K=2$
+  \EndFor
+  \State ajouter à la liste les deux clusters de la scission de plus faible SSE totale
+\Until{la liste contient $K$ clusters}
 \end{algorithmic}
 \end{algorithm}
 
@@ -93,45 +418,182 @@
 \subsection{Limites du K-means et remèdes}\label{sec:km-limites}
 % ---------------------------------------------------------------------
 
-\aredi{Diapos 61--67 ; TSK1 §8.2.4--8.2.5 : tailles différentes (diapo 62), densités différentes (63), formes non globulaires (64) ; remède : plus de clusters puis fusion (65--67) ; sensibilité aux valeurs aberrantes.}
+K-means retrouve bien des clusters globulaires de tailles et de densités comparables. Il échoue sinon (figure~\ref{fig:km-limites}) :
+\begin{itemize}
+  \item \textbf{Tailles différentes.} Un grand cluster est coupé et deux petits sont fusionnés, car minimiser la SSE favorise des clusters de dispersion voisine.
+  \item \textbf{Densités différentes.} Les groupes denses sont mal délimités, car la frontière est à égale distance des centroïdes.
+  \item \textbf{Formes non globulaires.} Deux anneaux ou deux croissants sont coupés par un hyperplan : la frontière entre deux clusters de K-means est toujours linéaire.
+  \item \textbf{Valeurs aberrantes.} Elles déforment les centroïdes (section~\ref{sec:km-pratique}).
+\end{itemize}
+Un remède simple consiste à choisir $K$ plus grand que le nombre de groupes attendus puis à fusionner des clusters voisins ; sinon, on change d'algorithme : le lien simple ou DBSCAN pour des formes arbitraires (chapitres~\ref{chap:hierarchique} et~\ref{chap:dbscan}).
 
-\aredi{Figures à prévoir : points originaux et K-means avec trois clusters pour chaque limite.}
+\begin{figure}[!ht]
+\centering
+\captionsetup[subfigure]{font=footnotesize,skip=1pt}
+\begin{subfigure}[t]{0.31\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(1.78,0.09) (0.20,-0.08) (-2.30,0.17) (-1.73,0.24) (-0.64,1.25) (-0.21,0.02) (-1.24,0.74) (-0.21,0.71) (0.93,0.89) (-0.27,-2.18) (-1.35,0.96) (1.16,1.49) (-0.63,-1.13) (1.05,1.00) (0.03,0.00) (-1.55,-0.24) (1.53,-1.05) (-0.54,-0.17) (-0.37,-2.08) (-0.58,-0.65) (-0.36,-0.46) (0.01,-1.15) (1.94,-0.36) (1.68,1.68) (0.15,-1.35) (-2.49,-1.75) (-0.34,0.18) (-0.90,-0.60) (3.10,0.32) (-1.39,0.68) (-1.13,-2.80) (0.16,-0.93) (0.02,2.02) (0.06,-1.03) (1.83,-2.50) (-1.40,1.56) (1.70,-0.38) (-0.90,0.29) (0.27,0.09) (-0.65,-1.60) (-0.94,-0.59) (-0.59,-0.89) (-0.29,-2.19) (0.92,1.47) (-0.81,-1.69) (0.30,0.53) (-0.24,1.07) (-0.68,-1.30) (1.71,-0.59) (-0.52,-2.68) (-0.45,-0.73) (-0.04,0.77) (0.20,-1.35) (1.20,0.41) (0.62,-0.10) (0.09,-1.62) (-1.79,-0.80) (-0.85,0.21) (-3.88,-0.73) (-1.04,1.18) (-0.75,-0.72) (-0.04,0.41) (-2.38,-1.56) (0.60,0.22) (-0.13,1.61) (-1.94,-0.05) (-0.73,0.18) (-0.98,0.17) (2.86,0.60) (0.16,1.78) (0.71,2.46) (-1.03,-1.27) (-2.38,-1.10) (-2.24,1.73) (0.13,0.62) (0.20,-0.01) (-0.29,-1.74) (1.76,-0.44) (2.05,0.78) (-1.59,-0.50) (-0.51,-0.73) (-0.77,-0.19) (-0.84,-0.99) (-0.03,-0.11) (-0.74,0.34) (-0.66,0.31) (-0.16,1.17) (-2.25,1.84) (-0.67,1.24) (-0.86,-0.39) (0.33,-0.67) (-0.82,-0.46) (1.51,-2.27) (-0.31,1.41) (-0.58,1.57) (-2.86,-1.84) (-0.86,-1.26) (-1.12,0.42) (-1.60,0.05) (0.01,-0.52) (2.21,-0.71) (2.18,-1.01) (0.33,0.14) (-1.16,0.62) (1.25,0.60) (-0.15,1.41) (0.66,0.27) (-3.63,-0.46) (0.77,-1.63) (-3.85,-1.34) (-0.56,-2.32) (-0.90,0.00) (-1.50,-1.07) (1.24,-0.49) (-1.68,0.18) (0.40,-0.21) (-0.40,-1.16) (2.99,-1.34) (-0.07,0.45) (1.12,-0.57) (0.22,-0.79) (0.34,-2.27) (1.37,0.30) (0.76,-0.31) (-2.51,-1.27) (-0.50,1.53) (-0.26,1.09) (-0.04,-1.06) (-0.61,0.46) (0.67,-1.10) (0.00,0.04) (0.75,1.39) (-1.64,-1.07) (-2.32,2.00) (0.02,-1.91) (2.38,-0.35) (0.01,0.23) (0.78,-2.36) (-0.28,0.82) (0.37,-0.22) (-0.78,-1.88) (-3.68,-2.20) (0.41,0.15) (-0.77,0.11) (2.15,0.02) (-0.51,3.50) (0.24,-0.66) (1.68,-0.73) (0.18,0.50) (1.87,-0.66)};
+\addplot[pB] coordinates {(4.26,1.03) (4.01,1.48) (4.14,2.04) (4.01,1.40) (3.94,1.35) (4.18,1.50) (4.38,1.32) (4.25,1.59) (4.09,1.56) (4.11,1.39) (3.99,0.99) (3.70,1.37) (4.14,1.54) (3.93,1.16) (4.05,1.36) (3.68,1.58) (4.28,1.37) (3.56,1.37)};
+\addplot[pC] coordinates {(4.01,-1.80) (4.12,-1.41) (4.24,-1.57) (3.97,-1.41) (4.27,-1.68) (4.00,-0.90) (3.95,-1.72) (4.33,-1.18) (3.50,-1.41) (3.55,-1.46) (4.22,-1.22) (3.62,-1.70) (4.39,-1.31) (3.89,-1.39) (3.67,-1.93) (3.54,-1.33) (3.70,-1.25) (4.22,-1.36)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{tailles différentes}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.31\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(-3.09,-0.07) (-2.98,-0.17) (-3.05,-0.17) (-3.17,0.41) (-3.16,-0.02) (-2.94,-0.03) (-3.22,-0.20) (-2.74,-0.08) (-3.39,0.01) (-3.13,-0.15) (-3.21,0.34) (-2.56,-0.10) (-3.03,-0.05) (-3.17,0.01) (-2.87,-0.06) (-2.89,0.15) (-2.76,-0.02) (-3.09,-0.05) (-3.00,-0.26) (-3.24,-0.24) (-3.00,-0.02) (-3.15,0.35) (-3.10,-0.11) (-3.15,0.28) (-2.69,-0.14) (-2.91,0.13) (-3.31,-0.40) (-3.34,0.53) (-2.95,0.06) (-3.05,-0.11) (-2.60,-0.20) (-2.94,0.50) (-3.08,-0.03) (-3.08,-0.27) (-3.05,0.28) (-3.07,0.01) (-3.28,-0.53) (-2.78,-0.34) (-3.12,-0.10) (-2.68,-0.30) (-2.83,-0.45) (-2.85,0.23) (-2.96,0.06) (-2.98,0.19) (-3.15,0.56) (-3.13,-0.05) (-3.07,-0.03) (-3.19,-0.11) (-3.43,-0.51) (-3.35,0.01) (-2.69,-0.40) (-3.07,-0.38) (-2.87,-0.11) (-2.36,-0.20) (-2.75,-0.08) (-3.08,0.11) (-3.27,0.17) (-3.14,0.13) (-2.86,-0.47) (-3.16,-0.01)};
+\addplot[pB] coordinates {(2.85,0.09) (3.06,-0.08) (3.15,-0.01) (2.86,0.18) (2.95,0.17) (2.85,-0.13) (2.88,0.00) (2.56,0.05) (2.93,-0.10) (2.68,-0.01) (3.02,0.15) (2.95,0.09) (3.10,-0.12) (3.00,-0.40) (2.71,0.05) (3.05,-0.07) (2.99,0.27) (2.72,0.07) (2.57,-0.17) (3.08,-0.03) (2.75,0.38) (2.72,-0.36) (3.02,-0.22) (3.16,-0.03) (3.03,0.09) (3.23,0.01) (2.91,-0.17) (2.96,0.11) (3.09,-0.25) (3.06,-0.19) (2.88,0.51) (2.85,0.31) (2.84,0.24) (2.98,0.03) (3.42,0.12) (2.89,-0.14) (2.85,0.32) (3.20,-0.12) (3.02,0.39) (3.03,-0.08) (3.43,0.06) (3.06,0.32) (3.34,0.27) (2.85,-0.16) (2.88,0.08) (2.82,0.15) (2.77,-0.03) (2.99,0.14) (2.77,0.01) (3.29,0.17) (2.65,0.18) (3.28,-0.18) (2.64,-0.13) (3.10,-0.43) (2.98,0.38) (2.86,0.12) (3.15,-0.08) (2.54,0.10) (3.01,0.23) (2.78,0.22)};
+\addplot[pC] coordinates {(0.94,-0.41) (0.93,-1.09) (1.79,1.22) (1.29,0.47) (-0.33,-1.77) (0.67,0.87) (0.72,-0.27) (2.29,-1.75) (1.40,0.19) (-0.82,-2.63) (-1.49,-0.62) (-0.52,1.88) (3.08,-0.55) (2.09,-1.64) (-0.34,0.90) (1.25,-0.89) (-2.25,-3.07) (-2.53,-0.85) (0.89,1.88) (0.31,2.74) (-1.51,-0.89) (1.45,0.02) (-1.75,-3.70) (0.19,-0.56) (0.06,-2.40) (1.62,0.99) (-0.17,-2.69) (-0.39,2.12) (1.19,-1.52) (0.79,2.15) (1.26,-0.65) (-1.86,0.29) (-0.34,1.86) (-2.83,-2.58) (4.62,1.19) (1.94,2.26) (-1.82,-1.94) (2.23,-1.98) (1.31,-0.43) (-1.28,-2.90) (1.07,0.66) (0.17,-0.65) (-2.47,1.11) (-2.01,1.70) (-1.71,-0.33) (-0.10,1.39) (1.62,0.58) (-1.03,1.15) (-1.84,1.45) (1.66,-1.43) (1.76,-1.10) (-1.85,1.21) (1.63,-1.05) (-2.65,-3.85) (2.94,-0.36) (0.85,2.36) (-1.16,-2.71) (-0.15,-0.07) (0.20,-0.88) (0.03,-3.74) (-0.57,-0.81) (-0.89,0.43) (-1.31,-2.25) (-1.76,0.12) (-0.26,-0.46) (-1.04,1.46) (2.52,-3.13) (-0.90,-0.14) (-0.93,-2.17) (-0.45,-1.40) (-1.58,0.59) (1.90,0.56) (1.54,-1.34) (0.96,0.01) (-0.05,-0.03) (1.53,-1.84) (-0.43,3.02) (-0.22,-1.05) (2.25,-1.90) (-1.82,2.62) (0.18,0.65) (2.24,1.03) (-0.10,0.18) (1.41,-2.51) (0.26,-2.00) (-0.32,-1.81) (2.82,-0.47) (1.74,-0.02) (-0.21,-0.17) (-2.70,1.93)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{densités différentes}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.31\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(0.72,-0.67) (0.92,0.51) (0.90,0.23) (-0.84,-0.52) (0.95,-0.29) (-1.01,0.03) (0.42,0.89) (-0.98,-0.05) (-0.40,0.89) (-0.95,-0.16) (-0.81,0.63) (-0.31,-0.98) (0.64,-0.90) (-0.68,-0.71) (0.93,0.31) (-0.47,-0.85) (0.82,-0.53) (0.95,0.28) (0.38,-1.04) (0.66,0.86) (0.51,0.83) (-0.33,0.92) (-1.01,0.17) (0.81,0.59) (-0.52,0.83) (0.81,-0.61) (-0.99,-0.25) (-0.13,0.98) (0.21,0.95) (-0.18,-0.98) (-0.20,0.93) (-0.85,-0.41) (-0.86,0.37) (-0.74,-0.74) (0.96,-0.20) (-0.89,0.45) (0.01,0.97) (0.53,-0.83) (0.72,0.70) (0.65,0.81) (0.77,0.62) (-0.58,0.80) (-0.91,0.15) (-0.03,-0.99) (-0.89,-0.33) (-0.87,0.34) (-0.58,-0.81) (0.10,-0.93) (-0.79,-0.52) (-0.71,0.73) (0.44,0.91) (-0.39,-0.93) (0.94,-0.31) (-0.81,0.62) (0.26,0.90) (0.85,-0.41) (0.95,0.06) (-0.88,-0.46) (0.79,-0.66) (-0.32,-0.98) (0.18,-0.97) (0.29,0.96) (0.29,-0.89) (-0.40,-0.92) (-0.53,0.85) (0.95,-0.16) (-0.75,-0.65) (-0.03,1.00) (-0.95,0.20) (1.04,-0.07) (-0.89,0.61) (0.75,0.53) (0.16,-0.98) (0.66,-0.77) (-0.01,-0.99) (1.01,0.18) (0.45,-0.92) (-0.47,0.93) (-0.03,0.99) (1.00,0.04)};
+\addplot[pB] coordinates {(-0.04,-0.39) (-0.03,-0.35) (-0.26,-0.23) (0.38,-0.10) (-0.14,-0.35) (-0.08,-0.36) (0.13,-0.35) (-0.30,-0.18) (-0.35,-0.03) (-0.31,0.14) (0.09,-0.36) (0.27,0.29) (0.27,-0.22) (0.16,-0.34) (-0.34,-0.19) (-0.33,0.02) (-0.21,0.32) (0.07,0.40) (-0.13,-0.37) (0.29,0.19) (-0.26,-0.14) (0.29,0.17) (-0.04,-0.34) (0.32,0.14) (0.27,0.22) (-0.25,0.26) (0.30,-0.22) (-0.27,-0.13) (0.06,0.21) (0.34,0.11) (0.09,0.33) (0.29,-0.14) (0.22,0.23) (0.42,0.08) (-0.07,0.31) (-0.29,0.25) (-0.25,-0.12) (-0.36,-0.03) (-0.34,0.02) (-0.02,0.34) (-0.34,-0.06) (0.06,-0.32) (-0.21,0.27) (-0.11,-0.34) (0.25,0.00) (-0.08,0.36) (0.30,0.02) (0.22,0.26) (-0.01,0.37) (0.06,0.41) (0.36,0.10) (-0.22,-0.26) (-0.24,0.14) (-0.30,0.26) (-0.05,-0.35) (-0.09,0.36) (0.38,-0.11) (0.17,-0.23) (-0.42,0.12) (0.29,-0.15) (0.13,0.36) (-0.34,-0.07) (0.37,-0.06) (0.07,0.34) (-0.27,0.31) (-0.05,0.31) (0.22,0.25) (-0.28,-0.18) (0.35,0.09) (0.00,-0.32) (0.19,0.31) (0.13,-0.26) (-0.31,-0.04) (0.23,-0.31) (-0.09,-0.40) (-0.15,0.28) (0.16,-0.32) (-0.19,-0.28) (0.39,-0.15) (-0.18,0.32)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{formes non globulaires}\end{subfigure}
+
+\medskip
+\begin{subfigure}[t]{0.31\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(0.20,-0.08) (-0.64,1.25) (-0.21,0.02) (-1.24,0.74) (-0.21,0.71) (0.93,0.89) (-1.35,0.96) (1.16,1.49) (1.05,1.00) (0.03,0.00) (-0.54,-0.17) (1.68,1.68) (-0.34,0.18) (-1.39,0.68) (0.02,2.02) (-1.40,1.56) (-0.90,0.29) (0.27,0.09) (0.92,1.47) (0.30,0.53) (-0.24,1.07) (-0.04,0.77) (1.20,0.41) (0.62,-0.10) (-0.85,0.21) (-1.04,1.18) (-0.04,0.41) (0.60,0.22) (-0.13,1.61) (-0.73,0.18) (-0.98,0.17) (0.16,1.78) (0.71,2.46) (-2.24,1.73) (0.13,0.62) (0.20,-0.01) (-0.03,-0.11) (-0.74,0.34) (-0.66,0.31) (-0.16,1.17) (-2.25,1.84) (-0.67,1.24) (-0.31,1.41) (-0.58,1.57) (-1.12,0.42) (0.33,0.14) (-1.16,0.62) (1.25,0.60) (-0.15,1.41) (0.66,0.27) (-0.90,0.00) (1.24,-0.49) (0.40,-0.21) (-0.07,0.45) (1.12,-0.57) (1.37,0.30) (0.76,-0.31) (-0.50,1.53) (-0.26,1.09) (-0.61,0.46) (0.00,0.04) (0.75,1.39) (-2.32,2.00) (0.01,0.23) (-0.28,0.82) (0.37,-0.22) (0.41,0.15) (-0.77,0.11) (-0.51,3.50) (0.18,0.50)};
+\addplot[pB] coordinates {(-2.30,0.17) (-1.73,0.24) (-0.27,-2.18) (-0.63,-1.13) (-1.55,-0.24) (-0.37,-2.08) (-0.58,-0.65) (-0.36,-0.46) (0.01,-1.15) (0.15,-1.35) (-2.49,-1.75) (-0.90,-0.60) (-1.13,-2.80) (0.16,-0.93) (0.06,-1.03) (-0.65,-1.60) (-0.94,-0.59) (-0.59,-0.89) (-0.29,-2.19) (-0.81,-1.69) (-0.68,-1.30) (-0.52,-2.68) (-0.45,-0.73) (0.20,-1.35) (0.09,-1.62) (-1.79,-0.80) (-3.88,-0.73) (-0.75,-0.72) (-2.38,-1.56) (-1.94,-0.05) (-1.03,-1.27) (-2.38,-1.10) (-0.29,-1.74) (-1.59,-0.50) (-0.51,-0.73) (-0.77,-0.19) (-0.84,-0.99) (-0.86,-0.39) (0.33,-0.67) (-0.82,-0.46) (1.51,-2.27) (-2.86,-1.84) (-0.86,-1.26) (-1.60,0.05) (0.01,-0.52) (-3.63,-0.46) (0.77,-1.63) (-3.85,-1.34) (-0.56,-2.32) (-1.50,-1.07) (-1.68,0.18) (-0.40,-1.16) (0.22,-0.79) (0.34,-2.27) (-2.51,-1.27) (-0.04,-1.06) (0.67,-1.10) (-1.64,-1.07) (0.02,-1.91) (0.78,-2.36) (-0.78,-1.88) (-3.68,-2.20) (0.24,-0.66)};
+\addplot[pC] coordinates {(1.78,0.09) (1.53,-1.05) (1.94,-0.36) (3.10,0.32) (1.83,-2.50) (1.70,-0.38) (1.71,-0.59) (2.86,0.60) (1.76,-0.44) (2.05,0.78) (2.21,-0.71) (2.18,-1.01) (2.99,-1.34) (2.38,-0.35) (2.15,0.02) (1.68,-0.73) (1.87,-0.66) (4.26,1.03) (4.01,1.48) (4.14,2.04) (4.01,1.40) (3.94,1.35) (4.18,1.50) (4.38,1.32) (4.25,1.59) (4.09,1.56) (4.11,1.39) (3.99,0.99) (3.70,1.37) (4.14,1.54) (3.93,1.16) (4.05,1.36) (3.68,1.58) (4.28,1.37) (3.56,1.37) (4.01,-1.80) (4.12,-1.41) (4.24,-1.57) (3.97,-1.41) (4.27,-1.68) (4.00,-0.90) (3.95,-1.72) (4.33,-1.18) (3.50,-1.41) (3.55,-1.46) (4.22,-1.22) (3.62,-1.70) (4.39,-1.31) (3.89,-1.39) (3.67,-1.93) (3.54,-1.33) (3.70,-1.25) (4.22,-1.36)};
+\addplot[cA] coordinates {(-0.14,0.71)};
+\addplot[cB] coordinates {(-0.91,-1.15)};
+\addplot[cC] coordinates {(3.39,-0.17)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{K-means, $K=3$}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.31\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(2.85,0.09) (3.06,-0.08) (3.15,-0.01) (2.86,0.18) (2.95,0.17) (2.85,-0.13) (2.88,0.00) (2.56,0.05) (2.93,-0.10) (2.68,-0.01) (3.02,0.15) (2.95,0.09) (3.10,-0.12) (3.00,-0.40) (2.71,0.05) (3.05,-0.07) (2.99,0.27) (2.72,0.07) (2.57,-0.17) (3.08,-0.03) (2.75,0.38) (2.72,-0.36) (3.02,-0.22) (3.16,-0.03) (3.03,0.09) (3.23,0.01) (2.91,-0.17) (2.96,0.11) (3.09,-0.25) (3.06,-0.19) (2.88,0.51) (2.85,0.31) (2.84,0.24) (2.98,0.03) (3.42,0.12) (2.89,-0.14) (2.85,0.32) (3.20,-0.12) (3.02,0.39) (3.03,-0.08) (3.43,0.06) (3.06,0.32) (3.34,0.27) (2.85,-0.16) (2.88,0.08) (2.82,0.15) (2.77,-0.03) (2.99,0.14) (2.77,0.01) (3.29,0.17) (2.65,0.18) (3.28,-0.18) (2.64,-0.13) (3.10,-0.43) (2.98,0.38) (2.86,0.12) (3.15,-0.08) (2.54,0.10) (3.01,0.23) (2.78,0.22) (0.94,-0.41) (1.79,1.22) (1.29,0.47) (0.67,0.87) (0.72,-0.27) (2.29,-1.75) (1.40,0.19) (3.08,-0.55) (2.09,-1.64) (1.25,-0.89) (0.89,1.88) (0.31,2.74) (1.45,0.02) (1.62,0.99) (0.79,2.15) (1.26,-0.65) (4.62,1.19) (1.94,2.26) (2.23,-1.98) (1.31,-0.43) (1.07,0.66) (1.62,0.58) (1.66,-1.43) (1.76,-1.10) (1.63,-1.05) (2.94,-0.36) (0.85,2.36) (2.52,-3.13) (1.90,0.56) (1.54,-1.34) (0.96,0.01) (2.25,-1.90) (0.18,0.65) (2.24,1.03) (2.82,-0.47) (1.74,-0.02)};
+\addplot[pB] coordinates {(-3.09,-0.07) (-2.98,-0.17) (-3.05,-0.17) (-3.17,0.41) (-3.16,-0.02) (-2.94,-0.03) (-3.22,-0.20) (-2.74,-0.08) (-3.39,0.01) (-3.13,-0.15) (-3.21,0.34) (-2.56,-0.10) (-3.03,-0.05) (-3.17,0.01) (-2.87,-0.06) (-2.89,0.15) (-2.76,-0.02) (-3.09,-0.05) (-3.00,-0.26) (-3.24,-0.24) (-3.00,-0.02) (-3.15,0.35) (-3.10,-0.11) (-3.15,0.28) (-2.69,-0.14) (-2.91,0.13) (-3.31,-0.40) (-3.34,0.53) (-2.95,0.06) (-3.05,-0.11) (-2.60,-0.20) (-2.94,0.50) (-3.08,-0.03) (-3.08,-0.27) (-3.05,0.28) (-3.07,0.01) (-3.28,-0.53) (-2.78,-0.34) (-3.12,-0.10) (-2.68,-0.30) (-2.83,-0.45) (-2.85,0.23) (-2.96,0.06) (-2.98,0.19) (-3.15,0.56) (-3.13,-0.05) (-3.07,-0.03) (-3.19,-0.11) (-3.43,-0.51) (-3.35,0.01) (-2.69,-0.40) (-3.07,-0.38) (-2.87,-0.11) (-2.36,-0.20) (-2.75,-0.08) (-3.08,0.11) (-3.27,0.17) (-3.14,0.13) (-2.86,-0.47) (-3.16,-0.01) (-1.49,-0.62) (-0.52,1.88) (-0.34,0.90) (-2.53,-0.85) (-0.39,2.12) (-1.86,0.29) (-0.34,1.86) (-2.47,1.11) (-2.01,1.70) (-1.71,-0.33) (-0.10,1.39) (-1.03,1.15) (-1.84,1.45) (-1.85,1.21) (-0.89,0.43) (-1.76,0.12) (-1.04,1.46) (-1.58,0.59) (-0.43,3.02) (-1.82,2.62) (-2.70,1.93)};
+\addplot[pC] coordinates {(0.93,-1.09) (-0.33,-1.77) (-0.82,-2.63) (-2.25,-3.07) (-1.51,-0.89) (-1.75,-3.70) (0.19,-0.56) (0.06,-2.40) (-0.17,-2.69) (1.19,-1.52) (-2.83,-2.58) (-1.82,-1.94) (-1.28,-2.90) (0.17,-0.65) (-2.65,-3.85) (-1.16,-2.71) (-0.15,-0.07) (0.20,-0.88) (0.03,-3.74) (-0.57,-0.81) (-1.31,-2.25) (-0.26,-0.46) (-0.90,-0.14) (-0.93,-2.17) (-0.45,-1.40) (-0.05,-0.03) (1.53,-1.84) (-0.22,-1.05) (-0.10,0.18) (1.41,-2.51) (0.26,-2.00) (-0.32,-1.81) (-0.21,-0.17)};
+\addplot[cA] coordinates {(2.46,0.03)};
+\addplot[cB] coordinates {(-2.59,0.26)};
+\addplot[cC] coordinates {(-0.49,-1.70)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{K-means, $K=3$}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.31\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(0.92,0.51) (0.90,0.23) (0.95,-0.29) (0.38,-0.10) (0.42,0.89) (-0.40,0.89) (-0.81,0.63) (-0.31,0.14) (0.27,0.29) (0.93,0.31) (0.95,0.28) (0.66,0.86) (0.51,0.83) (-0.33,0.92) (0.81,0.59) (-0.52,0.83) (-0.21,0.32) (0.07,0.40) (0.29,0.19) (-0.13,0.98) (0.21,0.95) (-0.20,0.93) (0.29,0.17) (0.32,0.14) (0.27,0.22) (-0.25,0.26) (-0.86,0.37) (0.96,-0.20) (-0.89,0.45) (0.06,0.21) (0.01,0.97) (0.34,0.11) (0.72,0.70) (0.65,0.81) (0.09,0.33) (0.22,0.23) (0.77,0.62) (0.42,0.08) (-0.07,0.31) (-0.58,0.80) (-0.29,0.25) (-0.02,0.34) (-0.87,0.34) (-0.21,0.27) (-0.71,0.73) (0.44,0.91) (0.94,-0.31) (0.25,0.00) (-0.08,0.36) (-0.81,0.62) (0.30,0.02) (0.26,0.90) (0.22,0.26) (-0.01,0.37) (0.06,0.41) (0.36,0.10) (0.95,0.06) (-0.24,0.14) (-0.30,0.26) (0.29,0.96) (-0.09,0.36) (0.38,-0.11) (-0.53,0.85) (0.95,-0.16) (0.13,0.36) (-0.03,1.00) (1.04,-0.07) (-0.89,0.61) (0.75,0.53) (0.37,-0.06) (0.07,0.34) (-0.27,0.31) (-0.05,0.31) (0.22,0.25) (1.01,0.18) (0.35,0.09) (-0.47,0.93) (0.19,0.31) (-0.15,0.28) (-0.03,0.99) (1.00,0.04) (0.39,-0.15) (-0.18,0.32)};
+\addplot[pB] coordinates {(0.72,-0.67) (-0.04,-0.39) (-0.84,-0.52) (-0.03,-0.35) (-0.26,-0.23) (-1.01,0.03) (-0.14,-0.35) (-0.98,-0.05) (-0.08,-0.36) (-0.95,-0.16) (0.13,-0.35) (-0.31,-0.98) (-0.30,-0.18) (-0.35,-0.03) (0.09,-0.36) (0.64,-0.90) (-0.68,-0.71) (0.27,-0.22) (-0.47,-0.85) (0.16,-0.34) (0.82,-0.53) (0.38,-1.04) (-1.01,0.17) (-0.34,-0.19) (-0.33,0.02) (0.81,-0.61) (-0.13,-0.37) (-0.99,-0.25) (-0.26,-0.14) (-0.18,-0.98) (-0.04,-0.34) (-0.85,-0.41) (0.30,-0.22) (-0.74,-0.74) (-0.27,-0.13) (0.53,-0.83) (0.29,-0.14) (-0.91,0.15) (-0.25,-0.12) (-0.36,-0.03) (-0.34,0.02) (-0.03,-0.99) (-0.89,-0.33) (-0.34,-0.06) (0.06,-0.32) (-0.58,-0.81) (0.10,-0.93) (-0.79,-0.52) (-0.11,-0.34) (-0.39,-0.93) (0.85,-0.41) (-0.22,-0.26) (-0.88,-0.46) (0.79,-0.66) (-0.32,-0.98) (-0.05,-0.35) (0.18,-0.97) (0.29,-0.89) (-0.40,-0.92) (0.17,-0.23) (-0.42,0.12) (0.29,-0.15) (-0.75,-0.65) (-0.95,0.20) (-0.34,-0.07) (0.16,-0.98) (0.66,-0.77) (-0.28,-0.18) (-0.01,-0.99) (0.45,-0.92) (0.00,-0.32) (0.13,-0.26) (-0.31,-0.04) (0.23,-0.31) (-0.09,-0.40) (0.16,-0.32) (-0.19,-0.28)};
+\addplot[cA] coordinates {(0.15,0.39)};
+\addplot[cB] coordinates {(-0.16,-0.42)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{K-means, $K=2$}\end{subfigure}
+\caption{Limites de K-means. En haut, les groupes réels (couleurs) ; en bas, le résultat de K-means : un grand groupe est coupé et deux petits sont fusionnés (a), les groupes denses sont mal délimités (b), les deux anneaux sont coupés en deux demi-plans (c).}\label{fig:km-limites}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \subsection{Mise en œuvre en Python}\label{sec:km-python}
 % ---------------------------------------------------------------------
 
-\aredi{TD §1 : implémentation de K-means (points de dimension quelconque, distance euclidienne, centroïdes initiaux optionnels, affichage des itérations, retour du SSE) ; visualisation 2D des itérations ; comparaison avec scikit-learn (\texttt{KMeans(n\_init=1, init=...)}, attribut \texttt{labels\_}).}
+\begin{pourtd}[Pour le TD : implémenter K-means]
+\textbf{Plan de la fonction.} Elle prend le jeu de points, $K$ et, en option, les centroïdes initiaux (sinon $K$ points distincts tirés au hasard) ; à chaque itération, elle
+affiche les centroïdes utilisés et les points qui leur sont affectés, puis renvoie la SSE. Le squelette suivant fixe la structure ; les lignes \texttt{...} sont à écrire.
+\begin{lstlisting}[style=pycode]
+import numpy as np
 
-\par\noindent\begin{minipage}{\linewidth}
-\begin{lstlisting}[language=Python]
-# À rédiger : code Python de K-means (NumPy), puis appel à scikit-learn
+def kmeans(data, k, centroides=None):
+    data = np.asarray(data, dtype=float)
+    if centroides is None:
+        centroides = ...                       # k points distincts de data, tirés au hasard
+    centroides = np.array(centroides, dtype=float)   # copie : ne pas modifier l'argument
+    precedent = None
+    iteration = 0
+    while True:
+        iteration += 1
+        etiquettes = ...                       # pour chaque point, indice du centroïde le plus proche
+        # (affichage de l'itération : centroïdes utilisés et points de chaque cluster)
+        if precedent is not None and np.array_equal(etiquettes, precedent):
+            break                              # plus aucun point n'a changé de cluster
+        precedent = etiquettes
+        for j in range(k):
+            if np.any(etiquettes == j):        # ne pas diviser par zéro si le cluster est vide
+                centroides[j] = ...            # moyenne des points du cluster j
+    return ...                                 # SSE : somme des carrés des distances au centroïde
 \end{lstlisting}
-\end{minipage}\par
+\textbf{Pièges fréquents.}
+\begin{itemize}
+  \item Arrêtez-vous quand les \emph{affectations} ne changent plus, et non quand les centroïdes sont égaux (comparaison de flottants). L'itération où l'on constate la stabilité fait partie de l'affichage.
+  \item L'affichage d'une itération montre les centroïdes \emph{utilisés pour l'affectation}, pas ceux qui seront recalculés ensuite ; c'est la convention du tableau~\ref{tab:km-1d}.
+  \item En cas d'égalité de distance, \texttt{np.argmin} renvoie le plus petit indice : documentez ce choix dans le compte rendu.
+  \item Copiez les centroïdes initiaux (\texttt{np.array(..., dtype=float)}) : sans copie, la mise à jour modifie la liste de l'appelant et la seconde exécution part de mauvais centroïdes.
+\end{itemize}
+\textbf{Valeurs de contrôle.} Sur $\{3,5,6,14,16,17,30\}$ avec les centroïdes initiaux $3,14,30$, votre fonction doit s'arrêter à l'itération~2 avec une SSE de 9,333 ; avec $3,5,6$, à l'itération~3 avec 159,25. Sur les dix points $P_1$ à $P_{10}$ du paragraphe précédent
+avec $P_2$, $P_5$, $P_6$ comme centroïdes initiaux : 4 itérations et SSE de 24,333. Avec les mêmes données et des centroïdes initiaux différents, le résultat peut être différent.
+
+\textbf{Visualiser (2D).} Une fonction qui trace une itération prend les points, leurs noms, les étiquettes et les centroïdes ; on l'appelle à chaque tour de boucle, via un paramètre optionnel (par exemple \texttt{figures=False}), et on enregistre une image par itération.
+Chaque paramètre optionnel ajouté doit être expliqué dans le compte rendu.
+\begin{lstlisting}[style=pycode]
+import matplotlib.pyplot as plt
+COULEURS = ["tab:red", "tab:blue", "tab:green", "tab:orange", "tab:purple"]
+
+def tracer(data, noms, etiquettes, centroides, titre=""):
+    fig, ax = plt.subplots()
+    for j, c in enumerate(centroides):
+        pts = data[etiquettes == j]
+        ax.scatter(pts[:, 0], pts[:, 1], color=COULEURS[j % 5])                 # points du cluster j
+        ax.scatter(c[0], c[1], marker="*", s=250, color=COULEURS[j % 5])        # son centroïde
+    for (x, y), nom in zip(data, noms):
+        ax.annotate(nom, (x, y), textcoords="offset points", xytext=(4, 4))   # nom du point
+    ax.set_xlabel("X"); ax.set_ylabel("Y"); ax.set_title(titre)
+    return fig
+\end{lstlisting}
+
+\textbf{Comparer avec scikit-learn.} Avec \texttt{init} égal au tableau des centroïdes initiaux et \texttt{n\_init=1}, \texttt{KMeans} fait un seul passage à partir de ces centroïdes. L'attribut \texttt{labels\_} contient, pour chaque point, le \emph{numéro} de son cluster, et ces numéros ne sont que des noms :
+le numéro $j$ correspond au $j$-ième centroïde initial. Avec $\{3,5,6,14,16,17,30\}$ et les centroïdes $3,14,30$, \texttt{labels\_} vaut \texttt{[0 0 0 1 1 1 2]} : les points d'étiquette $0$ forment $\{3,5,6\}$, ceux d'étiquette $1$, $\{14,16,17\}$ et celui d'étiquette $2$, $\{30\}$ : ce sont les clusters trouvés à la main. Deux étiquetages décrivent les mêmes clusters
+s'ils définissent la même partition, quels que soient les numéros ; pour le vérifier :
+\begin{lstlisting}[style=pycode]
+def meme_partition(a, b):
+    """Vrai si les étiquetages a et b regroupent exactement les mêmes points, à un renommage près."""
+    return all((a[i] == a[j]) == (b[i] == b[j]) for i in range(len(a)) for j in range(i))
+\end{lstlisting}
+L'attribut \texttt{inertia\_} de \texttt{KMeans} est la SSE : comparez-la à celle que renvoie votre fonction. Les deux peuvent différer très légèrement, car scikit-learn s'arrête quand le déplacement des centroïdes passe sous un seuil (\texttt{tol}) et non quand les affectations sont stables. Donnez à \texttt{KMeans} des tableaux de \texttt{float}.
+\end{pourtd}
 
 % ---------------------------------------------------------------------
 \subsection{Exercices corrigés}\label{sec:km-exercices}
 % ---------------------------------------------------------------------
 
 \begin{exercice}{K-means à la main}\label{ex:km-main}
-\aredi{Dérouler K-means sur un petit jeu 1D avec deux jeux de centroïdes initiaux ; comparer les SSE (TD §1 ex.~1--2).}
+Soit le jeu 1D $\{1,2,4,9,10,13,24,25\}$ et $K=3$. Déroulez K-means à la main, avec distance euclidienne, pour (A) les centroïdes initiaux $1$, $9$, $24$ et (B) les centroïdes initiaux $4$, $24$, $25$. Donnez pour chaque exécution les clusters finaux et la SSE, puis comparez.
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : itérations, clusters finaux, SSE.}
+\textbf{A.} Itération~1 : $1,2,4$ sont plus proches de $1$ (le point $4$ est à $3$ de $1$ et à $5$ de $9$) ; $9,10,13$ sont plus proches de $9$ ; $24,25$ de $24$. Les centroïdes deviennent $2{,}33$, $10{,}67$ et $24{,}5$. Itération~2 : les affectations sont inchangées (par exemple $4$ est à $1{,}67$ de $2{,}33$ et à $6{,}67$ de $10{,}67$), l'algorithme s'arrête.
+$\mathrm{SSE}_A=(1{,}78+0{,}11+2{,}78)+(2{,}78+0{,}44+5{,}44)+(0{,}25+0{,}25)=13{,}83$.
+\textbf{B.} Itération~1 : $1,2,4,9,10,13$ sont plus proches de $4$ (le point $13$ est à $9$ de $4$ et à $11$ de $24$) ; $24$ va avec $24$ et $25$ avec $25$. Centroïdes : $6{,}5$, $24$ et $25$. Itération~2 : affectations inchangées, arrêt. Les clusters sont $\{1,2,4,9,10,13\}$, $\{24\}$ et $\{25\}$, avec $\mathrm{SSE}_B=117{,}5$.
+\textbf{Comparaison.} A est bien meilleur ($13{,}83 \ll 117{,}5$) : B a mis deux centroïdes initiaux dans le même groupe, et l'algorithme n'a pas pu le corriger (minimum local).
 \end{correction}
 
 \begin{exercice}{Effet de l'initialisation}\label{ex:km-init}
-\aredi{Probabilité que chaque cluster reçoive un centroïde initial (SOL ch.~8 ex.~4).}
+Un jeu de $40$ points forme quatre groupes de $10$ points bien séparés ; on choisit $K=4$ points distincts au hasard comme centroïdes initiaux. (a) Quelle est la probabilité d'obtenir exactement un point dans chaque groupe ? Comparez à $K!/K^K$.
+(b) On répète $10$ exécutions indépendantes. Quelle est la probabilité qu'au moins une ait un bon départ ? (c) Citez deux techniques qui réduisent cette sensibilité.
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : calcul de la probabilité.}
+(a) Les tirages favorables sont ceux qui prennent un point par groupe : $\dfrac{40\times30\times20\times10}{40\times39\times38\times37}\approx 0{,}109$ (le deuxième point doit sortir des $30$ points des trois autres groupes parmi $39$, etc.). Avec des groupes de taille infinie, la valeur limite est $4!/4^4\approx0{,}094$ : l'approximation est proche.
+(b) La probabilité d'échec d'une exécution est $0{,}891$ ; celle de dix échecs indépendants est $0{,}891^{10}\approx0{,}31$ ; donc au moins un bon départ avec probabilité $\approx0{,}69$.
+(c) Plusieurs exécutions avec conservation de la plus faible SSE (\texttt{n\_init}) ; initialisation K-means++.
 \end{correction}
 
 \begin{exercice}{Anticiper le résultat}\label{ex:km-limites}
-\aredi{Esquisser les clusters et les centroïdes de K-means sur des nuages de points donnés (SOL ch.~8 ex.~6).}
+Prévoyez, sans calcul, le défaut que présenterait K-means pour $K=2$ ou $K=3$ dans chacun des cas suivants, puis proposez un remède :
+(a) un grand nuage diffus et, à côté, deux petits groupes serrés ; (b) deux anneaux concentriques ; (c) un nuage dense accompagné de quelques points très éloignés.
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : esquisses et explication.}
+(a) Pour minimiser la SSE, K-means coupe le grand nuage et fusionne les deux petits groupes (figure~\ref{fig:km-limites}, tailles différentes) ; augmenter $K$ puis fusionner, ou changer d'algorithme (DBSCAN ou hiérarchique). (b) La frontière est une droite : chaque cluster contient un demi-anneau de chacun ; il faut un algorithme par densité ou par contiguïté (lien simple, DBSCAN).
+(c) Les points éloignés tirent un centroïde et forment, par eux-mêmes, un cluster dont la SSE est grande : on retire d'abord les valeurs aberrantes ou on passe à des K-médoïdes ou à DBSCAN, qui isole le bruit.
 \end{correction}
 
 % ---------------------------------------------------------------------
@@ -140,19 +602,19 @@
 
 \begin{aretenir}
 \begin{itemize}
-  \item \aredil{Principe et algorithme de base de K-means.}
-  \item \aredil{SSE : définition et rôle de fonction objectif.}
-  \item \aredil{Sensibilité à l'initialisation et remèdes.}
-  \item \aredil{Limites : tailles, densités, formes.}
+  \item K-means alterne affectation au centroïde le plus proche et recalcul des centroïdes (moyennes) jusqu'à stabilité des affectations ; il est en $O(I\,K\,n\,d)$.
+  \item Il minimise la SSE $\sum_k\sum_{\vect{x}\in C_k}\norm{\vect{x}-\vect{m}_k}^2$ mais ne trouve qu'un minimum local : le résultat dépend de l'initialisation.
+  \item À $K$ fixé, on compare deux clusterings par leur SSE ; la SSE diminue toujours quand $K$ augmente.
+  \item Remèdes à l'initialisation : plusieurs exécutions, K-means++, K-means bissecteur.
+  \item Limites : clusters de tailles, de densités ou de formes différentes, valeurs aberrantes ; il faut standardiser les attributs.
 \end{itemize}
 \end{aretenir}
 
-\aredi{Tableau récapitulatif : paramètres de K-means (K, init, n\_init, max\_iter) et fonctions Python.}
-
 \begin{savoirfaire}
 \begin{itemize}
-  \item \aredil{Dérouler K-means à la main (exercice~\ref{ex:km-main}).}
-  \item \aredil{Évaluer l'effet des centroïdes initiaux (exercice~\ref{ex:km-init}).}
-  \item \aredil{Prévoir les cas où K-means échoue (exercice~\ref{ex:km-limites}).}
+  \item Dérouler K-means à la main sur un petit jeu de données et calculer la SSE.
+  \item Expliquer pourquoi deux initialisations donnent des résultats différents et comment s'en protéger.
+  \item Implémenter K-means en Python, le visualiser en 2D et le comparer à scikit-learn.
+  \item Prévoir les cas où K-means échoue et proposer un autre algorithme.
 \end{itemize}
 \end{savoirfaire}

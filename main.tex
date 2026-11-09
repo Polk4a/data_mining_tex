@@ -39,7 +39,7 @@
 \newcommand{\docauteur}{Niels LOPEZ}
 \newcommand{\docprof}{STI 5A - ASL-IA} % à vérifier : promotion concernée par ce cours
 \newcommand{\docecole}{INSA Centre Val de Loire}
-\newcommand{\docdate}{\aujourdhui}
+\newcommand{\docdate}{\today}
 % Nombre de pages de garde au début du document : la page de titre (pagetitre.tex) ou des pages
 % importées en PDF (\includepdf). Elles sont comptées dans la numérotation (le numéro affiché est
 % celui de la page du PDF, sans décalage) mais n'ont ni en-tête ni numéro : le logo n'apparaît
@@ -54,14 +54,19 @@
 
 \usepackage{amsmath}% pour les équations
 \usepackage{amssymb}% pour les symboles mathématiques (\mathbb, ...)
+% Notations du cours : argmin, norme, ensemble des réels, vecteurs en gras
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\vect}[1]{\mathbf{#1}}
+\newcommand{\esp}{\mathbb{E}}
 \numberwithin{figure}{section}%pour les numérotations des figures
 \numberwithin{equation}{section}%idem pour les équations
 \numberwithin{table}{section}%idem pour les tableaux
 
 \usepackage{array}%pour les tableaux
 \usepackage{makecell}  % idem
-
-\usepackage[delan,parigot]{guillotime}
 
 \usepackage[utf8]{inputenc}%pour glossaire
 \usepackage[T1]{fontenc}
@@ -140,6 +145,11 @@
     columns=flexible                % adapte les colonnes pour éviter les débordements
 }
 
+% Code Python des chapitres (dans le texte ou dans un encadré « Pour le TD »)
+\lstdefinestyle{pycode}{language=Python, basicstyle=\ttfamily\footnotesize, frame=none,
+  backgroundcolor=\color{insagris!7}, keywordstyle=\color{insarouge}\bfseries, commentstyle=\color{insagris}\itshape,
+  stringstyle=\color{clB}, showstringspaces=false, columns=flexible, keepspaces=true, breaklines=true,
+  xleftmargin=2pt, xrightmargin=2pt, aboveskip=4pt, belowskip=2pt}
 \usepackage{fancyvrb} %pour les retours à la ligne dans verbatim
 
 \usepackage{enumitem} %pour les listes de puces
@@ -174,6 +184,40 @@
 \usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc, shapes.geometric, babel,
                 decorations.pathmorphing, decorations.pathreplacing, patterns} % pour les graphs
 \usepackage{adjustbox}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+%%%%% Nuages de points : couleurs et marqueurs des clusters (figures des chapitres de clustering) %%%%%
+% Chaque cluster a une couleur ET une forme de marqueur, pour rester lisible en noir et blanc.
+%   pA...pF : points du cluster A...F       cA...cF : centroïde du cluster (étoile, même couleur)
+%   pN : point non affecté (gris)           pBruit : point de bruit (croix noire)
+%   nuage : axes des nuages de points (grille légère, police réduite)
+\definecolor{clA}{HTML}{E42618}
+\definecolor{clB}{HTML}{1F5FA8}
+\definecolor{clC}{HTML}{2E8B3E}
+\definecolor{clD}{HTML}{C57F17}
+\definecolor{clE}{HTML}{7B3FA0}
+\definecolor{clF}{HTML}{008B8B}
+\pgfplotsset{
+  pA/.style={only marks, mark=*,         mark size=1.5pt, color=clA, mark options={fill=clA}},
+  pB/.style={only marks, mark=square*,   mark size=1.5pt, color=clB, mark options={fill=clB}},
+  pC/.style={only marks, mark=triangle*, mark size=1.9pt, color=clC, mark options={fill=clC}},
+  pD/.style={only marks, mark=diamond*,  mark size=2.0pt, color=clD, mark options={fill=clD}},
+  pE/.style={only marks, mark=pentagon*, mark size=1.9pt, color=clE, mark options={fill=clE}},
+  pF/.style={only marks, mark=halfcircle*, mark size=1.9pt, color=clF, mark options={fill=clF}},
+  pN/.style={only marks, mark=*, mark size=1.3pt, color=insagris!70, mark options={fill=insagris!35}},
+  pBruit/.style={only marks, mark=x, mark size=2pt, color=black},
+  cA/.style={only marks, mark=star, mark size=4pt, color=black, mark options={fill=clA, line width=0.5pt}},
+  cB/.style={only marks, mark=star, mark size=4pt, color=black, mark options={fill=clB, line width=0.5pt}},
+  cC/.style={only marks, mark=star, mark size=4pt, color=black, mark options={fill=clC, line width=0.5pt}},
+  cD/.style={only marks, mark=star, mark size=4pt, color=black, mark options={fill=clD, line width=0.5pt}},
+  cE/.style={only marks, mark=star, mark size=4pt, color=black, mark options={fill=clE, line width=0.5pt}},
+  cF/.style={only marks, mark=star, mark size=4pt, color=black, mark options={fill=clF, line width=0.5pt}},
+  nuage/.style={axis lines=left, axis line style={insagris}, grid=major, grid style={insagris!15},
+    tick label style={font=\tiny}, label style={font=\scriptsize}, title style={font=\scriptsize\bfseries, yshift=-2pt},
+    tick style={insagris}, enlargelimits=0.06, clip=true},
+}
+\newcommand{\clcol}[1]{cl#1}   % \clcol{A} = nom de la couleur du cluster A
 
 %%%%% Styles TikZ pour les schémas (utilisés dans tous les chapitres) %%%%%
 % svc    : boîte d'un composant (étape, algorithme, jeu de données)   svcgris : composant secondaire
@@ -237,6 +281,9 @@
   fonttitle=\bfseries,title={#1}}
 % Idée à retenir en une phrase, sans titre (même pêche que l'encadré sous les schémas)
 \newtcolorbox{pointcle}{colback=insapeche2,colframe=insaorange,boxrule=0.5pt,arc=3pt}
+% Aide à la réalisation du TD (méthode, pièges, vérifications) : encadré à bandeau orange
+\newtcolorbox{pourtd}[1][Pour le TD]{breakable,colback=white,colframe=insaorange,boxrule=0.8pt,arc=2pt,
+  fonttitle=\bfseries,coltitle=black,colbacktitle=insapeche,title={#1}}
 % Récapitulatifs de fin de chapitre : points à retenir et savoir-faire
 \newtcolorbox{aretenir}{colback=insarouge!6,colframe=insarouge,boxrule=1pt,
   fonttitle=\bfseries,title={À retenir}}

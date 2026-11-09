@@ -1,120 +1,452 @@
 % =====================================================================
 %  Chapitre « Clustering hiérarchique »
 %  Fichier importé par main.tex avec \include{chap_hierarchique}.
-%  Il ne contient ni préambule ni \begin{document} : les environnements
-%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
-%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
-%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
-%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
-%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
-%  Un chapitre = une \section.
-%  Sources : Diapos 68--95 ; TSK1 §8.3 ; TSK2 §7.3 ; HKP §10.3 ; ZM ch.~14 ; TD §2 ; SOL ch.~8 ex.~15 à 19 et 26.
-%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+%  Il ne contient ni préambule ni \begin{document} : les environnements, styles TikZ/pgfplots, couleurs,
+%  algorithmes et listings (style pycode) sont définis dans main.tex. Un chapitre = une \section.
+%  Sources : Diapos 61--100 ; TSK1 §8.3 ; TSK2 §7.3 ; HKP §10.3 ; ZM ch.~14 ; SOL ch.~8 ex.~17 à 22 ; TD §2.
+%  L'exemple à cinq objets (I1 à I5) est celui des diapos (diapo 81, matrice de similarité) ; les exemples à six points et
+%  à cinq points sur une droite sont calculés pour ce document, ils ne reprennent pas les données du TD.
 % =====================================================================
 
 % =====================================================================
 \section{Clustering hiérarchique}\label{chap:hierarchique}
 % =====================================================================
 
-\sourcesredac{Diapos 68--95 ; TSK1 §8.3 ; TSK2 §7.3 ; HKP §10.3 ; ZM ch.~14 ; TD §2 ; SOL ch.~8 ex.~15 à 19 et 26.}
-\aredi{Transition : K-means exige de fixer $K$ ; on construit maintenant une hiérarchie de clusters emboîtés. Annoncer le plan : principe et dendrogramme, algorithme agglomératif, définitions de la proximité entre clusters, comparaison, lecture d'un dendrogramme, mise en œuvre avec SciPy (TD §2).}
+K-means exige de fixer $K$ à l'avance et donne un seul découpage. Le clustering hiérarchique produit à la place tous les découpages à la fois, emboîtés dans un arbre. Ce chapitre explique comment on le construit, comment la définition de la
+proximité entre clusters en change le résultat, et comment lire l'arbre ; il se termine par la mise en œuvre avec SciPy, utile pour le premier TD.
 
 % ---------------------------------------------------------------------
 \subsection{Principe et dendrogramme}\label{sec:hc-role}
 % ---------------------------------------------------------------------
 
 \begin{definition}{Clustering hiérarchique}
-\aredi{Diapo 68 : ensemble de clusters emboîtés, organisés en arbre ; représentation par un dendrogramme et par un diagramme de clusters emboîtés.}
+Un \gls{hierarchique} produit un ensemble de clusters emboîtés, organisé en arbre. La racine est le cluster formé de tous les points, les feuilles sont les clusters à un seul point, et chaque
+cluster est l'union de ses fils. L'arbre se représente par un \gls{dendrogramme}, dont la hauteur de chaque fusion est la proximité entre les deux clusters fusionnés.
 \end{definition}
 
+On distingue deux sens de construction. L'approche \emph{agglomérative} (de bas en haut) part de $n$ clusters d'un point et fusionne à chaque pas les deux clusters les plus proches, jusqu'à n'en avoir plus qu'un. L'approche \emph{divisive} (de haut en bas) part d'un seul cluster et le scinde
+à chaque pas. L'agglomérative est de loin la plus courante, et ce chapitre s'y limite.
+
 \begin{itemize}
-  \item \textbf{Problème.} \aredil{Diapo 69 : ne pas avoir à fixer le nombre de clusters ; retrouver une taxonomie.}
-  \item \textbf{Place dans le cours.} \aredil{Seconde famille de clustering (hiérarchique) après K-means (partitionnel).}
-  \item \textbf{Exemple.} \aredil{Matrice de distance de cinq points p1 à p5 du TD §2.}
+  \item \textbf{Problème.} On ne sait pas combien de clusters chercher, ou l'on veut voir comment les groupes se forment à toutes les échelles (taxonomies, familles de gènes). L'arbre répond à toutes les valeurs de $K$ ; on choisit ensuite la coupure.
+  \item \textbf{Place dans le cours.} Contrairement à K-means, il n'exige ni centroïdes ni initialisation aléatoire : le résultat est déterministe et ne dépend que de la matrice de proximité (section~\ref{sec:don-proximite}).
+  \item \textbf{Exemple.} Six points du plan (figure~\ref{fig:hc-nested}) : les segments numérotés relient les paires fusionnées dans l'ordre. Le dendrogramme en dessine l'histoire : l'ordonnée d'une fusion est la longueur du segment correspondant. Une coupure horizontale à la hauteur $h$ donne un clustering : $h=2,0$ donne trois clusters, $h=2,6$ en donne deux.
 \end{itemize}
 
-\aredi{Diapo 70 : agglomératif (le plus répandu) et divisif ; figure à prévoir : dendrogramme et clusters emboîtés.}
+\begin{figure}[!ht]
+\centering
+\captionsetup[subfigure]{font=footnotesize,skip=1pt}
+\begin{subfigure}[t]{0.460\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  axis equal image,
+  xlabel={$x$},
+  ylabel={$y$},
+  xmin=0,xmax=6.4,ymin=0,ymax=4.4,xtick={0,2,4,6},ytick={0,2,4}]
+\addplot[only marks, mark=*, mark size=2pt, color=black] coordinates {(1.00,3.60) (1.70,3.20) (1.40,2.10) (4.60,3.40) (5.40,3.00) (3.40,0.80)};
+\node[font=\scriptsize, anchor=south west, inner sep=1.5pt] at (axis cs:1.05,3.65) {$p_1$};
+\node[font=\scriptsize, anchor=south west, inner sep=1.5pt] at (axis cs:1.75,3.25) {$p_2$};
+\node[font=\scriptsize, anchor=south west, inner sep=1.5pt] at (axis cs:1.45,2.15) {$p_3$};
+\node[font=\scriptsize, anchor=south west, inner sep=1.5pt] at (axis cs:4.65,3.45) {$p_4$};
+\node[font=\scriptsize, anchor=south west, inner sep=1.5pt] at (axis cs:5.45,3.05) {$p_5$};
+\node[font=\scriptsize, anchor=south west, inner sep=1.5pt] at (axis cs:3.45,0.85) {$p_6$};
+\draw[thick, clA] (axis cs:1.00,3.60) -- (axis cs:1.70,3.20) node[midway, fill=white, inner sep=0.8pt, font=\tiny, text=clA] {1};
+\draw[thick, clA] (axis cs:4.60,3.40) -- (axis cs:5.40,3.00) node[midway, fill=white, inner sep=0.8pt, font=\tiny, text=clA] {2};
+\draw[thick, clA] (axis cs:1.40,2.10) -- (axis cs:1.70,3.20) node[midway, fill=white, inner sep=0.8pt, font=\tiny, text=clA] {3};
+\draw[thick, clA] (axis cs:3.40,0.80) -- (axis cs:1.40,2.10) node[midway, fill=white, inner sep=0.8pt, font=\tiny, text=clA] {4};
+\draw[thick, clA] (axis cs:4.60,3.40) -- (axis cs:3.40,0.80) node[midway, fill=white, inner sep=0.8pt, font=\tiny, text=clA] {5};
+\end{axis}
+\end{tikzpicture}
+\subcaption{les six points ; les segments numérotés relient les paires fusionnées (lien simple)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.500\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  height=5.2cm,
+  xmin=0.4,
+  xmax=6.60,
+  ymin=0,
+  ymax=3.207,
+  xtick={1,2,3,4,5,6},
+  xticklabels={{$p_4$},{$p_5$},{$p_6$},{$p_3$},{$p_1$},{$p_2$}},
+  ylabel={distance de fusion},
+  grid=none,
+  enlargelimits=false,
+  x tick label style={font=\scriptsize}]
+\addplot[thick, insagris, forget plot] coordinates {(1.00,0.000) (1.00,0.894) (2.00,0.894) (2.00,0.000)};
+\addplot[thick, insagris, forget plot] coordinates {(5.00,0.000) (5.00,0.806) (6.00,0.806) (6.00,0.000)};
+\addplot[thick, insagris, forget plot] coordinates {(4.00,0.000) (4.00,1.140) (5.50,1.140) (5.50,0.806)};
+\addplot[thick, insagris, forget plot] coordinates {(3.00,0.000) (3.00,2.385) (4.75,2.385) (4.75,1.140)};
+\addplot[thick, insagris, forget plot] coordinates {(1.50,0.894) (1.50,2.864) (3.88,2.864) (3.88,2.385)};
+\addplot[dashed, thick, clB, forget plot] coordinates {(0.4,2.000) (6.60,2.000)};
+\node[anchor=south east, font=\scriptsize, text=clB, inner sep=1pt] at (axis cs:6.60,2.000) {$h=2{,}0$ : 3 clusters};
+\addplot[dashed, thick, clC, forget plot] coordinates {(0.4,2.600) (6.60,2.600)};
+\node[anchor=south east, font=\scriptsize, text=clC, inner sep=1pt] at (axis cs:6.60,2.600) {$h=2{,}6$ : 2 clusters};
+\end{axis}
+\end{tikzpicture}
+\subcaption{dendrogramme du lien simple et deux coupures}
+\end{subfigure}
+\caption{Clustering hiérarchique en lien simple sur six points : chaque segment de la figure de gauche correspond à une fusion, de hauteur égale à sa longueur dans le dendrogramme de droite.}\label{fig:hc-nested}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \subsection{L'algorithme agglomératif}\label{sec:hc-agglomeratif}
 % ---------------------------------------------------------------------
 
-\aredi{Diapos 71--75 : algorithme de base, matrice de proximité, situation de départ, situation intermédiaire, fusion des deux clusters les plus proches ; question clé : comment mettre à jour la matrice de proximité ?}
+L'algorithme de base tient en quelques lignes : tout le travail est dans la définition de la proximité entre deux clusters (section~\ref{sec:hc-liens}).
 
 \begin{algorithm}[!ht]
 \caption{Clustering hiérarchique agglomératif}\label{alg:hc-agglo}
 \begin{algorithmic}[1]
-\State \aredil{Pseudo-code : calculer la matrice de proximité, fusionner les deux clusters les plus proches, mettre à jour la matrice, répéter.}
+\Require $n$ objets et leur matrice de proximité
+\Ensure dendrogramme
+\State créer un cluster par objet
+\Repeat
+  \State fusionner les deux clusters les plus proches
+  \State mettre à jour la matrice de proximité : calculer la proximité du nouveau cluster à chacun des autres
+\Until{il ne reste qu'un seul cluster}
 \end{algorithmic}
 \end{algorithm}
+
+L'opération essentielle est la mise à jour de la matrice. Au départ, chaque objet est son propre cluster et la matrice est celle des proximités entre points. À chaque fusion, deux lignes et deux colonnes
+sont remplacées par celles du nouveau cluster. Le tableau~\ref{tab:hc-update} montre, sur l'exemple de la section~\ref{sec:hc-liens}, que cette ligne dépend entièrement de la définition retenue.
 
 % ---------------------------------------------------------------------
 \subsection{Définir la proximité entre clusters}\label{sec:hc-liens}
 % ---------------------------------------------------------------------
 
-\aredi{Diapos 76--80 : les familles de définitions (MIN, MAX, moyenne de groupe, distance entre centroïdes, fonction objectif). TSK1 §8.3.2 ; formule de Lance-Williams (§8.3.3, optionnel) \parencite{lance-1967}.}
+Comment mesurer la proximité de deux clusters $A$ et $B$ de plusieurs points ? Quatre définitions courantes (figure~\ref{fig:hc-liens}, avec des distances) :
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[font=\footnotesize, scale=0.85,
+   pt/.style={circle, fill=black, inner sep=1.3pt},
+   lien/.style={thick, insarouge}]
+  \foreach \x/\y in {0/0, 0.8/1.2, 0.2/-0.9, 1.0/0.3} \node[pt] at (\x,\y) {};
+  \draw[insagris] (0.5,0.1) ellipse (1.0cm and 1.45cm);
+  \foreach \x/\y in {4.4/0.9, 5.2/-0.6, 5.5/0.9, 4.7/-0.2} \node[pt] at (\x,\y) {};
+  \draw[insagris] (4.95,0.2) ellipse (1.0cm and 1.45cm);
+  \node at (0.5,-1.9) {$A$}; \node at (4.95,-1.9) {$B$};
+  \draw[lien] (1.0,0.3) -- (4.4,0.9) node[midway, above] {MIN};
+  \draw[lien, dashed] (0.2,-0.9) -- (5.5,0.9) node[pos=0.78, below=3pt] {MAX};
+  \draw[lien, dotted] (0.8,1.2) -- (5.2,-0.6);
+  \node[align=center, text width=3.1cm, font=\scriptsize] at (8.4,0.1) {MIN : plus courte distance entre deux points\\ MAX : plus grande distance\\ pointillés : toutes les paires, dont on prend la moyenne};
+\end{tikzpicture}
+\caption{Proximité entre deux clusters : plus courte distance (MIN), plus grande (MAX) ou moyenne de toutes les paires.}\label{fig:hc-liens}
+\end{figure}
 
 \subsubsection{Lien simple (MIN)}
-\aredi{Diapos 81--84 : définition, exemple et dendrogramme ; force (formes non elliptiques) et limite (sensibilité au bruit, chaînage).}
+Le \gls{liensimple} (\textit{single link}) définit la proximité de $A$ et $B$ par celle de leurs deux points les plus proches : $d(A,B)=\min_{\vect{x}\in A,\,\vect{y}\in B}d(\vect{x},\vect{y})$ (ou, pour une similarité, le maximum). Il crée des clusters par contiguïté : il suit
+des formes allongées ou non elliptiques, mais il est sensible au bruit et aux valeurs aberrantes, car quelques points intermédiaires suffisent à relier deux groupes (effet de chaîne).
 
 \subsubsection{Lien complet (MAX)}
-\aredi{Diapos 85--88 : définition, exemple ; force (peu sensible au bruit) et limites (clusters cassés, biais vers les clusters globulaires).}
+Le \gls{liencomplet} (\textit{complete link}) retient les deux points les plus éloignés : $d(A,B)=\max_{\vect{x}\in A,\,\vect{y}\in B}d(\vect{x},\vect{y})$ (pour une similarité, le minimum). Il est peu sensible au bruit, mais il a tendance à couper les grands clusters et à préférer des clusters globulaires de diamètre comparable.
 
 \subsubsection{Moyenne de groupe}
-\aredi{Diapos 89--91 : compromis entre lien simple et lien complet.}
+La \gls{moyennegroupe} (\textit{group average}) moyenne les proximités de toutes les paires : $d(A,B)=\dfrac{1}{|A||B|}\sum_{\vect{x}\in A}\sum_{\vect{y}\in B}d(\vect{x},\vect{y})$. C'est un compromis entre MIN et MAX : moins sensible au bruit que MIN, avec un biais comparable à MAX pour les clusters globulaires.
 
 \subsubsection{Méthode de Ward}
-\aredi{Diapo 92 ; \parencite{ward-1963} : augmentation de l'erreur quadratique à la fusion ; lien avec K-means.}
+La méthode de \gls{ward} \parencite{ward-1963} fusionne les deux clusters dont l'union fait le moins augmenter la SSE (chapitre~\ref{chap:kmeans}) :
+\[
+\Delta(A,B)=\frac{|A|\,|B|}{|A|+|B|}\,\norm{\vect{m}_A-\vect{m}_B}^2 .
+\]
+C'est l'analogue hiérarchique de K-means, avec lequel elle partage le biais pour les clusters globulaires ; elle est moins sensible au bruit que MIN. Elle suppose des points d'un espace euclidien (pas seulement une matrice de distance).
 
-\aredi{Tableau à prévoir : méthodes, forces, faiblesses (diapo 93, comparaison).}
+\paragraph{Mise à jour de la matrice.} Une cinquième définition, la \emph{distance entre centroïdes}, compare les centres $\norm{\vect{m}_A-\vect{m}_B}$ ; elle peut produire des \emph{inversions} (une fusion plus basse que la précédente dans le dendrogramme), ce que ne font pas les quatre autres. Pour toutes ces définitions sauf Ward et les méthodes à centroïdes, on peut calculer la proximité du nouveau cluster $A\cup B$ à un autre cluster $Q$ à partir des proximités déjà connues : $d(A\cup B,Q)=\min(d(A,Q),d(B,Q))$ pour MIN, le maximum pour MAX, et $\frac{|A|\,d(A,Q)+|B|\,d(B,Q)}{|A|+|B|}$ pour la moyenne de groupe. La formule de Lance et Williams \parencite{lance-1967} les unifie toutes (Ward comprise, appliquée aux distances au carré) : on n'a jamais besoin des coordonnées, seulement de la matrice, ce qui rend l'algorithme efficace.
+
+\paragraph{Exemple (diapo 81).} Cinq objets $I_1$ à $I_5$ sont décrits par la matrice de similarité suivante.
+
+\begin{center}
+\small
+\begin{tabular}{c|ccccc}
+ & $I_1$ & $I_2$ & $I_3$ & $I_4$ & $I_5$ \\
+\midrule
+$I_1$ & $1{,}00$ & $0{,}90$ & $0{,}10$ & $0{,}65$ & $0{,}20$ \\
+$I_2$ & $0{,}90$ & $1{,}00$ & $0{,}70$ & $0{,}60$ & $0{,}50$ \\
+$I_3$ & $0{,}10$ & $0{,}70$ & $1{,}00$ & $0{,}40$ & $0{,}30$ \\
+$I_4$ & $0{,}65$ & $0{,}60$ & $0{,}40$ & $1{,}00$ & $0{,}80$ \\
+$I_5$ & $0{,}20$ & $0{,}50$ & $0{,}30$ & $0{,}80$ & $1{,}00$ \\
+\end{tabular}
+\end{center}
+
+La paire la plus proche (similarité maximale) est $\{I_1,I_2\}$ ($0{,}90$) : elle est fusionnée en premier pour les trois définitions, puis $\{I_4,I_5\}$ ($0{,}80$). Les définitions divergent ensuite, car la similarité de $\{I_1,I_2\}$ avec les autres clusters se calcule différemment (tableau~\ref{tab:hc-update}).
+Pour MIN, on garde la meilleure des deux similarités ($\max$, soit $0{,}70$ avec $I_3$) ; pour MAX, la plus mauvaise ($\min$, soit $0{,}10$) ; pour la moyenne de groupe, leur moyenne ($0{,}40$ avec $I_3$). Les fusions suivantes (tableau~\ref{tab:hc-merges}) donnent trois arbres différents (figure~\ref{fig:hc-i1i5}) :
+le lien simple rattache $I_3$ à $\{I_1,I_2\}$ ($0{,}70$), le lien complet le rattache à $\{I_4,I_5\}$ ($0{,}30$), et la moyenne de groupe fusionne d'abord les deux paires entre elles ($0{,}4875$).
+
+\begin{table}[!ht]
+\centering\small
+\begin{tabular}{l|ccc}
+\toprule
+Similarité de $\{I_1,I_2\}$ avec & $I_3$ & $I_4$ & $I_5$ \\
+\midrule
+Valeurs initiales (avec $I_1$, puis avec $I_2$) & $0{,}10$ ; $0{,}70$ & $0{,}65$ ; $0{,}60$ & $0{,}20$ ; $0{,}50$ \\
+MIN (lien simple : $\max$) & $0{,}70$ & $0{,}65$ & $0{,}50$ \\
+MAX (lien complet : $\min$) & $0{,}10$ & $0{,}60$ & $0{,}20$ \\
+Moyenne de groupe (moyenne des paires) & $0{,}400$ & $0{,}625$ & $0{,}350$ \\
+\bottomrule
+\end{tabular}
+\caption{Mise à jour de la matrice de similarité après la fusion de $I_1$ et $I_2$ : la définition de la proximité entre clusters change la nouvelle ligne.}\label{tab:hc-update}
+\end{table}
+
+\begin{table}[!ht]
+\centering\footnotesize
+\begin{tabular}{c|lc|lc|lc}
+\toprule
+& \multicolumn{2}{c|}{\textbf{lien simple (MIN)}} & \multicolumn{2}{c|}{\textbf{lien complet (MAX)}} & \multicolumn{2}{c}{\textbf{moyenne de groupe}} \\
+Étape & clusters fusionnés & sim. & clusters fusionnés & sim. & clusters fusionnés & sim. \\
+\midrule
+1 & $\{I_1\}$ $+$ $\{I_2\}$ & 0{,}90 & $\{I_1\}$ $+$ $\{I_2\}$ & 0{,}90 & $\{I_1\}$ $+$ $\{I_2\}$ & 0{,}90 \\
+2 & $\{I_4\}$ $+$ $\{I_5\}$ & 0{,}80 & $\{I_4\}$ $+$ $\{I_5\}$ & 0{,}80 & $\{I_4\}$ $+$ $\{I_5\}$ & 0{,}80 \\
+3 & $\{I_1,\,I_2\}$ $+$ $\{I_3\}$ & 0{,}70 & $\{I_3\}$ $+$ $\{I_4,\,I_5\}$ & 0{,}30 & $\{I_1,\,I_2\}$ $+$ $\{I_4,\,I_5\}$ & 0{,}4875 \\
+4 & $\{I_1,\,I_2,\,I_3\}$ $+$ $\{I_4,\,I_5\}$ & 0{,}65 & $\{I_1,\,I_2\}$ $+$ $\{I_3,\,I_4,\,I_5\}$ & 0{,}10 & $\{I_1,\,I_2,\,I_4,\,I_5\}$ $+$ $\{I_3\}$ & 0{,}3750 \\
+\bottomrule
+\end{tabular}
+\caption{Fusions successives sur la matrice de similarité de la figure ci-dessus (diapo~81). « sim. » est la similarité entre les deux clusters fusionnés.}\label{tab:hc-merges}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\captionsetup[subfigure]{font=footnotesize,skip=1pt}
+\begin{subfigure}[t]{0.310\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  height=3.6cm,
+  xmin=0.4,
+  xmax=5.60,
+  ymin=0,
+  ymax=1.000,
+  xtick={1,2,3,4,5},
+  xticklabels={{$I_4$},{$I_5$},{$I_3$},{$I_1$},{$I_2$}},
+  ylabel={$1-$ similarité},
+  grid=none,
+  enlargelimits=false,
+  x tick label style={font=\scriptsize}]
+\addplot[thick, insagris, forget plot] coordinates {(1.00,0.000) (1.00,0.200) (2.00,0.200) (2.00,0.000)};
+\addplot[thick, insagris, forget plot] coordinates {(4.00,0.000) (4.00,0.100) (5.00,0.100) (5.00,0.000)};
+\addplot[thick, insagris, forget plot] coordinates {(3.00,0.000) (3.00,0.300) (4.50,0.300) (4.50,0.100)};
+\addplot[thick, insagris, forget plot] coordinates {(1.50,0.200) (1.50,0.350) (3.75,0.350) (3.75,0.300)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{lien simple (MIN)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.310\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  height=3.6cm,
+  xmin=0.4,
+  xmax=5.60,
+  ymin=0,
+  ymax=1.000,
+  xtick={1,2,3,4,5},
+  xticklabels={{$I_1$},{$I_2$},{$I_3$},{$I_4$},{$I_5$}},
+  ylabel={$1-$ similarité},
+  grid=none,
+  enlargelimits=false,
+  x tick label style={font=\scriptsize}]
+\addplot[thick, insagris, forget plot] coordinates {(1.00,0.000) (1.00,0.100) (2.00,0.100) (2.00,0.000)};
+\addplot[thick, insagris, forget plot] coordinates {(4.00,0.000) (4.00,0.200) (5.00,0.200) (5.00,0.000)};
+\addplot[thick, insagris, forget plot] coordinates {(3.00,0.000) (3.00,0.700) (4.50,0.700) (4.50,0.200)};
+\addplot[thick, insagris, forget plot] coordinates {(1.50,0.100) (1.50,0.900) (3.75,0.900) (3.75,0.700)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{lien complet (MAX)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.310\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[nuage,
+  width=\linewidth,
+  height=3.6cm,
+  xmin=0.4,
+  xmax=5.60,
+  ymin=0,
+  ymax=1.000,
+  xtick={1,2,3,4,5},
+  xticklabels={{$I_3$},{$I_1$},{$I_2$},{$I_4$},{$I_5$}},
+  ylabel={$1-$ similarité},
+  grid=none,
+  enlargelimits=false,
+  x tick label style={font=\scriptsize}]
+\addplot[thick, insagris, forget plot] coordinates {(2.00,0.000) (2.00,0.100) (3.00,0.100) (3.00,0.000)};
+\addplot[thick, insagris, forget plot] coordinates {(4.00,0.000) (4.00,0.200) (5.00,0.200) (5.00,0.000)};
+\addplot[thick, insagris, forget plot] coordinates {(2.50,0.100) (2.50,0.512) (4.50,0.512) (4.50,0.200)};
+\addplot[thick, insagris, forget plot] coordinates {(1.00,0.000) (1.00,0.625) (3.50,0.625) (3.50,0.512)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{moyenne de groupe}
+\end{subfigure}
+\caption{Dendrogrammes obtenus avec les trois définitions sur l'exemple de la diapo~81 (hauteur d'une fusion $=1-$ similarité). L'ordre des feuilles peut varier d'un outil à l'autre sans changer la hiérarchie.}\label{fig:hc-i1i5}
+\end{figure}
+
+Le choix du lien change aussi la forme des clusters, comme le montre la figure~\ref{fig:hc-compare} : deux croissants de lune sont séparés par le seul lien simple (indice de Rand ajusté de 1,00 contre 0,42 pour le lien complet), tandis que deux groupes globulaires reliés par quelques points de bruit
+sont retrouvés par les liens complet et moyen, mais pas par le lien simple (indice de 0,00 : un seul point est isolé).
+
+\begin{figure}[!ht]
+\centering
+\captionsetup[subfigure]{font=footnotesize,skip=1pt}
+\begin{subfigure}[t]{0.31\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(-0.57,0.96) (-0.01,1.05) (0.11,1.09) (0.92,0.36) (-0.89,0.28) (0.40,0.88) (-0.56,0.89) (0.88,0.29) (0.27,0.96) (-1.08,-0.01) (-0.62,0.66) (0.71,0.73) (0.52,0.77) (0.91,0.66) (0.92,0.48) (-0.36,0.86) (0.45,0.77) (-0.12,0.98) (0.10,1.04) (0.55,0.79) (-0.52,0.98) (-1.07,0.22) (0.27,0.97) (-0.91,0.65) (-0.86,0.46) (0.32,1.07) (-0.69,0.73) (-0.90,0.41) (-0.87,0.55) (-0.36,0.99) (0.73,0.54) (-0.92,0.58) (1.00,0.08) (-0.13,0.93) (0.94,-0.02) (1.07,0.26) (-1.14,0.04) (-0.90,0.18) (0.62,0.76) (0.98,0.14)};
+\addplot[pB] coordinates {(2.02,0.23) (1.62,-0.22) (1.56,-0.34) (1.52,-0.45) (1.19,-0.45) (0.40,-0.24) (0.15,0.20) (1.01,-0.50) (0.69,-0.40) (0.89,-0.45) (0.02,0.42) (0.01,0.52) (1.39,-0.32) (0.14,-0.03) (2.00,0.23) (1.10,-0.49) (0.25,-0.07) (-0.10,0.28) (0.02,0.50) (1.16,-0.50) (0.22,-0.26) (0.44,-0.31) (2.02,0.57) (1.93,0.30) (1.33,-0.39) (1.92,0.02) (1.07,-0.58) (1.80,-0.13) (0.26,-0.27) (0.07,0.17) (1.85,0.08) (0.81,-0.45) (1.80,-0.24) (2.01,0.37) (0.75,-0.47) (0.27,-0.14) (1.79,-0.06) (1.72,-0.18) (0.73,-0.41) (0.05,0.07)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{lien simple}\end{subfigure}\hfill\begin{subfigure}[t]{0.31\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(2.02,0.23) (1.62,-0.22) (1.56,-0.34) (1.52,-0.45) (1.19,-0.45) (1.01,-0.50) (0.69,-0.40) (0.89,-0.45) (1.39,-0.32) (2.00,0.23) (1.10,-0.49) (1.16,-0.50) (2.02,0.57) (1.93,0.30) (1.33,-0.39) (1.92,0.02) (1.07,-0.58) (1.80,-0.13) (1.85,0.08) (0.81,-0.45) (1.80,-0.24) (2.01,0.37) (0.75,-0.47) (1.79,-0.06) (1.72,-0.18) (0.73,-0.41)};
+\addplot[pB] coordinates {(-0.57,0.96) (-0.01,1.05) (0.11,1.09) (0.92,0.36) (-0.89,0.28) (0.40,-0.24) (0.15,0.20) (0.40,0.88) (-0.56,0.89) (0.88,0.29) (0.27,0.96) (-1.08,-0.01) (-0.62,0.66) (0.71,0.73) (0.52,0.77) (0.91,0.66) (0.92,0.48) (-0.36,0.86) (0.02,0.42) (0.45,0.77) (0.01,0.52) (-0.12,0.98) (0.10,1.04) (0.14,-0.03) (0.55,0.79) (-0.52,0.98) (-1.07,0.22) (0.27,0.97) (-0.91,0.65) (-0.86,0.46) (0.32,1.07) (-0.69,0.73) (0.25,-0.07) (-0.90,0.41) (-0.10,0.28) (0.02,0.50) (-0.87,0.55) (-0.36,0.99) (0.22,-0.26) (0.73,0.54) (-0.92,0.58) (0.44,-0.31) (1.00,0.08) (-0.13,0.93) (0.94,-0.02) (1.07,0.26) (0.26,-0.27) (-1.14,0.04) (0.07,0.17) (-0.90,0.18) (0.62,0.76) (0.27,-0.14) (0.98,0.14) (0.05,0.07)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{lien complet}\end{subfigure}\hfill\begin{subfigure}[t]{0.31\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(-0.57,0.96) (-0.89,0.28) (-0.56,0.89) (-1.08,-0.01) (-0.62,0.66) (-0.36,0.86) (-0.52,0.98) (-1.07,0.22) (-0.91,0.65) (-0.86,0.46) (-0.69,0.73) (-0.90,0.41) (-0.87,0.55) (-0.36,0.99) (-0.92,0.58) (-1.14,0.04) (-0.90,0.18)};
+\addplot[pB] coordinates {(2.02,0.23) (1.62,-0.22) (-0.01,1.05) (0.11,1.09) (1.56,-0.34) (1.52,-0.45) (1.19,-0.45) (0.92,0.36) (0.40,-0.24) (0.15,0.20) (1.01,-0.50) (0.40,0.88) (0.88,0.29) (0.69,-0.40) (0.27,0.96) (0.71,0.73) (0.52,0.77) (0.91,0.66) (0.92,0.48) (0.89,-0.45) (0.02,0.42) (0.45,0.77) (0.01,0.52) (-0.12,0.98) (1.39,-0.32) (0.10,1.04) (0.14,-0.03) (0.55,0.79) (2.00,0.23) (0.27,0.97) (0.32,1.07) (1.10,-0.49) (0.25,-0.07) (-0.10,0.28) (0.02,0.50) (1.16,-0.50) (0.22,-0.26) (0.73,0.54) (0.44,-0.31) (2.02,0.57) (1.00,0.08) (1.93,0.30) (1.33,-0.39) (1.92,0.02) (1.07,-0.58) (-0.13,0.93) (1.80,-0.13) (0.94,-0.02) (1.07,0.26) (0.26,-0.27) (0.07,0.17) (1.85,0.08) (0.81,-0.45) (1.80,-0.24) (2.01,0.37) (0.75,-0.47) (0.62,0.76) (0.27,-0.14) (1.79,-0.06) (0.98,0.14) (1.72,-0.18) (0.73,-0.41) (0.05,0.07)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{moyenne de groupe}\end{subfigure}
+\medskip
+\begin{subfigure}[t]{0.31\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(-0.21,-0.03) (-1.07,0.82) (-0.90,-0.42) (0.25,-0.62) (-0.53,-0.45) (0.28,1.15) (0.02,-0.56) (0.27,-0.30) (-0.01,0.59) (-0.37,0.00) (-0.44,-0.08) (0.13,-0.49) (-0.17,-0.12) (-0.32,-0.59) (-0.71,-0.08) (-0.13,1.12) (-1.22,0.06) (0.19,0.68) (0.25,-0.42) (0.00,0.27) (-0.16,0.39) (-0.93,0.87) (0.73,-0.17) (0.31,0.02) (-0.41,0.04) (0.50,-0.19) (-0.19,-0.04) (0.22,0.64) (-0.32,0.25) (0.11,-0.93) (-0.21,-0.07) (-0.02,0.16) (-1.02,0.02) (-0.34,-0.72) (0.26,0.37) (-0.33,0.42) (-0.19,0.03) (-0.55,0.79) (-1.33,-0.05) (0.35,-1.02) (4.11,-0.04) (4.61,0.62) (4.00,-0.69) (4.88,0.61) (3.97,0.18) (4.39,0.28) (4.30,0.70) (3.33,0.52) (4.39,-0.11) (4.79,-1.17) (4.78,0.19) (3.63,0.22) (4.05,1.29) (5.12,0.22) (3.84,-0.29) (4.04,-0.28) (3.75,-0.30) (4.06,-0.26) (3.85,-0.46) (5.48,-0.74) (3.69,0.22) (4.04,0.21) (4.60,0.63) (4.58,-0.50) (4.75,-0.88) (4.14,-0.25) (3.67,0.30) (4.11,0.51) (3.46,0.42) (4.45,0.06) (3.49,-0.13) (3.43,-1.04) (5.10,-0.21) (4.55,0.35) (4.50,0.00) (4.09,-1.03) (4.51,0.21) (4.76,-0.14) (5.07,-0.22) (1.00,-0.10) (1.44,0.08) (1.88,-0.04) (2.32,-0.10) (2.76,0.01) (3.20,0.06)};
+\addplot[pB] coordinates {(5.84,0.49)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{lien simple}\end{subfigure}\hfill\begin{subfigure}[t]{0.31\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(-0.21,-0.03) (-1.07,0.82) (-0.90,-0.42) (0.25,-0.62) (-0.53,-0.45) (0.28,1.15) (0.02,-0.56) (0.27,-0.30) (-0.01,0.59) (-0.37,0.00) (-0.44,-0.08) (0.13,-0.49) (-0.17,-0.12) (-0.32,-0.59) (-0.71,-0.08) (-0.13,1.12) (-1.22,0.06) (0.19,0.68) (0.25,-0.42) (0.00,0.27) (-0.16,0.39) (-0.93,0.87) (0.73,-0.17) (0.31,0.02) (-0.41,0.04) (0.50,-0.19) (-0.19,-0.04) (0.22,0.64) (-0.32,0.25) (0.11,-0.93) (-0.21,-0.07) (-0.02,0.16) (-1.02,0.02) (-0.34,-0.72) (0.26,0.37) (-0.33,0.42) (-0.19,0.03) (-0.55,0.79) (-1.33,-0.05) (0.35,-1.02) (1.00,-0.10) (1.44,0.08)};
+\addplot[pB] coordinates {(4.11,-0.04) (4.61,0.62) (4.00,-0.69) (4.88,0.61) (3.97,0.18) (4.39,0.28) (4.30,0.70) (3.33,0.52) (4.39,-0.11) (4.79,-1.17) (4.78,0.19) (3.63,0.22) (4.05,1.29) (5.12,0.22) (3.84,-0.29) (4.04,-0.28) (3.75,-0.30) (4.06,-0.26) (3.85,-0.46) (5.48,-0.74) (3.69,0.22) (4.04,0.21) (4.60,0.63) (4.58,-0.50) (4.75,-0.88) (4.14,-0.25) (3.67,0.30) (4.11,0.51) (3.46,0.42) (4.45,0.06) (3.49,-0.13) (3.43,-1.04) (5.84,0.49) (5.10,-0.21) (4.55,0.35) (4.50,0.00) (4.09,-1.03) (4.51,0.21) (4.76,-0.14) (5.07,-0.22) (1.88,-0.04) (2.32,-0.10) (2.76,0.01) (3.20,0.06)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{lien complet}\end{subfigure}\hfill\begin{subfigure}[t]{0.31\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, axis equal image, hide axis, enlargelimits=0.04, clip=true]
+\addplot[pA] coordinates {(-0.21,-0.03) (-1.07,0.82) (-0.90,-0.42) (0.25,-0.62) (-0.53,-0.45) (0.28,1.15) (0.02,-0.56) (0.27,-0.30) (-0.01,0.59) (-0.37,0.00) (-0.44,-0.08) (0.13,-0.49) (-0.17,-0.12) (-0.32,-0.59) (-0.71,-0.08) (-0.13,1.12) (-1.22,0.06) (0.19,0.68) (0.25,-0.42) (0.00,0.27) (-0.16,0.39) (-0.93,0.87) (0.73,-0.17) (0.31,0.02) (-0.41,0.04) (0.50,-0.19) (-0.19,-0.04) (0.22,0.64) (-0.32,0.25) (0.11,-0.93) (-0.21,-0.07) (-0.02,0.16) (-1.02,0.02) (-0.34,-0.72) (0.26,0.37) (-0.33,0.42) (-0.19,0.03) (-0.55,0.79) (-1.33,-0.05) (0.35,-1.02) (1.00,-0.10) (1.44,0.08)};
+\addplot[pB] coordinates {(4.11,-0.04) (4.61,0.62) (4.00,-0.69) (4.88,0.61) (3.97,0.18) (4.39,0.28) (4.30,0.70) (3.33,0.52) (4.39,-0.11) (4.79,-1.17) (4.78,0.19) (3.63,0.22) (4.05,1.29) (5.12,0.22) (3.84,-0.29) (4.04,-0.28) (3.75,-0.30) (4.06,-0.26) (3.85,-0.46) (5.48,-0.74) (3.69,0.22) (4.04,0.21) (4.60,0.63) (4.58,-0.50) (4.75,-0.88) (4.14,-0.25) (3.67,0.30) (4.11,0.51) (3.46,0.42) (4.45,0.06) (3.49,-0.13) (3.43,-1.04) (5.84,0.49) (5.10,-0.21) (4.55,0.35) (4.50,0.00) (4.09,-1.03) (4.51,0.21) (4.76,-0.14) (5.07,-0.22) (1.88,-0.04) (2.32,-0.10) (2.76,0.01) (3.20,0.06)};
+\end{axis}
+\end{tikzpicture}
+\subcaption{moyenne de groupe}\end{subfigure}
+\medskip
+\caption{Choix du lien, résultats à $K=2$ clusters. En haut, deux lunes : seul le lien simple suit la forme des groupes. En bas, deux groupes reliés par quelques points de bruit : le lien simple les enchaîne (un seul point est isolé), alors que les liens complet et moyen retrouvent les deux groupes.}\label{fig:hc-compare}
+\end{figure}
 
 % ---------------------------------------------------------------------
 \subsection{Complexité et limites}\label{sec:hc-comparaison}
 % ---------------------------------------------------------------------
 
-\aredi{Diapo 94 : espace en $O(N^2)$ à cause de la matrice de proximité, temps en $O(N^3)$ dans de nombreux cas, réductible à $O(N^2\log N)$ pour certaines méthodes. Diapo 95 : fusions irréversibles, pas de fonction objectif globale, sensibilité au bruit, difficulté avec les grands jeux de données. SOL ch.~8 ex.~19.}
+\begin{itemize}
+  \item \textbf{Mémoire.} La matrice de proximité contient $n^2$ valeurs (ou $n(n-1)/2$ dans le format compact) : c'est le facteur limitant, bien avant le temps.
+  \item \textbf{Temps.} Une implémentation directe cherche la paire la plus proche à chaque pas, $O(n^2)$ fusions possibles à chaque fois : $O(n^3)$ au total. Avec une file de priorité, on tombe à $O(n^2\log n)$. C'est beaucoup plus que K-means, linéaire en $n$ : le clustering hiérarchique convient à quelques milliers de points, pas aux grands jeux.
+  \item \textbf{Décisions définitives.} Une fois deux clusters fusionnés, on ne revient pas en arrière ; il n'y a pas de fonction objectif globale, seulement une règle locale à chaque fusion. Une mauvaise fusion précoce se propage.
+  \item \textbf{Sensibilité.} Bruit et valeurs aberrantes pour MIN, difficulté à conserver de grands clusters pour MAX, biais globulaire pour MAX, la moyenne de groupe et Ward (tableau récapitulatif en fin de chapitre).
+\end{itemize}
 
 % ---------------------------------------------------------------------
 \subsection{Lire un dendrogramme et choisir un nombre de clusters}\label{sec:hc-lecture}
 % ---------------------------------------------------------------------
 
-\aredi{TSK1 §8.3.4--8.3.5 : coupure du dendrogramme à une hauteur donnée ; obtenir $K$ clusters (SOL ch.~8 ex.~17) ; corrélation cophénétique (TSK1 §8.5.4, SOL ch.~8 ex.~26).}
+Sur un dendrogramme, chaque trait horizontal est une fusion, et sa hauteur indique la distance à laquelle elle a lieu (dans l'exemple de la figure~\ref{fig:hc-nested}, de $0,81$ à $2,86$). On lit donc :
+\begin{itemize}
+  \item les groupes qui se forment tôt (fusions basses) sont serrés ; ceux qui ne se rejoignent que tard sont isolés ;
+  \item pour obtenir $K$ clusters, on \emph{coupe} horizontalement entre la $(n-K)$-ième et la $(n-K+1)$-ième fusion ; pour un seuil de distance $h$, on coupe à cette hauteur ;
+  \item un bon seuil se place dans un \emph{grand saut} entre deux fusions successives : couper juste avant un long trait vertical sépare des groupes que la structure des données oppose nettement.
+\end{itemize}
+L'ordre des feuilles est arbitraire (on peut pivoter les deux fils de chaque nœud sans changer l'arbre) : seules comptent les hauteurs et les appartenances. Un dendrogramme déforme les distances d'origine : la \emph{distance cophénétique} de deux points est la hauteur de la plus basse fusion qui les réunit, et la \emph{corrélation cophénétique}
+entre ces distances et les distances initiales mesure la fidélité de l'arbre (sur les six points de la figure~\ref{fig:hc-nested}, de 0,90 pour le lien complet à 0,91 pour le lien simple).
 
 % ---------------------------------------------------------------------
 \subsection{Mise en œuvre avec SciPy}\label{sec:hc-python}
 % ---------------------------------------------------------------------
 
-\aredi{TD §2 : \texttt{scipy.cluster.hierarchy} (\texttt{linkage}, \texttt{dendrogram}) ; deux formats d'entrée (matrice de distance condensée ou liste de points) ; conversion d'une similarité en distance ($1-s$) ; dendrogrammes en lien simple et en lien complet.}
+SciPy fournit tout le nécessaire dans \texttt{scipy.cluster.hierarchy} \parencite{virtanen-2020}. La fonction \texttt{linkage(donnees, method=...)} renvoie la \emph{matrice de liaison} $Z$ de $n-1$ lignes : la ligne $i$ décrit la $i$-ième fusion
+(tableau~\ref{tab:Z6}) ; \texttt{dendrogram(Z)} la trace ; \texttt{fcluster(Z, t, criterion)} extrait un clustering ; \texttt{cophenet} calcule la corrélation cophénétique.
 
-\par\noindent\begin{minipage}{\linewidth}
-\begin{lstlisting}[language=Python]
-# À rédiger : code Python : matrice condensée, linkage, dendrogramme
+\begin{table}[!ht]
+\centering\small
+\begin{tabular}{c|cccc}
+\toprule
+indice du nouveau cluster & \texttt{Z[i,0]} & \texttt{Z[i,1]} & \texttt{Z[i,2]} (distance) & \texttt{Z[i,3]} (taille) \\
+\midrule
+6 & 0 & 1 & 0,81 & 2 \\
+7 & 3 & 4 & 0,89 & 2 \\
+8 & 2 & 6 & 1,14 & 3 \\
+9 & 5 & 8 & 2,39 & 4 \\
+10 & 7 & 9 & 2,86 & 6 \\
+\bottomrule
+\end{tabular}
+\caption{Matrice de liaison renvoyée par \texttt{linkage} (lien simple) sur les six points de la figure~\ref{fig:hc-nested} : les points sont numérotés de 0 à 5, le $i$-ème cluster créé reçoit l'indice $6+i$.}\label{tab:Z6}
+\end{table}
+
+\begin{pourtd}[Pour le TD : clustering hiérarchique avec SciPy]
+\textbf{Les deux formats d'entrée de \texttt{linkage}.} Soit une matrice de $n$ points (une ligne par point), soit le vecteur condensé des distances (section~\ref{sec:don-proximite}). Une matrice carrée de distances \emph{n'est pas} un format valide : elle serait lue comme $n$ points de dimension $n$. Il faut la convertir
+avec \texttt{squareform}.
+\begin{lstlisting}[style=pycode]
+import numpy as np
+from scipy.cluster.hierarchy import linkage, dendrogram, fcluster
+from scipy.spatial.distance import squareform
+import matplotlib.pyplot as plt
+
+# (1) à partir d'une matrice de SIMILARITÉ : conversion en distance, y compris la diagonale
+S = np.array([[1, .8, .2], [.8, 1, .4], [.2, .4, 1]])
+D = 1 - S                                   # d = 1 - s ; la diagonale devient 0
+Z = linkage(squareform(D), method="complete")   # squareform vérifie symétrie et diagonale nulle
+
+# (2) à partir de points (cas de l'étude de cas) : la distance euclidienne est calculée par SciPy
+P = np.array([[1.0, 3.6], [1.7, 3.2], [1.4, 2.1], [4.6, 3.4], [5.4, 3.0], [3.4, 0.8]])
+Z = linkage(P, method="single")             # "single", "complete", "average", "ward"
+
+dendrogram(Z, labels=["p1", "p2", "p3", "p4", "p5", "p6"])
+plt.ylabel("distance"); plt.show()
+etiquettes = fcluster(Z, t=3, criterion="maxclust")   # un numéro de cluster (1 à 3) par point
 \end{lstlisting}
-\end{minipage}\par
+\textbf{Pièges.}
+\begin{itemize}
+  \item Single link : \texttt{method="single"} ; complete link : \texttt{method="complete"}. Les hauteurs du dendrogramme sont des \emph{distances} : pour une similarité, c'est donc la conversion $1-s$ qui détermine ce qu'on lit. Les méthodes \texttt{"ward"}, \texttt{"centroid"} et \texttt{"median"} supposent des points et la distance euclidienne : ne leur donnez pas une matrice de distances arbitraires.
+  \item L'ordre des feuilles d'un dendrogramme peut différer de celui de l'énoncé sans que l'arbre soit faux : comparez les fusions et les hauteurs, non l'ordre d'affichage. Vérifiez les hauteurs sur $Z$ (colonne 2).
+  \item \texttt{labels=} reçoit la liste des noms (par exemple les pays) ; avec de nombreuses feuilles, agrandissez la figure (\texttt{plt.figure(figsize=(14, 6))}), tournez les étiquettes (\texttt{leaf\_rotation=90}) ou orientez l'arbre (\texttt{orientation="right"}). Pour comparer deux dendrogrammes (lien simple et lien complet), tracez-les dans des figures séparées (ou avec \texttt{plt.subplots(1, 2)}) avec les mêmes étiquettes.
+  \item \texttt{fcluster(Z, t=K, criterion="maxclust")} renvoie $K$ clusters ; avec \texttt{criterion="distance"}, $t$ est une hauteur de coupure. Les numéros commencent à $1$ et sont arbitraires.
+\end{itemize}
+\textbf{Valeurs de contrôle.} Sur les six points $P$ ci-dessus, le lien simple donne la matrice du tableau~\ref{tab:Z6} (dernière colonne : tailles) ; \texttt{fcluster(Z, 3, "maxclust")} regroupe $(p_1,p_2,p_3)$, $(p_4,p_5)$ et $(p_6)$.
+Sur la matrice de similarité $S$ de $3\times3$ ci-dessus, la conversion donne le vecteur condensé \texttt{[0.2, 0.8, 0.6]} ; le lien complet fusionne $\{0,1\}$ à la hauteur $0{,}2$, puis $2$ à la hauteur $0{,}8$ (le lien simple donnerait $0{,}6$ à la deuxième fusion).
+\end{pourtd}
 
 % ---------------------------------------------------------------------
 \subsection{Exercices corrigés}\label{sec:hc-exercices}
 % ---------------------------------------------------------------------
 
 \begin{exercice}{Lien simple et lien complet à la main}\label{ex:hc-liens}
-\aredi{Clustering hiérarchique sur la matrice de similarité de la table 8.1 de TSK1 : dendrogrammes (SOL ch.~8 ex.~16, repris au TD §2).}
+Cinq points d'une droite ont pour abscisses $0$, $1$, $3$, $7$ et $12$ ; on les note $a,b,c,d,e$ (distance : valeur absolue de la différence). (a) Écrivez la matrice des distances. (b) Déroulez le clustering agglomératif en lien simple puis en lien complet : fusions et hauteurs. (c) Quels clusters obtient-on pour $K=2$ ? Commentez.
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : ordre des fusions et dendrogrammes.}
+(a) Les distances sont $ab=1$, $ac=3$, $ad=7$, $ae=12$, $bc=2$, $bd=6$, $be=11$, $cd=4$, $ce=9$, $de=5$.
+(b) \emph{Lien simple} : $\{a,b\}$ à $1$ ; $c$ rejoint $\{a,b\}$ à $\min(ac,bc)=2$ ; $d$ rejoint $\{a,b,c\}$ à $\min(ad,bd,cd)=4$ ; $e$ rejoint à $\min(\ldots,de)=5$. Hauteurs : $1,2,4,5$ (effet de chaîne : les points s'enchaînent un à un).
+\emph{Lien complet} : $\{a,b\}$ à $1$ ; $c$ rejoint $\{a,b\}$ à $\max(ac,bc)=3$ (c'est plus proche que les autres paires : $cd=4$, $de=5$) ; puis $\{d,e\}$ à $5$ (contre $\max(ad,bd,cd)=7$ pour rattacher $d$ à $\{a,b,c\}$) ; enfin les deux groupes à $\max=12$. Hauteurs : $1,3,5,12$.
+(c) Pour $K=2$, le lien simple coupe la dernière fusion : $\{a,b,c,d\}$ et $\{e\}$, car $e$ n'est relié que tardivement. Le lien complet donne $\{a,b,c\}$ et $\{d,e\}$ (la dernière fusion, à $12$, est un grand saut). Les deux résultats diffèrent : le lien simple privilégie la proximité de proche en proche ($d$ est à $4$ de $c$), le lien complet le diamètre du cluster.
 \end{correction}
 
 \begin{exercice}{Choisir le lien}\label{ex:hc-choisir}
-\aredi{Pour des nuages de points donnés, quel lien donne le meilleur résultat ?}
+Quel lien (simple, complet, moyenne, Ward) recommanderiez-vous dans chaque cas ? (a) Des clusters en forme de spirales ou de croissants, avec très peu de bruit. (b) Des clusters à peu près sphériques, des valeurs aberrantes présentes. (c) On veut un arbre dont les coupures minimisent la dispersion (SSE) des clusters, sur des points euclidiens.
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : réponse justifiée.}
+(a) Lien simple : il suit les formes allongées (contiguïté) ; le peu de bruit limite l'effet de chaîne. (b) Lien complet ou moyenne de groupe (ou Ward) : plus robustes aux valeurs aberrantes, et adaptés aux clusters globulaires ; le lien simple relierait les groupes par les points intermédiaires. (c) Ward : il fusionne à chaque pas la paire qui augmente le moins la SSE, il est l'analogue hiérarchique de K-means.
 \end{correction}
 
 \begin{exercice}{Coût du clustering hiérarchique}\label{ex:hc-complexite}
-\aredi{Temps et espace pour $N$ points ; effet de la structure de données (SOL ch.~8 ex.~19).}
+On dispose de $n=10\,000$ points. (a) Combien de distances contient la matrice de proximité, et quelle mémoire occupe-t-elle en nombres de 8 octets ? (b) Estimez le nombre d'opérations d'un clustering hiérarchique en $O(n^3)$ puis en $O(n^2\log n)$. (c) Comparez avec K-means ($K=10$, $20$ itérations, dimension $2$) et concluez.
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : analyse de complexité.}
+(a) $n(n-1)/2\approx5\times10^{7}$ distances (format compact), soit $\approx 400$ Mo ; la matrice carrée complète en demanderait le double, environ $800$ Mo. (b) $n^3=10^{12}$ opérations pour la version directe ; $n^2\log_2 n\approx 10^{8}\times13{,}3\approx1{,}3\times10^{9}$ avec une file de priorité. (c) K-means calcule $nKId=10^4\times10\times20\times2=4\times10^{6}$ opérations : environ mille fois moins que $O(n^2\log n)$, et sans matrice $n\times n$. Au-delà de quelques dizaines de milliers de points, on échantillonne ou on regroupe d'abord par K-means (puis hiérarchique sur les centroïdes).
 \end{correction}
 
 % ---------------------------------------------------------------------
@@ -123,18 +455,34 @@
 
 \begin{aretenir}
 \begin{itemize}
-  \item \aredil{Dendrogramme, agglomératif et divisif.}
-  \item \aredil{Les définitions de proximité entre clusters : MIN, MAX, moyenne de groupe, Ward.}
-  \item \aredil{Complexité et limites du clustering hiérarchique.}
+  \item Le clustering hiérarchique agglomératif fusionne à chaque pas les deux clusters les plus proches et met à jour la matrice de proximité ; le résultat est un dendrogramme, qu'on coupe pour obtenir $K$ clusters.
+  \item Tout dépend de la proximité entre clusters : MIN (formes quelconques, sensible au bruit), MAX (robuste au bruit, coupe les grands clusters), moyenne de groupe (compromis), Ward (minimise l'augmentation de la SSE).
+  \item Mémoire en $O(n^2)$ et temps en $O(n^3)$ (ou $O(n^2\log n)$) : réservé aux jeux de taille modeste ; les fusions sont définitives.
+  \item Dans SciPy : \texttt{linkage} (points ou vecteur condensé), \texttt{dendrogram}, \texttt{fcluster}.
 \end{itemize}
 \end{aretenir}
 
-\aredi{Tableau récapitulatif : méthodes de lien, formule, forces et faiblesses.}
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{7.2cm}@{}}
+\toprule
+\textbf{Lien} & \textbf{Proximité de $A$ et $B$} & \textbf{Forces et faiblesses} \\
+\midrule
+Simple (MIN) & Plus courte distance entre un point de $A$ et un point de $B$ & Suit les formes non elliptiques ; sensible au bruit (chaîne) \\
+Complet (MAX) & Plus grande distance & Peu sensible au bruit ; coupe les grands clusters ; biais globulaire \\
+Moyenne de groupe & Moyenne de toutes les paires & Compromis ; biais globulaire \\
+Ward & Augmentation de la SSE à la fusion & Analogue de K-means ; points euclidiens ; biais globulaire \\
+\bottomrule
+\end{tabular}
+\caption{Comparaison des quatre définitions de proximité entre clusters.}\label{tab:hc-recap}
+\end{table}
 
 \begin{savoirfaire}
 \begin{itemize}
-  \item \aredil{Dérouler un clustering hiérarchique à la main (exercice~\ref{ex:hc-liens}).}
-  \item \aredil{Choisir un lien d'après la forme des clusters (exercice~\ref{ex:hc-choisir}).}
-  \item \aredil{Estimer le coût de l'algorithme (exercice~\ref{ex:hc-complexite}).}
+  \item Dérouler un clustering agglomératif à la main à partir d'une matrice de proximité, pour chaque lien.
+  \item Lire un dendrogramme et choisir une coupure.
+  \item Choisir le lien adapté à la forme des clusters et au bruit.
+  \item Utiliser \texttt{linkage}, \texttt{dendrogram} et \texttt{fcluster} avec le bon format d'entrée.
 \end{itemize}
 \end{savoirfaire}
