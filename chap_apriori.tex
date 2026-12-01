@@ -1,94 +1,964 @@
 % =====================================================================
 %  Chapitre « Itemsets fréquents et algorithme Apriori »
 %  Fichier importé par main.tex avec \include{chap_apriori}.
-%  Il ne contient ni préambule ni \begin{document} : les environnements
-%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
-%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
-%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
-%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
-%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
-%  Un chapitre = une \section.
-%  Sources : Diapos 102--111 ; TSK1 §6.2 et §6.5--6.6 ; TSK2 §5.2--5.3 ; HKP §6.2 ; ZM ch.~8 ; \parencite{agrawal-1994,han-2000} ; SOL ch.~6 ex.~4 à 11.
-%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+%  Il ne contient ni préambule ni \begin{document} : les environnements, styles TikZ/pgfplots, couleurs,
+%  algorithmes et listings (style pycode) sont définis dans main.tex. Un chapitre = une \section.
+%  Sources : Diapos 102--111 ; TSK1 §6.2 et §6.5--6.6 ; TSK2 §5.2--5.3 ; HKP §6.2 ; ZM ch.~8 ;
+%  \parencite{agrawal-1994,han-2000,li-2008,raschka-2018,zaharia-2016} ; SOL ch.~6 ex.~6, 7 et 10 ; TD2 (sections 1 à 3).
+%  Exemples : transactions des diapos (tableau as-transactions), table 6.2 de SOL, données des figures 6.23 et 6.24 de TSK1.
+%  Aucun exemple ne reprend les jeux de données (a) et (b) du TD ; les encadrés « Pour le TD » donnent la méthode,
+%  les pièges et des valeurs de contrôle, pas les réponses.
 % =====================================================================
 
 % =====================================================================
 \section{Itemsets fréquents et algorithme Apriori}\label{chap:apriori}
 % =====================================================================
 
-\sourcesredac{Diapos 102--111 ; TSK1 §6.2 et §6.5--6.6 ; TSK2 §5.2--5.3 ; HKP §6.2 ; ZM ch.~8 ; \parencite{agrawal-1994,han-2000} ; SOL ch.~6 ex.~4 à 11.}
-\aredi{Transition : première étape de la tâche en deux temps, trouver les itemsets fréquents sans énumérer tous les itemsets. Annoncer le plan : treillis et force brute, principe d'Apriori, algorithme, complexité, méthodes alternatives.}
+La première étape de la démarche du chapitre~\ref{chap:associations} consiste à trouver tous les itemsets fréquents. Ce chapitre
+montre comment le faire sans examiner les $2^d-1$ itemsets possibles. On présente d'abord le treillis des itemsets et l'approche par
+force brute, puis le principe d'Apriori, qui permet d'élaguer ce treillis, et l'\gls{apriori} \parencite{agrawal-1994} : ses trois
+façons de générer les candidats, le comptage du support et les facteurs qui influencent son coût. On termine par deux alternatives,
+la représentation verticale et FP-growth \parencite{han-2000}, l'algorithme qu'utilise Spark. La section~\ref{sec:ap-python}
+rassemble ce qu'il faut pour réaliser le deuxième TD.
 
 % ---------------------------------------------------------------------
-\subsection{Génération des itemsets fréquents : le treillis}\label{sec:ap-treillis}
+\subsection{Le treillis des itemsets et l'approche par force brute}\label{sec:ap-treillis}
 % ---------------------------------------------------------------------
 
-\aredi{Diapos 103--106 : treillis des itemsets, approche par force brute (chaque itemset est un candidat, comparaison à chaque transaction), complexité (nombre d'itemsets $2^d$, de candidats $M$, de transactions $N$, largeur $w$). Trois stratégies : réduire le nombre de candidats, réduire le nombre de comparaisons, réduire le nombre de transactions.}
+Les itemsets construits sur $d$ articles s'organisent en un \gls{treillis} (diapo 103, figure~\ref{fig:ap-treillis}) : l'itemset vide
+en haut, puis les $d$ itemsets d'un article, les $\binom{d}{2}$ paires, et ainsi de suite jusqu'à l'itemset qui contient tous les
+articles ; un trait relie $X$ à $X\cup\{i\}$. Le niveau $k$ contient $\binom{d}{k}$ itemsets, et le treillis $2^d-1$ itemsets non vides
+(31 pour les cinq articles de la diapo 103, 15 pour les quatre de la figure).
 
-\aredi{Figure à prévoir : treillis des itemsets sur cinq articles (diapo 103).}
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[
+  it/.style={draw=insarouge, fill=insarouge!6, rounded corners=2pt, minimum width=9mm, minimum height=5mm, inner sep=1pt,
+             font=\footnotesize},
+  inf/.style={it, fill=insarouge!40, draw=insarouge!80!black, line width=1pt},
+  elag/.style={it, draw=insagris, fill=insagris!8, text=insagris, dashed},
+  ar/.style={insagris!80, thin},
+  are/.style={insagris!60, thin, dashed}]
+  \node[it] (n) at (0,0) {$\emptyset$};
+  \node[it] (a) at (-3.3,-1.2) {a};
+  \node[it] (b) at (-1.1,-1.2) {b};
+  \node[it] (c) at (1.1,-1.2) {c};
+  \node[it] (d) at (3.3,-1.2) {d};
+  \node[inf] (ab) at (-5,-2.4) {ab};
+  \node[it] (ac) at (-3,-2.4) {ac};
+  \node[it] (ad) at (-1,-2.4) {ad};
+  \node[it] (bc) at (1,-2.4) {bc};
+  \node[it] (bd) at (3,-2.4) {bd};
+  \node[it] (cd) at (5,-2.4) {cd};
+  \node[elag] (abc) at (-3.3,-3.6) {abc};
+  \node[elag] (abd) at (-1.1,-3.6) {abd};
+  \node[it] (acd) at (1.1,-3.6) {acd};
+  \node[it] (bcd) at (3.3,-3.6) {bcd};
+  \node[elag] (abcd) at (0,-4.8) {abcd};
+  \foreach \u/\v in {n/a,n/b,n/c,n/d,a/ab,a/ac,a/ad,b/ab,b/bc,b/bd,c/ac,c/bc,c/cd,d/ad,d/bd,d/cd,
+                     ac/acd,ad/acd,bc/bcd,bd/bcd,cd/acd,cd/bcd}
+    \draw[ar] (\u) -- (\v);
+  \foreach \u/\v in {ab/abc,ab/abd,ac/abc,ad/abd,bc/abc,bd/abd,abc/abcd,abd/abcd,acd/abcd,bcd/abcd}
+    \draw[are] (\u) -- (\v);
+  \node[etiqf, left=2mm of ab] {infréquent};
+  \node[etiqf, anchor=east] at (-4.1,-4.2) {sur-ensembles\\élagués};
+\end{tikzpicture}
+\caption{Treillis des itemsets sur quatre articles $a,b,c,d$. Si $\{a,b\}$ est infréquent, tous ses sur-ensembles le sont
+(principe d'Apriori) : on peut les écarter sans compter leur support (diapo 108).}
+\label{fig:ap-treillis}
+\end{figure}
+
+\paragraph{L'approche par force brute} (diapo 104). Chaque itemset du treillis est un candidat ; on compte son support en comparant
+chaque transaction à chaque candidat. Avec $N$ transactions de largeur au plus $w$ et $M=2^d-1$ candidats, le coût est en $O(NMw)$ :
+exponentiel en $d$. Avec $d=100$ articles, il faudrait examiner $2^{100}\approx1{,}3\times10^{30}$ itemsets.
+
+\paragraph{Trois stratégies pour réduire le coût} (diapo 106) :
+\begin{itemize}
+  \item \textbf{réduire le nombre de candidats $M$} : élaguer le treillis sans compter le support de certains itemsets (principe
+        d'Apriori, section~\ref{sec:ap-principe}) ;
+  \item \textbf{réduire le nombre de comparaisons $NM$} : ranger les candidats ou les transactions dans une structure qui évite de
+        comparer chaque transaction à chaque candidat (arbre de hachage, section~\ref{sec:ap-comptage} ; arbre FP,
+        section~\ref{sec:ap-fpgrowth}) ;
+  \item \textbf{réduire le nombre de transactions $N$} : réduire les données à mesure que les itemsets grandissent (algorithme DHP,
+        représentation verticale, section~\ref{sec:ap-alternatives}).
+\end{itemize}
 
 % ---------------------------------------------------------------------
 \subsection{Le principe d'Apriori}\label{sec:ap-principe}
 % ---------------------------------------------------------------------
 
 \begin{resultat}{Principe d'Apriori}
-\aredi{Diapo 107 ; TSK1 §6.2.1 : si un itemset est fréquent, tous ses sous-ensembles le sont ; propriété d'anti-monotonie du support (SOL ch.~6 ex.~4).}
+Si un itemset est fréquent, tous ses sous-ensembles sont fréquents. De façon équivalente : si un itemset est infréquent, tous ses
+sur-ensembles sont infréquents (diapo 107 ; TSK1 §6.2.1). Le principe découle d'une propriété du support :
+\[ \forall X,Y\quad X\subseteq Y \;\Longrightarrow\; s(X)\geq s(Y). \]
+Le support d'un itemset ne dépasse jamais celui de ses sous-ensembles : on dit que le support est \emph{anti-monotone}.
 \end{resultat}
 
-\aredi{Diapos 108--109 : illustration de l'élagage du treillis sur la table de transactions de la diapo 101 (articles Bread, Coke, Milk, Beer, Diaper, Eggs ; support minimum 3).}
+\paragraph{Preuve.} Si $X\subseteq Y$, toute transaction qui contient $Y$ contient aussi $X$ :
+$\{t\in T : Y\subseteq t\}\subseteq\{t\in T : X\subseteq t\}$, donc $\sigma(Y)\leq\sigma(X)$. Si $Y$ est fréquent,
+$s(X)\geq s(Y)\geq\mathit{minsup}$ et $X$ est fréquent.
+
+Plus généralement, une mesure $f$ définie sur les itemsets est \emph{monotone} si $X\subseteq Y\Rightarrow f(X)\leq f(Y)$, et
+\emph{anti-monotone} si $X\subseteq Y\Rightarrow f(X)\geq f(Y)$. L'\gls{antimonotonie} du support est ce qui rend possible
+l'\emph{élagage fondé sur le support} (\emph{support-based pruning}) : dès qu'un itemset est reconnu infréquent, on écarte tout le
+sous-treillis de ses sur-ensembles sans compter leur support (figure~\ref{fig:ap-treillis}). Toutes les mesures n'ont pas cette
+propriété : la confiance d'une règle, par exemple, n'est pas anti-monotone en général (chapitre~\ref{chap:regles}).
+
+\paragraph{Exemple} (diapo 109 ; TSK1 fig.~6.5). Sur les transactions du tableau~\ref{tab:as-transactions}, avec un support minimum de
+3 transactions ($\mathit{minsup}=0{,}6$), le tableau~\ref{tab:ap-diapo109} déroule l'élagage niveau par niveau. Coke (2) et Eggs (1)
+sont infréquents : aucun candidat de taille 2 ne les contient. Sur les six paires d'articles fréquents, $\{\text{Beer},\text{Bread}\}$
+et $\{\text{Beer},\text{Milk}\}$ sont infréquentes ; au niveau 3, seul $\{\text{Bread},\text{Diaper},\text{Milk}\}$ a toutes ses paires
+fréquentes. Sans élagage, on compterait tous les itemsets jusqu'à la taille 3, soit $\binom{6}{1}+\binom{6}{2}+\binom{6}{3}=6+15+20=41$
+candidats ; avec l'élagage, on n'en compte que $6+6+1=13$, soit $68\,\%$ de moins.
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}lc@{\hspace{1cm}}lc@{\hspace{1cm}}lc@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{1-itemsets}} & \multicolumn{2}{l}{\textbf{2-itemsets}} & \multicolumn{2}{l@{}}{\textbf{3-itemsets}} \\
+\cmidrule(r{8mm}){1-2}\cmidrule(r{8mm}){3-4}\cmidrule{5-6}
+Beer & 3 & $\{\text{Beer},\text{Bread}\}$ & \textcolor{insarouge}{2} & $\{\text{Bread},\text{Diaper},\text{Milk}\}$ & \textcolor{insarouge}{2} \\
+Bread & 4 & $\{\text{Beer},\text{Diaper}\}$ & 3 & & \\
+Coke & \textcolor{insarouge}{2} & $\{\text{Beer},\text{Milk}\}$ & \textcolor{insarouge}{2} & & \\
+Diaper & 4 & $\{\text{Bread},\text{Diaper}\}$ & 3 & & \\
+Eggs & \textcolor{insarouge}{1} & $\{\text{Bread},\text{Milk}\}$ & 3 & & \\
+Milk & 4 & $\{\text{Diaper},\text{Milk}\}$ & 3 & & \\
+\bottomrule
+\end{tabular}
+\caption{Candidats comptés et leur nombre de transactions (diapo 109), avec un support minimum de 3 ; en rouge, les candidats
+infréquents. Il n'y a aucun 3-itemset fréquent : on obtient 4 itemsets fréquents de taille 1 et 4 de taille 2.}
+\label{tab:ap-diapo109}
+\end{table}
+
+\begin{remarque}[Une erreur dans la diapo 109 et dans le livre]
+La diapo 109 et la figure~6.5 de TSK1 donnent un compte de 3 pour $\{\text{Bread},\text{Diaper},\text{Milk}\}$. Cet itemset
+n'apparaît que dans les transactions 4 et 5 : son compte est 2, et il est infréquent. L'affichage attendu dans le TD
+(« Bread,Diapers,Milk 2 I ») est correct.
+\end{remarque}
 
 % ---------------------------------------------------------------------
 \subsection{L'algorithme Apriori}\label{sec:ap-algo}
 % ---------------------------------------------------------------------
 
-\aredi{Diapo 110 ; TSK1 §6.2.2--6.2.4 \parencite{agrawal-1994} : $k=1$ ; générer les candidats de taille $k+1$ à partir des fréquents de taille $k$ ; élaguer ; compter le support ; répéter.}
+L'algorithme Apriori \parencite{agrawal-1994} applique ce principe niveau par niveau (diapo 110). On note $C_k$ l'ensemble des
+\glspl{candidat} de taille $k$ et $F_k$ l'ensemble des itemsets fréquents de taille $k$.
+\begin{enumerate}
+  \item Compter le support de chaque article ($k=1$) et garder les articles fréquents : $F_1$.
+  \item Répéter jusqu'à ce qu'aucun nouvel itemset fréquent ne soit trouvé :
+  \begin{itemize}
+    \item générer les candidats de taille $k$ à partir des itemsets fréquents de taille $k-1$ ;
+    \item élaguer les candidats qui contiennent un sous-ensemble de taille $k-1$ infréquent ;
+    \item compter le support des candidats restants en parcourant les données ;
+    \item éliminer les candidats infréquents : il reste $F_k$.
+  \end{itemize}
+\end{enumerate}
 
 \begin{algorithm}[!ht]
-\caption{Génération des itemsets fréquents (Apriori)}\label{alg:ap-freq}
+\caption{Génération des itemsets fréquents d'Apriori (d'après TSK1, algorithme 6.1)}\label{alg:ap-freq}
 \begin{algorithmic}[1]
-\State \aredil{Pseudo-code : boucle sur $k$, génération de candidats, élagage, comptage du support.}
+\Require transactions $T$ ($N$ transactions sur les articles $I$), seuil \texttt{minsup}
+\Ensure les itemsets fréquents et leurs supports
+\State $k\gets1$
+\State $F_1\gets\bigl\{\{i\} : i\in I,\ \sigma(\{i\})\geq N\times\mathit{minsup}\bigr\}$ \Comment{une lecture des données}
+\Repeat
+  \State $k\gets k+1$
+  \State $C_k\gets$ \textsc{Générer}$(F_{k-1})$ \Comment{section~\ref{sec:ap-candidats}}
+  \State $C_k\gets$ \textsc{Élaguer}$(C_k,F_{k-1})$ \Comment{candidats étiquetés N}
+  \ForAll{transaction $t\in T$}
+    \State $C_t\gets\{c\in C_k : c\subseteq t\}$ \Comment{section~\ref{sec:ap-comptage}}
+    \ForAll{$c\in C_t$}
+      \State $\sigma(c)\gets\sigma(c)+1$
+    \EndFor
+  \EndFor
+  \State $F_k\gets\{c\in C_k : \sigma(c)\geq N\times\mathit{minsup}\}$ \Comment{étiquettes F et I}
+\Until{$F_k=\emptyset$}
+\State \Return $\bigcup_k F_k$
 \end{algorithmic}
 \end{algorithm}
 
-\aredi{Génération et élagage des candidats : méthodes $F_{k-1}\times F_1$ et $F_{k-1}\times F_{k-1}$ (SOL ch.~6 ex.~7 et 8). Comptage du support : arbre de hachage (SOL ch.~6 ex.~9 et 10).}
+L'algorithme~\ref{alg:ap-freq} sépare la génération et l'élagage, que TSK1 regroupe dans une seule fonction \emph{apriori-gen}. Il a
+deux caractéristiques (TSK1 §6.2.2) :
+\begin{itemize}
+  \item il est \textbf{par niveaux} (\emph{level-wise}) : il parcourt le treillis un niveau à la fois, des 1-itemsets jusqu'à la
+        taille maximale $k_{\max}$ d'un itemset fréquent ; il lit donc les données $k_{\max}+1$ fois ;
+  \item il suit une stratégie \textbf{générer puis tester} (\emph{generate-and-test}) : à chaque niveau, il produit des candidats à
+        partir des itemsets fréquents du niveau précédent, puis compte leur support et le compare au seuil.
+\end{itemize}
 
-\aredi{Exemple pas à pas à prévoir : table de transactions, ensembles $C_k$ et $F_k$.}
+\begin{definition}{Étiquettes des candidats (vocabulaire du TD)}
+Chaque itemset candidat reçoit une étiquette :
+\begin{itemize}
+  \item \textbf{F} : itemset fréquent, après comptage de son support ;
+  \item \textbf{I} : itemset infréquent, décidé après comptage de son support ;
+  \item \textbf{N} : itemset généré puis élagué sans compter son support, parce qu'il contient un itemset déjà connu comme
+        infréquent (principe d'Apriori).
+\end{itemize}
+Le gain de l'élagage, c'est le nombre de candidats N : leur support n'est jamais calculé.
+\end{definition}
+
+Sur les transactions du tableau~\ref{tab:as-transactions} avec $\mathit{minsup}=0{,}6$, on obtient : au niveau 1, quatre F et deux I
+(Coke, Eggs) ; au niveau 2, quatre F et deux I ; au niveau 3, un seul candidat compté, étiqueté I ; $F_3=\emptyset$ et l'algorithme
+s'arrête avec 8 itemsets fréquents (tableau~\ref{tab:ap-diapo109}). Le nombre de candidats étiquetés N dépend de la méthode de
+génération : c'est l'objet de la section suivante.
+
+% ---------------------------------------------------------------------
+\subsection{Générer et élaguer les candidats}\label{sec:ap-candidats}
+% ---------------------------------------------------------------------
+
+Une bonne méthode de génération doit satisfaire trois exigences (TSK1 §6.2.3) :
+\begin{enumerate}
+  \item \textbf{être complète} : tout itemset fréquent de taille $k$ doit figurer parmi les candidats, sinon il serait perdu ;
+  \item \textbf{ne pas produire deux fois le même candidat}, ce qui fausserait le compte ou ferait du travail inutile ;
+  \item \textbf{éviter les candidats inutiles}, c'est-à-dire ceux dont un sous-ensemble est infréquent.
+\end{enumerate}
+
+\paragraph{L'élagage.} Un candidat $X=\{i_1,\dots,i_k\}$ est élagué (étiquette N) si l'un de ses $k$ sous-ensembles de taille $k-1$,
+$X\setminus\{i_j\}$, n'appartient pas à $F_{k-1}$. Avec $F_{k-1}$ rangé dans une table de hachage (un ensemble Python), le test coûte
+$O(k)$ par candidat. Si $m$ de ces sous-ensembles ont servi à fabriquer $X$, on sait déjà qu'ils sont fréquents : il reste $k-m$ tests.
+Tester les seuls sous-ensembles de taille $k-1$ suffit : si $X$ contient un itemset infréquent $Y$ d'une taille quelconque, tout
+sous-ensemble $Z$ de taille $k-1$ tel que $Y\subseteq Z\subset X$ est infréquent (anti-monotonie), donc absent de $F_{k-1}$.
+
+\subsubsection{Méthode par force brute}
+
+Tous les $k$-itemsets formés sur les $d$ articles sont candidats : il y en a $\binom{d}{k}$ au niveau $k$ (TSK1 fig.~6.6). La
+génération est immédiate, mais l'élagage doit examiner chaque candidat, pour un coût total
+\[ O\Bigl(\sum_{k=1}^{d}k\binom{d}{k}\Bigr)=O\bigl(d\cdot2^{d-1}\bigr). \]
+La méthode est complète et ne produit pas de doublon, mais la plupart de ses candidats sont inutiles : sur les transactions du
+tableau~\ref{tab:as-transactions}, elle génère 15 candidats de taille 2 (dont 9 contiennent Coke ou Eggs) et 20 de taille 3, dont 19
+sont élagués.
+
+\subsubsection{Méthode $F_{k-1}\times F_1$}
+
+On complète chaque itemset fréquent de taille $k-1$ par un article fréquent qu'il ne contient pas (TSK1 fig.~6.7). La méthode est
+complète : un $k$-itemset fréquent $X$ s'écrit $(X\setminus\{i\})\cup\{i\}$, où $X\setminus\{i\}$ et $\{i\}$ sont fréquents par
+anti-monotonie. Elle produit $O(|F_{k-1}|\times|F_1|)$ candidats au niveau $k$, pour un coût total
+$O\bigl(\sum_k k\,|F_{k-1}|\,|F_1|\bigr)$.
+
+\paragraph{Doublons.} Le candidat $\{\text{Bread},\text{Diaper},\text{Milk}\}$ s'obtient de trois façons :
+$\{\text{Bread},\text{Diaper}\}$ complété par Milk, $\{\text{Bread},\text{Milk}\}$ par Diaper, ou $\{\text{Diaper},\text{Milk}\}$ par
+Bread. Deux solutions :
+\begin{itemize}
+  \item ranger les candidats dans un ensemble, qui élimine les doublons ; sur l'exemple, on obtient au niveau 3 les quatre candidats
+        de la figure~6.7 de TSK1 : $\{\text{Beer},\text{Bread},\text{Diaper}\}$, $\{\text{Beer},\text{Bread},\text{Milk}\}$,
+        $\{\text{Beer},\text{Diaper},\text{Milk}\}$ et $\{\text{Bread},\text{Diaper},\text{Milk}\}$ ;
+  \item ne compléter un itemset $X$ que par des articles plus grands, dans l'ordre lexicographique, que tous ceux de $X$. Chaque
+        candidat n'est alors produit qu'une fois, à partir de ses $k-1$ premiers articles : on n'obtient plus au niveau 3 que
+        $\{\text{Beer},\text{Diaper},\text{Milk}\}$ et $\{\text{Bread},\text{Diaper},\text{Milk}\}$.
+\end{itemize}
+Les deux variantes trouvent les mêmes itemsets fréquents. Elles produisent encore des candidats inutiles :
+$\{\text{Beer},\text{Diaper},\text{Milk}\}$ est élagué, car $\{\text{Beer},\text{Milk}\}$ est infréquent. Une heuristique en écarte
+une partie : chaque article d'un $k$-itemset fréquent appartient à au moins $k-1$ itemsets fréquents de taille $k-1$. Ici Beer
+n'apparaît que dans un seul 2-itemset fréquent, donc aucun 3-itemset contenant Beer ne peut être fréquent.
+
+\subsubsection{Méthode $F_{k-1}\times F_{k-1}$}
+
+C'est la méthode d'Apriori \parencite{agrawal-1994}. Les articles de chaque itemset sont rangés dans un ordre fixé (l'ordre
+lexicographique). Deux itemsets fréquents $A=\{a_1,\dots,a_{k-1}\}$ et $B=\{b_1,\dots,b_{k-1}\}$ sont fusionnés s'ils ont les mêmes
+$k-2$ premiers articles :
+\[ a_i=b_i \ \text{pour}\ i=1,\dots,k-2 \qquad\text{et}\qquad a_{k-1}<b_{k-1}, \]
+ce qui donne le candidat $\{a_1,\dots,a_{k-2},a_{k-1},b_{k-1}\}$.
+\begin{itemize}
+  \item \textbf{Complète.} Si $X=\{x_1<\dots<x_k\}$ est fréquent, $X\setminus\{x_k\}$ et $X\setminus\{x_{k-1}\}$ sont fréquents et ont
+        les mêmes $k-2$ premiers articles : leur fusion produit $X$.
+  \item \textbf{Sans doublon.} $X$ ne peut provenir que de ces deux itemsets.
+  \item \textbf{Élagage réduit.} Les deux itemsets fusionnés sont fréquents : il reste à tester les $k-2$ autres sous-ensembles.
+\end{itemize}
+Sur l'exemple (figure~\ref{fig:ap-fusion}), seuls $\{\text{Bread},\text{Diaper}\}$ et $\{\text{Bread},\text{Milk}\}$ ont le même
+premier article : on obtient l'unique candidat $\{\text{Bread},\text{Diaper},\text{Milk}\}$. $\{\text{Beer},\text{Diaper}\}$ et
+$\{\text{Diaper},\text{Milk}\}$ ne sont pas fusionnés, et c'est sans perte : si $\{\text{Beer},\text{Diaper},\text{Milk}\}$ était
+fréquent, $\{\text{Beer},\text{Milk}\}$ le serait aussi et serait fusionné avec $\{\text{Beer},\text{Diaper}\}$. Chaque fusion coûte au
+plus $k-2$ comparaisons, et le coût total est compris entre $\sum_k(k-2)\,|C_k|$ et $\sum_k(k-2)\,|F_{k-1}|^2$ (TSK1 §6.2.5).
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[node distance=5mm and 9mm, font=\footnotesize,
+  liste/.style={draw=insagris, fill=insagris!6, rounded corners=2pt, align=left, inner sep=4pt}]
+  \node[liste] (f2) {%
+    \textbf{$F_2$} (ordre lexicographique)\\[2pt]
+    $\{\text{Beer},\text{Diaper}\}$\\
+    \textcolor{insarouge}{$\{\text{Bread},\text{Diaper}\}$}\\
+    \textcolor{insarouge}{$\{\text{Bread},\text{Milk}\}$}\\
+    $\{\text{Diaper},\text{Milk}\}$};
+  \node[liste, right=of f2] (c3) {%
+    \textbf{Fusion}\\[2pt]
+    même premier article (Bread) :\\
+    $\{\text{Bread},\text{Diaper},\text{Milk}\}$};
+  \node[liste, right=of c3] (el) {%
+    \textbf{Élagage}\\[2pt]
+    reste à tester $\{\text{Diaper},\text{Milk}\}$ :\\
+    il est dans $F_2$, on compte};
+  \draw[fluxr] (f2) -- (c3);
+  \draw[fluxr] (c3) -- (el);
+\end{tikzpicture}
+\caption{Méthode $F_{k-1}\times F_{k-1}$ sur les 2-itemsets fréquents des transactions du tableau~\ref{tab:as-transactions}.}
+\label{fig:ap-fusion}
+\end{figure}
+
+Le tableau~\ref{tab:ap-methodes} compare les trois méthodes sur cet exemple. Il montre ce que garantit le résultat suivant.
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+& \multicolumn{4}{c}{\textbf{Niveau 2}} & \multicolumn{4}{c@{}}{\textbf{Niveau 3}} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+\textbf{Méthode} & générés & N & comptés & F & générés & N & comptés & F \\
+\midrule
+Force brute & 15 & 9 & 6 & 4 & 20 & 19 & 1 & 0 \\
+$F_{k-1}\times F_1$ (ensemble) & 6 & 0 & 6 & 4 & 4 & 3 & 1 & 0 \\
+$F_{k-1}\times F_1$ (lexicographique) & 6 & 0 & 6 & 4 & 2 & 1 & 1 & 0 \\
+$F_{k-1}\times F_{k-1}$ & 6 & 0 & 6 & 4 & 1 & 0 & 1 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Candidats générés, élagués (N), comptés et fréquents (F) par chaque méthode, sur les transactions du
+tableau~\ref{tab:as-transactions} avec $\mathit{minsup}=0{,}6$. Au niveau 1, les six articles sont comptés.}
+\label{tab:ap-methodes}
+\end{table}
+
+\begin{resultat}{Les trois méthodes comptent les mêmes candidats}
+Soit $P_k$ l'ensemble des $k$-itemsets dont tous les sous-ensembles de taille $k-1$ sont dans $F_{k-1}$. Après élagage, chacune des
+trois méthodes garde exactement $P_k$. Elles comptent donc le support des mêmes candidats, trouvent les mêmes $F_k$ et affichent les
+mêmes lignes I et F ; elles ne diffèrent que par les candidats N, c'est-à-dire par le temps passé à générer et à élaguer.
+\end{resultat}
+
+\paragraph{Preuve.} L'élagage ne garde que des éléments de $P_k$. Il reste à voir que chaque méthode génère tout $P_k$ ; les arguments
+de complétude ci-dessus n'utilisent que le fait que les sous-ensembles de taille $k-1$ sont dans $F_{k-1}$. Soit
+$X=\{x_1<\dots<x_k\}\in P_k$. La force brute génère tous les $k$-itemsets. $X\setminus\{x_k\}\in F_{k-1}$ et $\{x_k\}$ est fréquent,
+car il est inclus dans un itemset de $F_{k-1}$ ($k\geq2$) : $F_{k-1}\times F_1$ génère $X$, y compris dans sa variante lexicographique.
+Enfin $X\setminus\{x_k\}$ et $X\setminus\{x_{k-1}\}$ sont dans $F_{k-1}$ et ont les mêmes $k-2$ premiers articles :
+$F_{k-1}\times F_{k-1}$ génère $X$.
+
+% ---------------------------------------------------------------------
+\subsection{Compter le support des candidats}\label{sec:ap-comptage}
+% ---------------------------------------------------------------------
+
+Le comptage est la seule étape qui lit les données (TSK1 §6.2.4). Trois approches :
+\begin{itemize}
+  \item \textbf{Comparer chaque transaction à chaque candidat.} Pour chaque transaction $t$ et chaque candidat $c$, on teste
+        $c\subseteq t$, en $O(k)$ si $t$ est rangée dans un ensemble. Le coût d'un niveau est en $O(N\,|C_k|\,k)$. C'est la méthode
+        naïve, que le TD autorise.
+  \item \textbf{Énumérer les sous-ensembles de chaque transaction.} Une transaction de largeur $|t|$ contient $\binom{|t|}{k}$
+        itemsets de taille $k$ ; on les énumère et on incrémente le compte de ceux qui sont des candidats (recherche dans un
+        dictionnaire). Le coût d'un niveau est en $O\bigl(N\binom{w}{k}\bigr)$, intéressant quand les transactions sont courtes et les
+        candidats nombreux. Pour $t=\{1,2,3,5,6\}$ et $k=3$, on énumère dans l'ordre $\{1,2,3\}$, $\{1,2,5\}$, $\{1,2,6\}$,
+        $\{1,3,5\}$, $\{1,3,6\}$, $\{1,5,6\}$, $\{2,3,5\}$, $\{2,3,6\}$, $\{2,5,6\}$, $\{3,5,6\}$ : on fixe le premier article (1, 2 ou
+        3, puisqu'il en faut deux après lui), puis le deuxième parmi ceux qui suivent, puis le troisième (TSK1 fig.~6.9).
+  \item \textbf{Ranger les candidats dans un arbre de hachage}, pour ne comparer une transaction qu'aux candidats qui peuvent y être
+        contenus. C'est la structure de l'Apriori original.
+\end{itemize}
+
+\paragraph{L'arbre de hachage.} Chaque nœud interne de profondeur $p$ répartit les candidats entre ses fils selon une fonction de hachage
+appliquée à leur $(p+1)$\textsuperscript{e} article ; les feuilles contiennent les candidats. On insère un candidat en hachant
+successivement ses articles jusqu'à atteindre une feuille. Une feuille de profondeur inférieure à $k$ qui contient déjà
+\texttt{maxsize} candidats devient un nœud interne, et ses candidats sont répartis entre ses fils ; à la profondeur $k$, on insère sans
+limite (SOL ch.~6 ex.~10). La figure~\ref{fig:ap-hashtree} montre l'arbre obtenu en insérant, dans cet ordre, les candidats
+$\{1,2,3\}$, $\{1,2,6\}$, $\{1,3,4\}$, $\{2,3,4\}$, $\{2,4,5\}$, $\{3,4,6\}$ et $\{4,5,6\}$, avec \texttt{maxsize} $=2$ et une
+fonction qui envoie les articles impairs à gauche et les articles pairs à droite : 4 nœuds internes et 5 feuilles.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[
+  interne/.style={circle, draw=insagris, fill=insagris!20, minimum size=4mm, inner sep=0pt},
+  feuille/.style={draw=insarouge, fill=white, rounded corners=2pt, font=\scriptsize, align=center, inner sep=2pt},
+  vue/.style={feuille, fill=insarouge!22, line width=0.9pt},
+  ar/.style={thick, insagris},
+  hl/.style={font=\tiny, text=insagris, fill=white, inner sep=1pt}]
+  \node[interne] (r) at (0,0) {};
+  \node[interne] (g) at (-2.4,-1.1) {};
+  \node[interne] (d) at (2.4,-1.1) {};
+  \node[vue] (gg) at (-3.6,-2.4) {L1\\$\{1,3,4\}$};
+  \node[interne] (gd) at (-1.2,-2.2) {};
+  \node[vue] (gdg) at (-2.1,-3.5) {L2\\$\{1,2,3\}$};
+  \node[vue] (gdd) at (-0.3,-3.5) {L3\\$\{1,2,6\}$\\$\{3,4,6\}$};
+  \node[vue] (dg) at (1.6,-2.5) {L4\\$\{2,3,4\}$\\$\{4,5,6\}$};
+  \node[feuille] (dd) at (3.3,-2.4) {L5\\$\{2,4,5\}$};
+  \draw[ar] (r) -- node[hl, above left] {impair} (g);
+  \draw[ar] (r) -- node[hl, above right] {pair} (d);
+  \draw[ar] (g) -- node[hl, left] {impair} (gg);
+  \draw[ar] (g) -- node[hl, right] {pair} (gd);
+  \draw[ar] (gd) -- node[hl, left] {impair} (gdg);
+  \draw[ar] (gd) -- node[hl, right] {pair} (gdd);
+  \draw[ar] (d) -- node[hl, left] {impair} (dg);
+  \draw[ar] (d) -- node[hl, right] {pair} (dd);
+  \node[etiqf, anchor=west] at (4.6,0) {racine : on hache le 1\textsuperscript{er} article};
+  \node[etiqf, anchor=west] at (4.6,-1.1) {profondeur 1 : le 2\textsuperscript{e} article};
+  \node[etiqf, anchor=west] at (4.6,-2.2) {profondeur 2 : le 3\textsuperscript{e} article};
+\end{tikzpicture}
+\caption{Arbre de hachage de sept candidats de taille 3 (SOL ch.~6 ex.~10). En rouge, les feuilles visitées pour la transaction
+$t=\{1,2,3,5,6\}$.}
+\label{fig:ap-hashtree}
+\end{figure}
+
+\paragraph{Parcours d'une transaction.} Pour $t=\{1,2,3,5,6\}$, on hache à la racine chaque premier article possible (1, 2 ou 3).
+Depuis le fils gauche (préfixe 1), on hache le deuxième article parmi ceux qui suivent (2, 3 ou 5) : 3 et 5 mènent à la feuille L1, 2
+au nœud interne suivant, où le troisième article (3, 5 ou 6) mène à L2 ou à L3. Le préfixe 2 mène à L4 par 3 ou 5, et le préfixe 3 à
+L1 par 5. On visite donc les feuilles L1 à L4, pas L5, et on compare $t$ à leurs 6 candidats au lieu de 7 : on trouve que $t$ contient
+$\{1,2,3\}$ et $\{1,2,6\}$. Le gain est modeste sur un si petit arbre ; avec des milliers de candidats, une transaction ne visite
+qu'une petite partie des feuilles. Une même feuille peut être atteinte par plusieurs chemins (L1 l'est par les préfixes 1--3, 1--5
+et 3--5) : il faut la traiter une seule fois par transaction, sinon un candidat serait compté plusieurs fois.
 
 % ---------------------------------------------------------------------
 \subsection{Facteurs qui influencent la complexité}\label{sec:ap-complexite}
 % ---------------------------------------------------------------------
 
-\aredi{Diapo 111 ; TSK1 §6.2.5 : choix du seuil de support, nombre d'articles, nombre de transactions, largeur moyenne des transactions.}
+Quatre facteurs pèsent sur le temps de calcul d'Apriori (diapo 111 ; TSK1 §6.2.5) :
+\begin{itemize}
+  \item \textbf{le seuil \texttt{minsup}} : plus il est bas, plus il y a d'itemsets fréquents, donc de candidats aux niveaux suivants,
+        et plus les itemsets fréquents peuvent être longs, ce qui ajoute des niveaux, donc des lectures des données ;
+  \item \textbf{le nombre d'articles $d$} : il faut stocker plus de comptes, et si le nombre d'articles fréquents augmente aussi, le
+        nombre de candidats et le coût des lectures augmentent ;
+  \item \textbf{le nombre de transactions $N$} : Apriori lit toutes les données à chaque niveau, donc le temps de comptage croît avec
+        $N$ ;
+  \item \textbf{la largeur moyenne des transactions $w$} : des transactions plus larges contiennent plus de sous-ensembles, donc des
+        itemsets fréquents plus longs et plus de parcours de l'arbre de hachage par transaction.
+\end{itemize}
+
+\paragraph{Coût de chaque étape} (TSK1 §6.2.5). Les 1-itemsets fréquents coûtent $O(Nw)$. La génération des candidats par fusion coûte
+entre $\sum_k(k-2)|C_k|$ et $\sum_k(k-2)|F_{k-1}|^2$, et l'élagage $O\bigl(\sum_k k(k-2)|C_k|\bigr)$. Le comptage coûte
+$O\bigl(N\sum_k\binom{w}{k}\alpha_k\bigr)$, où $\alpha_k$ est le coût de mise à jour du compte d'un candidat de taille $k$.
+
+\begin{pointcle}
+La génération et l'élagage ne lisent pas les données : leur coût ne dépend pas de $N$. Le comptage est proportionnel à $N$ et, d'après
+le résultat de la section~\ref{sec:ap-candidats}, il est le même pour les trois méthodes. Le temps d'exécution s'écrit donc à peu près
+$a+b\,N$, avec la même pente $b$ pour toutes les méthodes : elles ne diffèrent que par la constante $a$.
+\end{pointcle}
+
+La figure~\ref{fig:ap-decomposition} illustre cette décomposition. L'écart entre la force brute et les deux autres méthodes vient des
+$\binom{d}{k}-|P_k|$ candidats qu'elle génère et élague en plus : il est négligeable quand $d$ est petit ou quand presque tous les
+itemsets sont fréquents ; il devient grand quand il y a beaucoup d'articles mais peu d'itemsets fréquents, surtout si l'algorithme
+atteint les niveaux 3 et plus, où $\binom{d}{k}$ explose.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=7.5cm, height=5cm, axis lines=left, axis line style={insagris}, xmin=0, xmax=10, ymin=0, ymax=10,
+  xtick=\empty, ytick=\empty, xlabel={Nombre de transactions $N$}, ylabel={Temps}, label style={font=\footnotesize},
+  legend style={font=\scriptsize, draw=none, fill=none, at={(0.02,0.98)}, anchor=north west}, legend cell align=left, clip=false]
+  \addplot[clA, thick, domain=0:10] {3.2+0.6*x}; \addlegendentry{force brute}
+  \addplot[clB, thick, domain=0:10] {1+0.6*x}; \addlegendentry{$F_{k-1}\times F_{k-1}$}
+  \draw[insagris] (axis cs:3,2.8) -- (axis cs:5,2.8) -- (axis cs:5,4);
+  \node[font=\scriptsize, text=insagris, align=center, anchor=north] at (axis cs:4.3,2.7) {pente : comptage,\\la même pour les deux};
+  \draw[<->, insagris, thick] (axis cs:9,6.4) -- (axis cs:9,8.6);
+  \node[font=\scriptsize, text=insagris, align=left, anchor=west] at (axis cs:9.2,7.5) {génération et élagage\\en plus : ne dépend\\pas de $N$};
+\end{axis}
+\end{tikzpicture}
+\caption{Schéma de principe (sans données) : le temps d'Apriori en fonction de $N$, pour deux méthodes de génération.}
+\label{fig:ap-decomposition}
+\end{figure}
 
 % ---------------------------------------------------------------------
-\subsection{Pour aller plus loin : méthodes alternatives et FP-growth}\label{sec:ap-fpgrowth}
+\subsection{Pour aller plus loin : d'autres parcours du treillis}\label{sec:ap-alternatives}
 % ---------------------------------------------------------------------
 
-\aredi{Complément. TSK1 §6.5--6.6 ; HKP §6.2.4 : parcours du treillis, représentation verticale (Eclat) ; arbre FP et algorithme FP-growth \parencite{han-2000}.}
+Apriori parcourt le treillis du général au particulier, en largeur, sur des transactions rangées ligne par ligne. Chacun de ces choix
+a des alternatives (TSK1 §6.5) :
+\begin{itemize}
+  \item \textbf{sens du parcours} : du général au particulier (Apriori), du particulier au général, utile quand les itemsets fréquents
+        maximaux sont longs (données denses, chapitre~\ref{chap:regles}), ou dans les deux sens à la fois ;
+  \item \textbf{classes d'équivalence} : on découpe le treillis en sous-treillis traités séparément, par exemple les itemsets qui
+        partagent un même préfixe, ou un même suffixe comme dans FP-growth ;
+  \item \textbf{largeur ou profondeur} : un parcours en profondeur atteint vite les itemsets fréquents longs, ce qui aide à trouver
+        les itemsets maximaux ;
+  \item \textbf{représentation des données} : horizontale (une ligne par transaction) ou verticale (une liste de transactions par
+        article).
+\end{itemize}
+
+\paragraph{Représentation verticale.} À chaque article, on associe sa \emph{TID-list}, l'ensemble des numéros des transactions qui le
+contiennent (tableau~\ref{tab:ap-vertical}). Le support d'un itemset est la taille de l'intersection des TID-lists de deux de ses
+sous-ensembles : $\mathrm{TID}(\{a,b\})=\mathrm{TID}(a)\cap\mathrm{TID}(b)=\{1,5,7,8\}$, donc $\sigma(\{a,b\})=4$. On ne relit plus
+les données : les TID-lists des $k$-itemsets s'obtiennent à partir de celles des $(k-1)$-itemsets. En revanche, les TID-lists
+peuvent être trop grosses pour tenir en mémoire. L'algorithme Eclat suit ce principe avec un parcours en profondeur
+\parencite{zaki-2020}.
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}cl@{\hspace{1.5cm}}cl@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{Horizontale}} & \multicolumn{2}{l@{}}{\textbf{Verticale}} \\
+\cmidrule(r{1.2cm}){1-2}\cmidrule{3-4}
+TID & Articles & Article & TID-list \\
+\midrule
+1 & a, b, e & a & 1, 4, 5, 6, 7, 8, 9 \\
+2 & b, c, d & b & 1, 2, 5, 7, 8, 10 \\
+3 & c, e & c & 2, 3, 4, 5, 8, 9 \\
+4 & a, c, d & d & 2, 4, 5, 9 \\
+5 & a, b, c, d & e & 1, 3, 6 \\
+6 & a, e & & \\
+7 & a, b & & \\
+8 & a, b, c & & \\
+9 & a, c, d & & \\
+10 & b & & \\
+\bottomrule
+\end{tabular}
+\caption{Les mêmes dix transactions en représentation horizontale et verticale (TSK1 fig.~6.23).}
+\label{tab:ap-vertical}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{L'algorithme FP-growth}\label{sec:ap-fpgrowth}
+% ---------------------------------------------------------------------
+
+\Gls{fpgrowth} \parencite{han-2000} trouve les itemsets fréquents sans générer de candidats. Il comprime les données dans un
+\emph{arbre FP} (\emph{frequent pattern tree}), puis extrait les itemsets fréquents directement de cet arbre, en traitant séparément
+les itemsets qui se terminent par un même article (TSK1 §6.6).
+
+\paragraph{Construire l'arbre FP.} Deux lectures des données suffisent.
+\begin{enumerate}
+  \item Compter le support de chaque article, écarter les articles infréquents et ranger les autres par support décroissant.
+  \item Insérer chaque transaction, articles rangés dans cet ordre, comme un chemin depuis la racine : les transactions qui
+        commencent de la même façon partagent le même début de chemin, et chaque nœud porte le nombre de transactions qui passent par
+        lui. Des liens relient les nœuds d'un même article, pour retrouver vite tous ses chemins.
+\end{enumerate}
+La figure~\ref{fig:ap-fptree} montre l'arbre des dix transactions $\{a,b\}$, $\{b,c,d\}$, $\{a,c,d,e\}$, $\{a,d,e\}$, $\{a,b,c\}$,
+$\{a,b,c,d\}$, $\{a\}$, $\{a,b,c\}$, $\{a,b,d\}$, $\{b,c,e\}$ (TSK1 fig.~6.24). L'ordre des supports est $a$ (8), $b$ (7), $c$ (6),
+$d$ (5), $e$ (3). Plus les transactions partagent de préfixes, plus l'arbre est petit.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[
+  fp/.style={draw=insagris, fill=white, rounded corners=3pt, font=\footnotesize, inner sep=2pt, minimum width=8mm,
+             execute at begin node=\NoAutoSpacing},
+  fpe/.style={fp, draw=insarouge, fill=insarouge!25, line width=0.9pt},
+  ar/.style={insagris, thick},
+  arr/.style={insarouge, very thick}]
+  \node[fp] (n) at (0,0) {null};
+  \node[fp] (a8) at (-2.2,-1.1) {a:8};
+  \node[fp] (b2) at (3,-1.1) {b:2};
+  \node[fp] (b5) at (-4.2,-2.2) {b:5};
+  \node[fp] (c1) at (-1.8,-2.2) {c:1};
+  \node[fp] (d1a) at (0.2,-2.2) {d:1};
+  \node[fp] (c3) at (-5.1,-3.3) {c:3};
+  \node[fp] (d1b) at (-3.5,-3.3) {d:1};
+  \node[fp] (d1c) at (-5.1,-4.4) {d:1};
+  \node[fp] (d1d) at (-1.8,-3.3) {d:1};
+  \node[fpe] (e1a) at (-1.8,-4.4) {e:1};
+  \node[fpe] (e1b) at (0.2,-3.3) {e:1};
+  \node[fp] (c2) at (3,-2.2) {c:2};
+  \node[fp] (d1e) at (2.3,-3.3) {d:1};
+  \node[fpe] (e1c) at (3.7,-3.3) {e:1};
+  \draw[ar] (a8) -- (b5); \draw[ar] (b5) -- (c3); \draw[ar] (c3) -- (d1c); \draw[ar] (b5) -- (d1b);
+  \draw[ar] (c2) -- (d1e);
+  \draw[arr] (n) -- (a8); \draw[arr] (n) -- (b2); \draw[arr] (a8) -- (c1); \draw[arr] (c1) -- (d1d); \draw[arr] (d1d) -- (e1a);
+  \draw[arr] (a8) -- (d1a); \draw[arr] (d1a) -- (e1b); \draw[arr] (b2) -- (c2); \draw[arr] (c2) -- (e1c);
+  \node[draw=insagris, rounded corners=2pt, font=\scriptsize, inner sep=3pt, anchor=north west] at (5,-0.4) {%
+    \begin{tabular}{@{}cc@{}}\textbf{article} & \textbf{support}\\ a & 8\\ b & 7\\ c & 6\\ d & 5\\ e & 3\end{tabular}};
+\end{tikzpicture}
+\caption{Arbre FP des dix transactions (TSK1 fig.~6.24). En rouge, les trois chemins qui mènent à $e$ : leurs préfixes forment la base
+conditionnelle de $e$.}
+\label{fig:ap-fptree}
+\end{figure}
+
+\paragraph{Extraire les itemsets fréquents.} FP-growth traite les suffixes du moins fréquent au plus fréquent : $e$, puis $d$, $c$,
+$b$, $a$. Pour le suffixe $e$, avec un support minimum de 2 :
+\begin{enumerate}
+  \item on additionne les comptes des nœuds $e$ : $\sigma(\{e\})=3$, donc $\{e\}$ est fréquent ;
+  \item on relève les préfixes des chemins qui mènent à $e$, avec le compte du nœud $e$ : $\{a,c,d\}$ (1), $\{a,d\}$ (1) et $\{b,c\}$ (1).
+        C'est la \emph{base conditionnelle} de $e$ : les transactions qui contiennent $e$, privées de $e$ ;
+  \item dans cette base, $a$, $c$ et $d$ ont un compte de 2 et $b$ de 1 : on retire $b$ et on construit l'\emph{arbre FP
+        conditionnel} de $e$ avec les chemins $a$--$c$--$d$, $a$--$d$ et $c$ ;
+  \item on recommence sur cet arbre avec les suffixes $de$, $ce$ et $ae$. Par exemple, la base conditionnelle de $de$ est
+        $\{a,c\}$ (1), $\{a\}$ (1) : $a$ a un compte de 2, d'où $\{a,d,e\}$ fréquent ; celle de $ce$ est $\{a\}$ (1), et $\{a,c,e\}$ est
+        infréquent.
+\end{enumerate}
+On obtient pour le suffixe $e$ les itemsets $\{e\}$, $\{d,e\}$, $\{a,d,e\}$, $\{c,e\}$ et $\{a,e\}$. Le tableau~\ref{tab:ap-fpgrowth}
+donne le résultat pour tous les suffixes : 19 itemsets fréquents. Chaque suffixe définit un sous-problème indépendant : les classes
+d'équivalence sont disjointes, et chaque itemset est trouvé une seule fois.
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}cl@{}}
+\toprule
+\textbf{Suffixe} & \textbf{Itemsets fréquents (compte)} \\
+\midrule
+$e$ & $\{e\}$ (3), $\{d,e\}$ (2), $\{a,d,e\}$ (2), $\{c,e\}$ (2), $\{a,e\}$ (2) \\
+$d$ & $\{d\}$ (5), $\{c,d\}$ (3), $\{b,c,d\}$ (2), $\{a,c,d\}$ (2), $\{b,d\}$ (3), $\{a,b,d\}$ (2), $\{a,d\}$ (4) \\
+$c$ & $\{c\}$ (6), $\{b,c\}$ (5), $\{a,b,c\}$ (3), $\{a,c\}$ (4) \\
+$b$ & $\{b\}$ (7), $\{a,b\}$ (5) \\
+$a$ & $\{a\}$ (8) \\
+\bottomrule
+\end{tabular}
+\caption{Itemsets fréquents trouvés par FP-growth, par suffixe, pour un support minimum de 2 (TSK1 tableau~6.6).}
+\label{tab:ap-fpgrowth}
+\end{table}
+
+\paragraph{Avantages et limites.} FP-growth lit les données deux fois seulement et ne génère aucun candidat ; il est souvent bien plus
+rapide qu'Apriori sur des données denses ou avec un seuil bas. Mais l'arbre doit tenir en mémoire, et quand les transactions partagent
+peu de préfixes, il peut être plus gros que les données (chaque nœud stocke un article, un compte et des pointeurs). Les arbres
+conditionnels construits à chaque appel récursif ajoutent un coût.
+
+\paragraph{FP-growth distribué.} Spark MLlib propose une version parallèle, PFP \parencite{li-2008} : les articles sont répartis en
+groupes, chaque machine reçoit les parties de transactions utiles à son groupe et y construit son propre arbre FP, de façon
+indépendante, puis les résultats sont rassemblés. C'est l'implémentation utilisée dans la troisième section du TD.
+
+% ---------------------------------------------------------------------
+\subsection{Mise en œuvre en Python}\label{sec:ap-python}
+% ---------------------------------------------------------------------
+
+Les trois encadrés suivants suivent les trois sections du TD : implémenter Apriori, mesurer les temps de calcul des trois méthodes,
+puis comparer avec MLxtend \parencite{raschka-2018} et Spark \parencite{zaharia-2016}.
+
+\begin{pourtd}[Pour le TD : implémenter Apriori avec trois méthodes de génération]
+\textbf{Structures de données.} Rangez chaque transaction dans un \texttt{frozenset} : le test $c\subseteq t$ s'écrit
+\texttt{t.issuperset(c)}. Représentez un itemset par un \texttt{tuple} d'articles triés dans l'ordre lexicographique, le même partout :
+il peut servir de clé de dictionnaire ou d'élément d'ensemble, et son ordre sert à la fusion $F_{k-1}\times F_{k-1}$ et à l'affichage.
+Rangez $F_{k-1}$ dans un \texttt{set} pour l'élagage, et les supports dans un dictionnaire itemset $\to$ nombre de transactions. Le
+squelette suivant fixe la structure ; les lignes \texttt{...} sont à écrire.
+\begin{lstlisting}[style=pycode]
+from itertools import combinations
+
+def generer(methode, F, F1, articles):
+    k = len(F[0]) + 1
+    if methode == "brute-force":
+        return ...      # tous les k-uplets triés d'articles (itertools.combinations)
+    if methode == "fk-1xf1":
+        return ...      # chaque X de F complété par un article de F1 absent de X, trié
+    if methode == "fk-1xfk-1":
+        return ...      # fusion de A < B dans F qui ont les mêmes k-2 premiers articles
+
+def apriori(transactions, minsup, methode, verbose=False):
+    T = [frozenset(t) for t in transactions]
+    n = len(T)
+    articles = sorted(set().union(*T))
+    supports = {}
+    k, F1 = 1, None
+    comptes, elagues = [(a,) for a in articles], []      # niveau 1 : tous les articles sont comptés
+    while comptes or elagues:
+        sigma = {c: sum(1 for t in T if t.issuperset(c)) for c in comptes}
+        F = ...                                          # comptés avec sigma / n >= minsup, triés
+        if verbose:
+            ...                                          # en-tête, lignes N, lignes comptées
+        supports.update((c, sigma[c]) for c in F)
+        if k == 1:
+            F1 = F
+        if not F:
+            break
+        k += 1
+        candidats = set(generer(methode, F, F1, articles))
+        connus = set(F)
+        elagues = sorted(c for c in candidats if ...)   # un (k-1)-sous-ensemble absent de connus
+        comptes = sorted(candidats - set(elagues))
+    return supports
+\end{lstlisting}
+\textbf{Affichage.} Reproduisez celui de l'énoncé : un en-tête « $k$-itemsets », les candidats N d'abord puis les candidats comptés,
+chaque groupe trié ; les articles d'un itemset sont séparés par des virgules dans une colonne de largeur fixe, par exemple
+\texttt{f"\{nom:<20\} \{sigma[c]\} \{etiquette\}"}, et \texttt{f"\{nom:<20\} N"} pour un candidat élagué ; une ligne de \texttt{=}
+sépare deux niveaux.
+
+\textbf{Pièges fréquents.}
+\begin{itemize}
+  \item \textbf{Seuil.} Comparez \texttt{sigma / n >= minsup} et non \texttt{sigma >= minsup * n} : en flottants, \texttt{0.07 * 100}
+        vaut \texttt{7.000000000000001}, et un itemset présent dans exactement 7 transactions sur 100 serait déclaré infréquent. La
+        division, elle, donne exactement \texttt{0.07}.
+  \item \textbf{Force brute.} Elle génère les candidats à partir de \emph{tous} les articles, fréquents ou non : au niveau 2 de
+        l'exemple, 15 candidats dont 9 étiquetés N parce qu'ils contiennent Coke ou Eggs.
+  \item \textbf{\boldmath$F_{k-1}\times F_1$.} L'affichage de l'énoncé, comme la figure~6.7 de TSK1, correspond à la variante qui complète
+        chaque itemset par \emph{tous} les articles fréquents absents, doublons éliminés : 4 candidats au niveau 3. La variante
+        lexicographique, tout aussi correcte, n'en produit que 2 (tableau~\ref{tab:ap-methodes}) ; si vous la choisissez, dites-le.
+  \item \textbf{\boldmath$F_{k-1}\times F_{k-1}$.} La fusion suppose des itemsets triés et une liste $F_{k-1}$ triée ; sans tri, des
+        candidats fréquents sont perdus.
+  \item \textbf{Élagage.} Testez les sous-ensembles de taille $k-1$ contre $F_{k-1}$, et non contre les candidats comptés : un
+        sous-ensemble élagué au niveau précédent n'est pas dans $F_{k-1}$, et c'est voulu.
+  \item \textbf{Arrêt.} On s'arrête quand $F_k$ est vide. Un niveau dont tous les candidats sont élagués doit quand même s'afficher
+        (lignes N) : la boucle continue tant qu'il reste des candidats, comptés ou élagués.
+  \item \textbf{Comptage.} Ne comptez que les candidats non élagués : sinon les lignes N auraient un support, et le temps de
+        comptage dépendrait de la méthode.
+\end{itemize}
+
+\textbf{Valeurs de contrôle.} Sur les transactions du tableau~\ref{tab:as-transactions} (« Diapers » dans l'énoncé), votre fonction
+doit reproduire exactement l'affichage de l'énoncé pour les trois méthodes ; les nombres de candidats sont ceux du
+tableau~\ref{tab:ap-methodes}. Sur la table de l'exercice~\ref{ex:ap-pas-a-pas}, elle doit trouver 15 itemsets fréquents, avec les
+nombres de candidats donnés dans le corrigé.
+
+\textbf{Tester.} Sur de petits jeux, comparez le résultat à une énumération exhaustive du treillis, qui ne dépend d'aucune des trois
+méthodes :
+\begin{lstlisting}[style=pycode]
+def reference(transactions, minsup):
+    T = [frozenset(t) for t in transactions]
+    articles = sorted(set().union(*T))
+    res = {}
+    for k in range(1, len(articles) + 1):
+        for c in combinations(articles, k):
+            s = sum(1 for t in T if t.issuperset(c))
+            if s / len(T) >= minsup:
+                res[c] = s
+    return res
+\end{lstlisting}
+Vérifiez aussi que les trois méthodes renvoient le même résultat et affichent les mêmes lignes I et F (section~\ref{sec:ap-candidats}),
+y compris sur des transactions tirées au hasard.
+
+\textbf{Comparer les méthodes} (question 3 de la section 1). Pour chaque jeu, relevez par niveau le nombre de candidats générés,
+élagués et comptés par chaque méthode. Les lignes I et F doivent être identiques ; expliquez les différences de lignes N par la façon
+dont chaque méthode génère ses candidats : articles infréquents pour la force brute, sous-ensembles infréquents pour
+$F_{k-1}\times F_1$, fusion restreinte pour $F_{k-1}\times F_{k-1}$.
+\end{pourtd}
+
+\begin{pourtd}[Pour le TD : générateur de transactions et benchmark]
+\textbf{Générateur.} Il prend le nombre de transactions, le nombre d'articles et l'intervalle des largeurs, et renvoie une liste de
+listes au même format que l'énoncé. Utilisez un générateur pseudo-aléatoire initialisé par une graine, pour que les mesures soient
+reproductibles.
+\begin{lstlisting}[style=pycode]
+import random
+
+def generer_transactions(n_transactions, n_articles, largeur_min, largeur_max, graine=None):
+    rng = random.Random(graine)
+    articles = [f"p{i}" for i in range(n_articles)]
+    transactions = []
+    for _ in range(n_transactions):
+        largeur = ...          # entier tiré entre largeur_min et largeur_max (rng.randint)
+        choix = ...            # largeur indices distincts (rng.sample), triés
+        transactions.append([articles[i] for i in choix])
+    return transactions
+\end{lstlisting}
+Vérifiez que $\mathit{largeur\_max}\leq$ nombre d'articles, que les articles d'une transaction sont distincts (Spark l'exige) et triez
+les articles par indice, non par nom (\texttt{"p10"} précède \texttt{"p2"} dans l'ordre des chaînes).
+
+\textbf{Prévoir les supports.} Si les largeurs sont uniformes et que les articles sont tirés uniformément, le support attendu d'un
+$k$-itemset donné est
+\[ s_k=\mathbb{E}\!\left[\frac{\binom{d-k}{w-k}}{\binom{d}{w}}\right]=\mathbb{E}\!\left[\frac{w(w-1)\cdots(w-k+1)}{d(d-1)\cdots(d-k+1)}\right],
+\]
+l'espérance portant sur la largeur $w$. Par exemple, avec $d=20$ articles et des largeurs entre 5 et 15 : $s_1=0{,}5$,
+$s_2\approx0{,}26$, $s_3\approx0{,}14$, $s_4\approx0{,}08$. Cela permet de choisir \texttt{minsup} pour que l'algorithme s'arrête au
+niveau voulu.
+
+\textbf{Protocole de mesure.}
+\begin{itemize}
+  \item Appelez \texttt{apriori} avec \texttt{verbose=False} : l'affichage coûterait plus cher que le calcul.
+  \item Mesurez avec \texttt{time.time()} la moyenne de plusieurs exécutions (5 ou 10) pour lisser les courbes.
+  \item Donnez les mêmes transactions aux trois méthodes. Générez une seule fois le plus grand jeu et prenez ses préfixes pour les
+        tailles plus petites : les points d'une courbe ne diffèrent alors que par $N$.
+  \item Intercalez les méthodes pour chaque taille, pour que les variations de charge de la machine touchent les trois de la même
+        façon.
+  \item Ne faites varier qu'un paramètre par figure ; indiquez dans le compte rendu tous les autres (nombre d'articles, largeurs,
+        \texttt{minsup}, graine, nombre de répétitions).
+\end{itemize}
+\begin{lstlisting}[style=pycode]
+import time
+import matplotlib.pyplot as plt
+
+def mesurer(fonction, repetitions=5):
+    debut = time.time()
+    for _ in range(repetitions):
+        fonction()
+    return (time.time() - debut) / repetitions
+
+tailles = [1000, 1500, 2000, 2500, 3000]
+donnees = generer_transactions(max(tailles), ...)
+temps = {m: [] for m in METHODES}
+for n in tailles:
+    for m in METHODES:
+        temps[m].append(mesurer(lambda: apriori(donnees[:n], MINSUP, m)))
+for m in METHODES:
+    plt.plot(tailles, temps[m], marker="o", label=m)
+plt.xlabel("Nombre de transactions")
+plt.ylabel("Temps (secondes)")
+plt.legend()
+plt.savefig("benchmark.pdf")
+\end{lstlisting}
+
+\textbf{Choisir les paramètres.} Partez de la décomposition de la section~\ref{sec:ap-complexite} : le comptage, proportionnel à
+$N$, est le même pour les trois méthodes ; seule la génération, indépendante de $N$, les distingue. Pour des courbes presque
+confondues, la génération doit peser peu ; pour une force brute bien plus lente, il faut que $\binom{d}{k}$ soit très grand devant le
+nombre de candidats des autres méthodes. Avant de chronométrer, affichez pour une taille donnée le nombre de candidats générés,
+élagués et comptés par niveau : il explique la forme des courbes. Si les articles sont équiprobables, leurs supports sont presque
+égaux : sauf si \texttt{minsup} est très proche de ce support commun, ils sont tous fréquents ou tous infréquents, et l'écart entre
+les méthodes reste limité. Donner aux articles des popularités différentes (un paramètre optionnel du générateur) crée des articles
+fréquents et beaucoup d'articles rares ; justifiez un tel ajout dans le compte rendu.
+\end{pourtd}
+
+\begin{pourtd}[Pour le TD : MLxtend et Spark MLlib]
+\textbf{Installation.} Suivez les commandes de l'énoncé : un environnement virtuel (\texttt{python3 -m venv}), activé par
+\texttt{source} dans chaque nouveau terminal, puis \texttt{pip3 install mlxtend} et \texttt{pip3 install pyspark}. Spark tourne sur la
+machine virtuelle Java : vérifiez \texttt{java -version} (Java 17 ou plus récent pour les versions actuelles de PySpark).
+
+\textbf{MLxtend} \parencite{raschka-2018}. Son Apriori prend la représentation binaire du tableau~\ref{tab:as-binaire}, sous forme de
+\texttt{DataFrame} pandas de booléens, que construit \texttt{TransactionEncoder}.
+\begin{lstlisting}[style=pycode]
+import pandas as pd
+from mlxtend.preprocessing import TransactionEncoder
+from mlxtend.frequent_patterns import apriori as apriori_mlxtend   # évite le conflit avec votre apriori
+
+te = TransactionEncoder()
+df = pd.DataFrame(te.fit(transactions).transform(transactions), columns=te.columns_)
+resultat = apriori_mlxtend(df, min_support=0.6, use_colnames=True)
+\end{lstlisting}
+Le résultat a deux colonnes : \texttt{support}, en fraction, et \texttt{itemsets}, des \texttt{frozenset}. Il ne contient que les
+itemsets fréquents, sans candidats I ni N. Selon la version de pandas, un itemset s'affiche \texttt{(Beer)} ou
+\texttt{frozenset(\{\textquotesingle Beer\textquotesingle\})} : c'est le même objet.
+
+\textbf{Spark MLlib} \parencite{zaharia-2016}. Son algorithme est FP-growth, dans sa version parallèle (section~\ref{sec:ap-fpgrowth}).
+\begin{lstlisting}[style=pycode]
+import pyspark
+from pyspark.sql.session import SparkSession
+from pyspark.ml.fpm import FPGrowth
+
+sc = pyspark.SparkContext()
+sc.setLogLevel("ERROR")
+spark = SparkSession(sc)
+df = spark.createDataFrame(list(enumerate(transactions)), ["id", "items"])
+modele = FPGrowth(itemsCol="items", minSupport=0.6).fit(df)
+modele.freqItemsets.show()
+spark.stop()
+\end{lstlisting}
+La colonne \texttt{freq} est un nombre de transactions. L'ordre des lignes et celui des articles dans une liste suivent l'arbre FP, pas
+l'ordre lexicographique : pour comparer, construisez \texttt{\{frozenset(r["items"]): r["freq"] for r in
+modele.freqItemsets.collect()\}}.
+
+\textbf{Montrer l'équivalence des résultats.} Les trois implémentations doivent donner le même ensemble d'itemsets fréquents. Les
+différences sont de forme : support relatif (MLxtend) ou absolu (Spark, votre affichage), avec $s=\sigma/N$ ; ordre des lignes et des
+articles ; absence des candidats I et N. Attention au seuil de Spark : il retient les itemsets de compte au moins
+$\lceil\mathit{minsup}\times N\rceil$, calculé en flottants. Avec $\mathit{minsup}=0{,}07$ et $N=100$, ce seuil vaut 8 et non 7 ; un
+itemset présent dans exactement 7 transactions disparaît.
+
+\textbf{Benchmark.}
+\begin{itemize}
+  \item Créez la session Spark une seule fois, hors des mesures : son démarrage prend plusieurs secondes.
+  \item Spark est paresseux (\emph{lazy evaluation}) : il n'exécute les calculs que lorsqu'une action demande un résultat. Mesurez
+        \texttt{fit} suivi d'une action, par exemple \texttt{modele.freqItemsets.count()}.
+  \item Faites quelques exécutions non chronométrées avant de mesurer : les premières sont plus lentes (chargement des classes,
+        compilation à la volée de la machine Java).
+  \item Décidez si la conversion des données (\texttt{TransactionEncoder}, \texttt{createDataFrame}) fait partie de la mesure, et
+        appliquez le même choix partout.
+  \item Interprétez avec la décomposition $a+b\,N$ : Spark paie un surcoût fixe à chaque calcul (organisation des tâches, échanges
+        entre Python et Java), mais sa pente est faible et il exploite plusieurs cœurs ; une implémentation en Python pur a un surcoût
+        nul et une pente forte. Le croisement des courbes dépend donc du volume de calcul : nombre de transactions, \texttt{minsup},
+        longueur des itemsets fréquents. MLxtend calcule les supports par opérations vectorisées de NumPy sur la matrice binaire, en C,
+        sans surcoût fixe notable.
+\end{itemize}
+
+\textbf{Implémenter ou utiliser une bibliothèque ?} Implémenter soi-même permet de comprendre l'algorithme, de contrôler les sorties
+(les étiquettes N, I, F) et d'adapter le code à un besoin particulier, mais coûte du temps de développement et de test, et le code
+est en général plus lent. Une bibliothèque centralisée comme MLxtend est testée et rapide tant que les données tiennent en mémoire sur
+une machine. Une bibliothèque distribuée comme Spark ne se justifie que pour des données trop volumineuses pour une machine, ou déjà
+stockées sur une grappe : sur de petites données, son surcoût fixe domine.
+\end{pourtd}
 
 % ---------------------------------------------------------------------
 \subsection{Exercices corrigés}\label{sec:ap-exercices}
 % ---------------------------------------------------------------------
 
 \begin{exercice}{Apriori pas à pas}\label{ex:ap-pas-a-pas}
-\aredi{Itemsets fréquents d'une table de transactions pour un \texttt{minsup} donné (SOL ch.~6 ex.~6).}
+On reprend les dix transactions de l'exercice~\ref{ex:as-nombre} (SOL ch.~6, table 6.2) avec $\mathit{minsup}=0{,}3$. (a) Déroulez
+Apriori avec la méthode $F_{k-1}\times F_{k-1}$ : candidats, étiquettes et itemsets fréquents à chaque niveau. (b) Combien de
+candidats chaque méthode génère-t-elle à chaque niveau, et combien en élague-t-elle ? (c) Vérifiez que les trois méthodes comptent les
+mêmes candidats.
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : $C_k$ et $F_k$ à chaque étape.}
+(a) Un itemset est fréquent s'il apparaît dans au moins $0{,}3\times10=3$ transactions.
+\textbf{Niveau 1.} Beer 4, Bread 5, Butter 5, Cookies 4, Diapers 7, Milk 5 : les six articles sont fréquents.
+\textbf{Niveau 2.} Les 15 paires sont candidates et comptées : Beer--Diapers 3, Bread--Butter 5, Bread--Diapers 3, Bread--Milk 3,
+Butter--Diapers 3, Butter--Milk 3 et Diapers--Milk 4 sont fréquentes (F) ; Beer--Cookies 2, Cookies--Diapers 2, Beer--Milk 1,
+Bread--Cookies 1, Butter--Cookies 1, Cookies--Milk 1, Beer--Bread 0 et Beer--Butter 0 sont infréquentes (I).
+\textbf{Niveau 3.} Les paires fréquentes qui commencent par Bread donnent $\{\text{Bread},\text{Butter},\text{Diapers}\}$,
+$\{\text{Bread},\text{Butter},\text{Milk}\}$ et $\{\text{Bread},\text{Diapers},\text{Milk}\}$ ; celles qui commencent par Butter
+donnent $\{\text{Butter},\text{Diapers},\text{Milk}\}$. Aucun n'est élagué (le troisième sous-ensemble de chacun est fréquent). Comptes :
+3 (F), 3 (F), 2 (I) et 2 (I).
+\textbf{Niveau 4.} La fusion de $\{\text{Bread},\text{Butter},\text{Diapers}\}$ et $\{\text{Bread},\text{Butter},\text{Milk}\}$ donne
+$\{\text{Bread},\text{Butter},\text{Diapers},\text{Milk}\}$, élagué (N) car $\{\text{Bread},\text{Diapers},\text{Milk}\}$ est
+infréquent. $F_4=\emptyset$ : on s'arrête avec $6+7+2=15$ itemsets fréquents.
+
+(b) Nombre de candidats générés (dont N) aux niveaux 2, 3 et 4 :
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Méthode} & \textbf{Niveau 2} & \textbf{Niveau 3} & \textbf{Niveau 4} \\
+\midrule
+Force brute & 15 (0) & 20 (16) & 15 (15) \\
+$F_{k-1}\times F_1$ (ensemble) & 15 (0) & 17 (13) & 5 (5) \\
+$F_{k-1}\times F_1$ (lexicographique) & 15 (0) & 6 (2) & 1 (1) \\
+$F_{k-1}\times F_{k-1}$ & 15 (0) & 4 (0) & 1 (1) \\
+\bottomrule
+\end{tabular}
+\end{center}
+Comme les six articles sont fréquents, les méthodes ne diffèrent pas au niveau 2. Au niveau 4, la force brute énumère les
+$\binom{6}{4}=15$ itemsets possibles alors que l'algorithme s'arrête faute de 4-itemset fréquent.
+
+(c) Chaque méthode compte 6, 15, 4 et 0 candidats aux niveaux 1 à 4, soit 25 supports calculés : seuls les candidats N diffèrent.
 \end{correction}
 
-\begin{exercice}{Générer les candidats}\label{ex:ap-candidats}
-\aredi{Candidats obtenus par fusion de 3-itemsets fréquents, avant et après élagage (SOL ch.~6 ex.~7).}
+\begin{exercice}{Générer et élaguer des candidats}\label{ex:ap-candidats}
+Les articles fréquents sont $1,2,3,4,5,6$, et les 3-itemsets fréquents sont $\{1,2,3\}$, $\{1,2,4\}$, $\{1,2,5\}$, $\{1,3,4\}$,
+$\{1,3,5\}$, $\{2,3,4\}$, $\{2,3,5\}$ et $\{3,4,5\}$ (d'après SOL ch.~6 ex.~7). (a) Donnez les 4-itemsets candidats produits par
+$F_{k-1}\times F_1$ dans sa variante lexicographique. (b) Même question avec $F_{k-1}\times F_{k-1}$. (c) Quels candidats survivent à
+l'élagage ? (d) Combien de fois la variante sans ordre de $F_{k-1}\times F_1$ produit-elle un candidat, et combien en obtient-elle de
+distincts ?
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : candidats et élagage.}
+(a) On complète chaque 3-itemset par les articles plus grands que son dernier article : $\{1,2,3\}$ donne $\{1,2,3,4\}$, $\{1,2,3,5\}$,
+$\{1,2,3,6\}$ ; $\{1,2,4\}$ donne $\{1,2,4,5\}$, $\{1,2,4,6\}$ ; $\{1,2,5\}$ donne $\{1,2,5,6\}$ ; $\{1,3,4\}$ donne $\{1,3,4,5\}$,
+$\{1,3,4,6\}$ ; $\{1,3,5\}$ donne $\{1,3,5,6\}$ ; $\{2,3,4\}$ donne $\{2,3,4,5\}$, $\{2,3,4,6\}$ ; $\{2,3,5\}$ donne $\{2,3,5,6\}$ ;
+$\{3,4,5\}$ donne $\{3,4,5,6\}$. Soit 13 candidats.
+(b) On fusionne les itemsets de mêmes deux premiers articles : préfixe $\{1,2\}$ : $\{1,2,3,4\}$, $\{1,2,3,5\}$, $\{1,2,4,5\}$ ;
+préfixe $\{1,3\}$ : $\{1,3,4,5\}$ ; préfixe $\{2,3\}$ : $\{2,3,4,5\}$. Soit 5 candidats.
+(c) $\{1,2,4,5\}$, $\{1,3,4,5\}$ et $\{2,3,4,5\}$ contiennent $\{1,4,5\}$ ou $\{2,4,5\}$, infréquents : il reste $\{1,2,3,4\}$ et
+$\{1,2,3,5\}$, quelle que soit la méthode. Les 8 autres candidats de (a) contiennent l'article 6, qui n'apparaît dans aucun 3-itemset
+fréquent, et sont tous élagués.
+(d) Chaque 3-itemset est complété par les trois articles qu'il ne contient pas : $8\times3=24$ productions, pour les mêmes 13
+candidats distincts qu'en (a). L'énoncé de SOL annonce cinq articles mais son corrigé utilise l'article 6 ; avec cinq articles
+seulement, (a) donne les cinq candidats de (b).
 \end{correction}
 
-\begin{exercice}{Compter les candidats}\label{ex:ap-comptage}
-\aredi{Nombre de candidats générés et élagués (SOL ch.~6 ex.~8) ; arbre de hachage (ex.~9 et 10).}
+\begin{exercice}{Compter avec un arbre de hachage}\label{ex:ap-comptage}
+On utilise l'arbre de hachage de la figure~\ref{fig:ap-hashtree}. (a) Pour la transaction $\{1,3,4,5,6\}$, quelles feuilles visite-t-on,
+combien de comparaisons fait-on, et quels candidats la transaction contient-elle ? (b) Même question pour $\{2,3,4,5\}$. (c) Combien de
+3-itemsets chacune de ces transactions contient-elle ? Comparez avec l'énumération des sous-ensembles. (d) Pourquoi l'arbre a-t-il
+4 nœuds internes et 5 feuilles ? Retrouvez sa construction.
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : calculs détaillés.}
+(a) Premiers articles possibles : 1, 3 et 4. Préfixe 1 (gauche) : le deuxième article 3 ou 5 mène à L1, 4 au nœud interne, où le
+troisième (5 ou 6) mène à L2 ou L3. Préfixe 3 (gauche) : 4 mène au nœud interne (L2 par 5, L3 par 6), 5 mène à L1. Préfixe 4 (droite)
+: 5 mène à L4. On visite L1, L2, L3 et L4, soit $1+1+2+2=6$ comparaisons ; la transaction contient $\{1,3,4\}$, $\{3,4,6\}$ et
+$\{4,5,6\}$.
+(b) Premiers articles 2 et 3. Préfixe 2 (droite) : 3 mène à L4, 4 à L5. Préfixe 3 (gauche) : 4 mène au nœud interne, puis 5 à L2. On
+visite L2, L4 et L5, soit 4 comparaisons ; la transaction contient $\{2,3,4\}$ et $\{2,4,5\}$.
+(c) $\binom{5}{3}=10$ et $\binom{4}{3}=4$ sous-ensembles. Pour la première transaction, l'arbre fait 6 comparaisons au lieu de 10
+recherches ; pour la seconde, les deux approches font 4 opérations.
+(d) En insérant les candidats dans l'ordre : $\{1,2,3\}$ et $\{1,2,6\}$ remplissent la racine ; $\{1,3,4\}$ la fait éclater, et les
+trois candidats vont à gauche (articles impairs), où la feuille, pleine, éclate à son tour selon le deuxième article : $\{1,2,3\}$ et
+$\{1,2,6\}$ à droite, $\{1,3,4\}$ à gauche (L1). $\{2,3,4\}$ et $\{2,4,5\}$ remplissent le fils droit de la racine. $\{3,4,6\}$
+arrive dans la feuille pleine $\{1,2,3\},\{1,2,6\}$ de profondeur 2, qui éclate selon le troisième article : L2 $=\{1,2,3\}$,
+L3 $=\{1,2,6\},\{3,4,6\}$. Enfin $\{4,5,6\}$ fait éclater le fils droit selon le deuxième article : L4 $=\{2,3,4\},\{4,5,6\}$ et
+L5 $=\{2,4,5\}$. Les nœuds internes sont la racine, ses deux fils et le nœud de préfixe impair--pair.
+\end{correction}
+
+\begin{exercice}{Construire et exploiter un arbre FP}\label{ex:ap-fptree}
+On reprend les transactions du tableau~\ref{tab:as-transactions} avec un support minimum de 3. (a) Quels articles garde-t-on, et dans
+quel ordre ? (b) Construisez l'arbre FP (à égalité de support, prenez l'ordre alphabétique). (c) Trouvez les itemsets fréquents qui se
+terminent par Beer, puis par Milk. (d) Comparez avec le résultat d'Apriori.
+\end{exercice}
+\begin{correction}
+(a) Coke (2) et Eggs (1) sont écartés ; on garde Bread (4), Diaper (4), Milk (4) et Beer (3), dans cet ordre.
+(b) Transactions réordonnées : Bread, Milk ; Bread, Diaper, Beer ; Diaper, Milk, Beer ; Bread, Diaper, Milk, Beer ; Bread, Diaper,
+Milk. D'où l'arbre :
+\begin{center}
+\begin{tikzpicture}[
+  fp/.style={draw=insagris, fill=white, rounded corners=2pt, font=\scriptsize, inner sep=2pt, execute at begin node=\NoAutoSpacing},
+  ar/.style={insagris, thick}]
+  \node[fp] (n) at (0,0) {null};
+  \node[fp] (br) at (-1.6,-0.9) {Bread:4};
+  \node[fp] (dz) at (2.6,-0.9) {Diaper:1};
+  \node[fp] (m1) at (-3.2,-1.8) {Milk:1};
+  \node[fp] (d3) at (-0.6,-1.8) {Diaper:3};
+  \node[fp] (be1) at (-1.8,-2.7) {Beer:1};
+  \node[fp] (m2) at (0.6,-2.7) {Milk:2};
+  \node[fp] (be2) at (0.6,-3.6) {Beer:1};
+  \node[fp] (mz) at (2.6,-1.8) {Milk:1};
+  \node[fp] (bez) at (2.6,-2.7) {Beer:1};
+  \foreach \u/\v in {n/br,n/dz,br/m1,br/d3,d3/be1,d3/m2,m2/be2,dz/mz,mz/bez} \draw[ar] (\u) -- (\v);
+\end{tikzpicture}
+\end{center}
+(c) \textbf{Suffixe Beer} : $\sigma=3$, $\{\text{Beer}\}$ est fréquent. Base conditionnelle : $\{\text{Bread},\text{Diaper}\}$ (1),
+$\{\text{Bread},\text{Diaper},\text{Milk}\}$ (1), $\{\text{Diaper},\text{Milk}\}$ (1). Dans cette base, Diaper a un compte de 3, Bread
+et Milk de 2 : seul $\{\text{Diaper},\text{Beer}\}$ (3) est fréquent.
+\textbf{Suffixe Milk} : $\sigma=4$. Base conditionnelle : $\{\text{Bread}\}$ (1), $\{\text{Bread},\text{Diaper}\}$ (2),
+$\{\text{Diaper}\}$ (1). Bread et Diaper ont un compte de 3 : $\{\text{Bread},\text{Milk}\}$ et $\{\text{Diaper},\text{Milk}\}$ sont
+fréquents. Dans l'arbre conditionnel de Milk, la base de Diaper est $\{\text{Bread}\}$ (2) : $\{\text{Bread},\text{Diaper},\text{Milk}\}$
+(2) est infréquent.
+(d) Avec les suffixes Diaper ($\{\text{Diaper}\}$, $\{\text{Bread},\text{Diaper}\}$) et Bread ($\{\text{Bread}\}$), on retrouve les 8
+itemsets fréquents d'Apriori, avec les mêmes comptes, en deux lectures des données et sans aucun candidat.
 \end{correction}
 
 % ---------------------------------------------------------------------
@@ -97,19 +967,44 @@
 
 \begin{aretenir}
 \begin{itemize}
-  \item \aredil{Treillis et explosion combinatoire.}
-  \item \aredil{Principe d'Apriori (anti-monotonie du support).}
-  \item \aredil{Algorithme Apriori : génération, élagage, comptage.}
-  \item \aredil{Facteurs de complexité.}
+  \item Les $2^d-1$ itemsets forment un treillis ; la force brute, qui compte le support de chacun, coûte $O(NMw)$ avec $M=2^d-1$.
+  \item Principe d'Apriori : les sous-ensembles d'un itemset fréquent sont fréquents ; le support est anti-monotone, ce qui permet
+        d'élaguer les sur-ensembles d'un itemset infréquent sans les compter.
+  \item Apriori procède par niveaux : générer les candidats $C_k$ à partir de $F_{k-1}$, élaguer (N), compter (I ou F), jusqu'à ce que
+        $F_k$ soit vide.
+  \item Force brute, $F_{k-1}\times F_1$ et $F_{k-1}\times F_{k-1}$ sont complètes et comptent les mêmes candidats après élagage ;
+        elles ne diffèrent que par les candidats élagués.
+  \item Le comptage, proportionnel à $N$, est le même pour toutes les méthodes ; la génération ne dépend pas de $N$.
+  \item FP-growth comprime les données dans un arbre FP et extrait les itemsets fréquents par suffixe, sans candidats ; Spark en
+        utilise une version parallèle.
 \end{itemize}
 \end{aretenir}
 
-\aredi{Tableau récapitulatif : étapes d'Apriori et complexité.}
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+\textbf{Méthode} & \textbf{Candidats au niveau $k$} & \textbf{Coût de génération} & \textbf{Exemple, niveau 3} \\
+\midrule
+Force brute & les $\binom{d}{k}$ $k$-itemsets & $O\bigl(\sum_k k\binom{d}{k}\bigr)=O(d\,2^{d-1})$ & 20 candidats, dont 19 N \\
+$F_{k-1}\times F_1$ & $X\cup\{i\}$, $X\in F_{k-1}$, $\{i\}\in F_1$ ; doublons à éliminer & $O\bigl(\sum_k k\,|F_{k-1}|\,|F_1|\bigr)$ &
+4 dont 3 N (2 dont 1 N en ordre lexicographique) \\
+$F_{k-1}\times F_{k-1}$ & fusion de deux itemsets de $F_{k-1}$ de mêmes $k-2$ premiers articles & entre $\sum_k(k-2)|C_k|$ et
+$\sum_k(k-2)|F_{k-1}|^2$ & 1 candidat, compté \\
+\bottomrule
+\end{tabular}
+\caption{Les trois méthodes de génération des candidats ; l'exemple est celui du tableau~\ref{tab:as-transactions} avec
+$\mathit{minsup}=0{,}6$.}
+\label{tab:ap-recap}
+\end{table}
 
 \begin{savoirfaire}
 \begin{itemize}
-  \item \aredil{Dérouler Apriori à la main (exercice~\ref{ex:ap-pas-a-pas}).}
-  \item \aredil{Générer et élaguer des candidats (exercice~\ref{ex:ap-candidats}).}
-  \item \aredil{Compter les candidats (exercice~\ref{ex:ap-comptage}).}
+  \item Dérouler Apriori à la main et étiqueter chaque candidat N, I ou F (exercice~\ref{ex:ap-pas-a-pas}).
+  \item Générer et élaguer des candidats avec chacune des trois méthodes (exercice~\ref{ex:ap-candidats}).
+  \item Compter le support des candidats avec un arbre de hachage (exercice~\ref{ex:ap-comptage}).
+  \item Construire un arbre FP et en extraire les itemsets fréquents (exercice~\ref{ex:ap-fptree}).
+  \item Implémenter Apriori en Python, mesurer ses temps de calcul et le comparer à MLxtend et à Spark (section~\ref{sec:ap-python}).
 \end{itemize}
 \end{savoirfaire}

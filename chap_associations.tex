@@ -1,15 +1,12 @@
 % =====================================================================
 %  Chapitre « Règles d'association : problème et définitions »
 %  Fichier importé par main.tex avec \include{chap_associations}.
-%  Il ne contient ni préambule ni \begin{document} : les environnements
-%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
-%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
-%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
-%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
-%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
-%  Un chapitre = une \section.
-%  Sources : Diapos 96--101 ; TSK1 §6.1 ; TSK2 §5.1 ; HKP §6.1 ; ZM ch.~8 ; \parencite{agrawal-1993} ; SOL ch.~6 ex.~1 à 3.
-%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+%  Il ne contient ni préambule ni \begin{document} : les environnements, styles TikZ/pgfplots, couleurs,
+%  algorithmes et listings (style pycode) sont définis dans main.tex. Un chapitre = une \section.
+%  Sources : Diapos 22--23 et 96--102 ; TSK1 §6.1 ; TSK2 §5.1 ; HKP §6.1 ; ZM ch.~8 ; SOL ch.~6 ex.~1, 2, 5 et 6 ;
+%  \parencite{agrawal-1993} ; TD2 (règles d'association).
+%  Le jeu de cinq transactions est celui des diapos (97 à 101) ; les exercices reprennent les tables 6.1 et 6.2 de SOL.
+%  Aucun exemple ne reprend les jeux de données (a) et (b) du TD.
 % =====================================================================
 
 \part{Analyse d'associations}\label{part:associations}
@@ -19,80 +16,334 @@
 \section{Règles d'association : problème et définitions}\label{chap:associations}
 % =====================================================================
 
-\sourcesredac{Diapos 96--101 ; TSK1 §6.1 ; TSK2 §5.1 ; HKP §6.1 ; ZM ch.~8 ; \parencite{agrawal-1993} ; SOL ch.~6 ex.~1 à 3.}
-\aredi{Transition depuis la partie II : on passe de la recherche de groupes à la recherche de co-occurrences dans des transactions. Annoncer le plan : le problème, itemsets et support, règles et confiance, tâche de fouille.}
+La partie~\ref{part:clusters} cherchait des groupes d'objets semblables. On change de question : dans une base de transactions (des
+tickets de caisse, par exemple), quels articles sont souvent achetés ensemble, et peut-on en tirer des règles du type « qui achète
+ceci achète aussi cela » ? Ce chapitre pose le vocabulaire (itemset, support, règle, confiance) et la tâche de fouille ; il montre
+pourquoi l'approche naïve est impraticable et annonce la démarche en deux étapes que suivent les chapitres~\ref{chap:apriori}
+(itemsets fréquents) et~\ref{chap:regles} (génération des règles). Les chapitres~\ref{chap:associations} et~\ref{chap:apriori}
+suffisent pour réaliser le deuxième TD.
 
 % ---------------------------------------------------------------------
 \subsection{Découvrir des règles dans des transactions}\label{sec:as-role}
 % ---------------------------------------------------------------------
 
-\begin{definition}{Règle d'association}
-\aredi{Diapo 97 : étant donné un ensemble de transactions, trouver des règles qui prédisent la présence d'un article d'après la présence d'autres articles.}
+\begin{definition}{Fouille de règles d'association}
+Étant donné un ensemble de \glspl{transaction}, chacune formée de quelques articles (\emph{items}), la fouille de \glspl{regleassoc}
+consiste à trouver des règles qui prédisent la présence d'un article d'après la présence d'autres articles dans la même transaction
+(diapo 97). Une règle s'écrit $X\rightarrow Y$, par exemple $\{\text{Diaper}\}\rightarrow\{\text{Beer}\}$ : « les transactions
+qui contiennent des couches contiennent souvent de la bière ».
 \end{definition}
 
 \begin{itemize}
-  \item \textbf{Problème.} \aredil{Trouver des co-occurrences fréquentes dans de grandes bases de transactions.}
-  \item \textbf{Place dans le cours.} \aredil{Tâche descriptive (chapitre~\ref{chap:presentation}) ; ouvre la partie III.}
-  \item \textbf{Exemple.} \aredil{Diapos 22--23 : promotion de ventes, gestion des rayons de supermarché ; table de transactions de la diapo 101.}
+  \item \textbf{Problème.} Trouver, dans une grande base de transactions, les co-occurrences fréquentes d'articles et les règles
+        fiables qu'on en déduit. La difficulté est combinatoire : le nombre de combinaisons d'articles explose avec le nombre
+        d'articles (section~\ref{sec:as-tache}).
+  \item \textbf{Place dans le cours.} C'est une tâche \gls{descriptif} (chapitre~\ref{chap:presentation}) : on ne prédit pas
+        une variable cible, on décrit des régularités. Elle a été formalisée par \textcite{agrawal-1993} pour l'analyse des
+        paniers de supermarché (\emph{market basket analysis}).
+  \item \textbf{Exemples} (diapos 22--23). \emph{Promotion des ventes} : une règle $\{\text{Bagels},\dots\}\rightarrow
+        \{\text{Potato Chips}\}$ indique, par son conséquent, ce qui fait vendre les chips, et, par son antécédent, quels produits
+        seraient touchés si le magasin cessait de vendre des bagels. \emph{Gestion des rayons} : à partir des données de caisse, on
+        repère les articles achetés ensemble par assez de clients (« qui achète des couches et du lait achète souvent de la bière »).
+        Au-delà du commerce : diagnostics médicaux, pages web visitées dans une même session, gènes exprimés ensemble.
 \end{itemize}
 
-\aredi{Tableau à prévoir : exemple de base de transactions (TID, articles).}
+Le tableau~\ref{tab:as-transactions} est le jeu de cinq transactions des diapos ; il sert d'exemple dans toute la
+partie~\ref{part:associations}. Une transaction est identifiée par son numéro (TID) et contient un ensemble d'articles : l'ordre
+des articles et leur quantité ne comptent pas.
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}cl@{}}
+\toprule
+\textbf{TID} & \textbf{Articles} \\
+\midrule
+1 & Bread, Milk \\
+2 & Bread, Diaper, Beer, Eggs \\
+3 & Milk, Diaper, Beer, Coke \\
+4 & Bread, Milk, Diaper, Beer \\
+5 & Bread, Milk, Diaper, Coke \\
+\bottomrule
+\end{tabular}
+\caption{Cinq transactions d'un supermarché (diapos 97 à 101). Le TD les reprend en écrivant « Diapers » au lieu de « Diaper ».}
+\label{tab:as-transactions}
+\end{table}
+
+\paragraph{Représentation binaire.} On peut aussi écrire les transactions sous forme de matrice : une ligne par transaction, une
+colonne par article, $1$ si la transaction contient l'article et $0$ sinon (tableau~\ref{tab:as-binaire}). Les articles sont des
+attributs binaires \emph{asymétriques} (chapitre~\ref{chap:donnees}) : seule la présence ($1$) est intéressante, et deux
+transactions ne se ressemblent pas parce qu'il leur manque les mêmes articles. Cette représentation est celle qu'attend la
+bibliothèque MLxtend (section~\ref{sec:ap-python}).
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+\textbf{TID} & \textbf{Bread} & \textbf{Milk} & \textbf{Diaper} & \textbf{Beer} & \textbf{Eggs} & \textbf{Coke} \\
+\midrule
+1 & 1 & 1 & 0 & 0 & 0 & 0 \\
+2 & 1 & 0 & 1 & 1 & 1 & 0 \\
+3 & 0 & 1 & 1 & 1 & 0 & 1 \\
+4 & 1 & 1 & 1 & 1 & 0 & 0 \\
+5 & 1 & 1 & 1 & 0 & 0 & 1 \\
+\bottomrule
+\end{tabular}
+\caption{Représentation binaire du tableau~\ref{tab:as-transactions}.}
+\label{tab:as-binaire}
+\end{table}
 
 % ---------------------------------------------------------------------
 \subsection{Itemsets et support}\label{sec:as-itemsets}
 % ---------------------------------------------------------------------
 
+Soit $I=\{i_1,\dots,i_d\}$ l'ensemble des $d$ articles et $T=\{t_1,\dots,t_N\}$ l'ensemble des $N$ transactions, chaque transaction
+$t_j$ étant un sous-ensemble de $I$. La \emph{largeur} d'une transaction est son nombre d'articles.
+
 \begin{definition}{Itemset}
-\aredi{Diapo 98 : collection d'un ou plusieurs articles ; $k$-itemset.}
+Un \gls{itemset} est une collection d'un ou plusieurs articles, par exemple $\{\text{Milk},\text{Bread},\text{Diaper}\}$ (diapo
+98). Un \emph{$k$-itemset} contient $k$ articles ; l'itemset vide $\emptyset$ ne contient aucun article. Une transaction $t_j$
+\emph{contient} l'itemset $X$ si $X\subseteq t_j$.
 \end{definition}
 
-\begin{definition}{Support}
-\aredi{Diapo 98 : compte de support $\sigma$ (nombre de transactions contenant l'itemset) et support $s$ (fraction) ; itemset fréquent : support au moins égal à \texttt{minsup}.}
+\begin{definition}{Support et itemset fréquent}
+Le \emph{support count} (compte de support) d'un itemset $X$ est le nombre de transactions qui le contiennent :
+\[ \sigma(X)=\bigl|\{t_j\in T : X\subseteq t_j\}\bigr|. \]
+Son \gls{support} est la fraction de transactions qui le contiennent : $s(X)=\sigma(X)/N$. Un \gls{itemsetfrequent} est un itemset
+dont le support est au moins égal à un seuil fixé par l'utilisateur, le \gls{minsup} : $s(X)\geq\mathit{minsup}$.
 \end{definition}
+
+Dans le tableau~\ref{tab:as-transactions}, $\{\text{Milk},\text{Bread},\text{Diaper}\}$ est contenu dans les transactions 4 et 5 :
+$\sigma=2$ et $s=2/5=0{,}4$ (diapo 98). Avec $\mathit{minsup}=0{,}6$, il faut apparaître dans au moins $0{,}6\times5=3$
+transactions : Bread, Milk et Diaper (4 transactions chacun) et Beer (3) sont fréquents, Coke (2) et Eggs (1) ne le sont pas.
+
+\begin{remarque}[Seuil relatif ou absolu]
+Le seuil s'exprime soit en fraction (\texttt{minsup} $=0{,}6$), soit en nombre de transactions (un \emph{minimum support count} de
+3). Les deux sont équivalents quand on connaît $N$ : $X$ est fréquent si et seulement si $\sigma(X)\geq\mathit{minsup}\times N$.
+Les bibliothèques ne suivent pas toutes la même convention (section~\ref{sec:ap-python}) : MLxtend affiche le support relatif,
+Spark le nombre de transactions.
+\end{remarque}
 
 % ---------------------------------------------------------------------
 \subsection{Règles, support et confiance}\label{sec:as-regles}
 % ---------------------------------------------------------------------
 
-\begin{definition}{Support et confiance d'une règle}
-\aredi{Diapo 99 : règle $X \rightarrow Y$ ; support $s$ et confiance $c$ ; exemples de règles (diapo 101).}
+\begin{definition}{Règle d'association, support et confiance}
+Une \gls{regleassoc} est une implication $X\rightarrow Y$ où $X$ (l'\emph{antécédent}) et $Y$ (le \emph{conséquent}) sont deux
+itemsets disjoints. On l'évalue par deux mesures (diapo 99) :
+\[
+  s(X\rightarrow Y)=\frac{\sigma(X\cup Y)}{N}
+  \qquad\text{et}\qquad
+  c(X\rightarrow Y)=\frac{\sigma(X\cup Y)}{\sigma(X)} .
+\]
+Le support est la fraction des transactions qui contiennent à la fois $X$ et $Y$ ; la \gls{confiance} mesure la fréquence de $Y$
+dans les transactions qui contiennent $X$ : c'est une estimation de la probabilité conditionnelle $P(Y\mid X)$.
 \end{definition}
 
+Pour $\{\text{Milk},\text{Diaper}\}\rightarrow\{\text{Beer}\}$, l'itemset $\{\text{Milk},\text{Diaper},\text{Beer}\}$ apparaît dans
+les transactions 3 et 4, et $\{\text{Milk},\text{Diaper}\}$ dans les transactions 3, 4 et 5 : $s=2/5=0{,}4$ et $c=2/3\approx0{,}67$.
+
+\paragraph{Pourquoi ces deux mesures ?} Une règle de support très faible peut n'être qu'une coïncidence, et elle concerne trop peu
+de clients pour justifier une action : le support filtre les règles sans intérêt. Il a de plus une propriété algorithmique précieuse
+(l'anti-monotonie, chapitre~\ref{chap:apriori}). La confiance mesure la fiabilité de l'inférence : plus elle est élevée, plus $Y$ a
+de chances d'apparaître dans les transactions qui contiennent $X$. La confiance n'est pas symétrique : $c(X\rightarrow Y)$ et
+$c(Y\rightarrow X)$ ont le même numérateur mais des dénominateurs différents.
+
+\paragraph{Règles issues d'un même itemset.} Le tableau~\ref{tab:as-regles} donne les six règles qui partagent les articles de
+$\{\text{Milk},\text{Diaper},\text{Beer}\}$ (diapo 101). Elles ont toutes le même support, celui de l'itemset, mais des confiances
+différentes. On peut donc \emph{découpler} les deux exigences : chercher d'abord les itemsets de support suffisant, puis seulement
+découper chacun en règles de confiance suffisante (section~\ref{sec:as-tache}).
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Règle} & \textbf{Support} $s$ & \textbf{Confiance} $c$ \\
+\midrule
+$\{\text{Milk},\text{Diaper}\}\rightarrow\{\text{Beer}\}$ & 0,4 & $2/3\approx0{,}67$ \\
+$\{\text{Milk},\text{Beer}\}\rightarrow\{\text{Diaper}\}$ & 0,4 & $2/2=1{,}0$ \\
+$\{\text{Diaper},\text{Beer}\}\rightarrow\{\text{Milk}\}$ & 0,4 & $2/3\approx0{,}67$ \\
+$\{\text{Beer}\}\rightarrow\{\text{Milk},\text{Diaper}\}$ & 0,4 & $2/3\approx0{,}67$ \\
+$\{\text{Diaper}\}\rightarrow\{\text{Milk},\text{Beer}\}$ & 0,4 & $2/4=0{,}5$ \\
+$\{\text{Milk}\}\rightarrow\{\text{Diaper},\text{Beer}\}$ & 0,4 & $2/4=0{,}5$ \\
+\bottomrule
+\end{tabular}
+\caption{Les six règles issues de l'itemset $\{\text{Milk},\text{Diaper},\text{Beer}\}$ : même support, confiances différentes.}
+\label{tab:as-regles}
+\end{table}
+
 \begin{remarque}[Implication et causalité]
-\aredi{Une règle exprime une co-occurrence, pas une relation de cause à effet (TSK1 §6.1).}
+Une règle exprime une \emph{co-occurrence}, pas une relation de cause à effet (diapo 97). $\{\text{Diaper}\}\rightarrow
+\{\text{Beer}\}$ ne dit pas qu'acheter des couches fait acheter de la bière : les deux achats peuvent avoir une cause commune (de
+jeunes parents qui font les courses le soir). Établir une causalité demande des connaissances sur le domaine ou une expérience
+contrôlée. De même, une confiance élevée ne garantit pas une association réelle : le chapitre~\ref{chap:evalmotifs} montre qu'une
+règle de confiance $0{,}75$ peut relier deux articles négativement corrélés.
 \end{remarque}
 
 % ---------------------------------------------------------------------
 \subsection{La tâche de fouille de règles d'association}\label{sec:as-tache}
 % ---------------------------------------------------------------------
 
-\aredi{Diapo 100 : trouver toutes les règles de support au moins \texttt{minsup} et de confiance au moins \texttt{minconf}. Approche par force brute et nombre de règles possibles (TSK1 éq.~6.3, SOL ch.~6 ex.~5).}
+\begin{definition}{Tâche de fouille de règles d'association}
+Étant donné un ensemble de transactions $T$, trouver toutes les règles dont le support est au moins \texttt{minsup} et la confiance au
+moins \texttt{minconf}, deux seuils fixés par l'utilisateur (diapo 100).
+\end{definition}
 
-\aredi{Diapo 102 : approche en deux étapes, génération des itemsets fréquents puis génération des règles ; les chapitres~\ref{chap:apriori} et~\ref{chap:regles} détaillent chaque étape.}
+\paragraph{L'approche par force brute est impraticable.} Elle énumère toutes les règles possibles, calcule leur support et leur
+confiance, puis élimine celles qui n'atteignent pas les seuils. Avec $d$ articles, une règle $X\rightarrow Y$ correspond à une façon
+de placer chaque article dans $X$, dans $Y$ ou dans aucun des deux, soit $3^d$ possibilités ; on retire les $2^d$ cas où $X$ est vide
+et les $2^d$ cas où $Y$ est vide, en rajoutant le cas compté deux fois où les deux sont vides. Le nombre de règles possibles est donc
+\[
+  R=\sum_{k=1}^{d-1}\left[\binom{d}{k}\times\sum_{j=1}^{d-k}\binom{d-k}{j}\right]=3^d-2^{d+1}+1
+\]
+(diapo 105 ; TSK1 éq.~6.3 ; SOL ch.~6 ex.~5 en donne une preuve par le binôme de Newton). Pour seulement $d=6$ articles, il y a déjà
+$602$ règles, et ce nombre est multiplié par environ $3$ à chaque article supplémentaire (tableau~\ref{tab:as-nombre}). Or la plupart
+de ces règles sont éliminées : sur les transactions du tableau~\ref{tab:as-transactions}, avec $\mathit{minsup}=20\,\%$ et
+$\mathit{minconf}=50\,\%$, seules 102 des 602 règles sont retenues, soit plus de $80\,\%$ de rejet (TSK1 §6.1), et tout le travail
+fait sur les règles rejetées est perdu.
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Nombre d'articles $d$ & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 \\
+\midrule
+Itemsets non vides $2^d-1$ & 3 & 7 & 15 & 31 & 63 & 127 & 255 & 511 & 1\,023 \\
+Règles $3^d-2^{d+1}+1$ & 2 & 12 & 50 & 180 & 602 & 1\,932 & 6\,050 & 18\,660 & 57\,002 \\
+\bottomrule
+\end{tabular}
+\caption{Nombre d'itemsets et de règles possibles en fonction du nombre d'articles.}
+\label{tab:as-nombre}
+\end{table}
+
+\paragraph{La démarche en deux étapes.} Le support d'une règle $X\rightarrow Y$ ne dépend que de l'itemset $X\cup Y$ : si cet itemset
+n'est pas fréquent, aucune des règles qu'il produit ne l'est, et on peut toutes les écarter sans calculer leur confiance. Les
+algorithmes découpent donc la tâche en deux étapes (diapo 102, figure~\ref{fig:as-deux-etapes}) :
+\begin{enumerate}
+  \item \textbf{génération des itemsets fréquents} : trouver tous les itemsets de support au moins \texttt{minsup}
+        (chapitre~\ref{chap:apriori}) ;
+  \item \textbf{génération des règles} : découper chaque itemset fréquent en règles $X\rightarrow Y$ ($X\cup Y$ égal à l'itemset,
+        $X$ et $Y$ non vides) et garder celles de confiance au moins \texttt{minconf} (chapitre~\ref{chap:regles}).
+\end{enumerate}
+La première étape est de loin la plus coûteuse : elle explore un espace de $2^d-1$ itemsets et doit lire les transactions. La
+seconde n'utilise que les supports déjà calculés.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[node distance=7mm and 6mm, font=\footnotesize]
+  \node[pcli] (t) {transactions\\$T$};
+  \node[pfoc, right=of t] (e1) {étape 1 : itemsets\\fréquents (\texttt{minsup})};
+  \node[pdat, right=of e1] (f) {itemsets fréquents\\et leurs supports};
+  \node[psvc, right=of f] (e2) {étape 2 : règles\\(\texttt{minconf})};
+  \node[pdat, right=of e2] (r) {règles\\retenues};
+  \draw[fluxr] (t) -- (e1);
+  \draw[fluxr] (e1) -- (f);
+  \draw[fluxo] (f) -- (e2);
+  \draw[fluxo] (e2) -- (r);
+  \node[etiqf, below=2mm of e1] {chapitre~\ref{chap:apriori}\\coûteuse : $2^d-1$ itemsets, lecture des données};
+  \node[etiqf, below=2mm of e2] {chapitre~\ref{chap:regles}\\utilise les supports déjà calculés};
+\end{tikzpicture}
+\caption{La fouille de règles d'association en deux étapes.}
+\label{fig:as-deux-etapes}
+\end{figure}
+
+\begin{pourtd}[Pour le TD : ce que demande le deuxième TD]
+Le TD « Règles d'association » ne porte que sur la \textbf{première étape}, la génération des itemsets fréquents, en trois temps :
+\begin{itemize}
+  \item \textbf{section~1} : implémenter Apriori avec trois méthodes de génération des candidats (Brute-force, $F_{k-1}\times F_1$,
+        $F_{k-1}\times F_{k-1}$) et un affichage qui annote chaque candidat (sections~\ref{sec:ap-algo} à~\ref{sec:ap-comptage}
+        et~\ref{sec:ap-python}) ;
+  \item \textbf{section~2} : comparer les temps de calcul des trois méthodes sur des transactions synthétiques
+        (section~\ref{sec:ap-complexite}) ;
+  \item \textbf{section~3} : comparer avec les implémentations de MLxtend (Apriori) et de Spark MLlib (FP-growth,
+        section~\ref{sec:ap-fpgrowth}).
+\end{itemize}
+Deux conventions à garder en tête : l'énoncé fixe \texttt{minsup} en fraction (0,6) alors que l'affichage attendu donne des nombres de
+transactions (« Bread 4 F ») ; il écrit « Diapers » là où les diapos écrivent « Diaper ».
+\end{pourtd}
 
 % ---------------------------------------------------------------------
 \subsection{Exercices corrigés}\label{sec:as-exercices}
 % ---------------------------------------------------------------------
 
 \begin{exercice}{Calculer support et confiance}\label{ex:as-support}
-\aredi{Support d'itemsets et confiance de règles sur une table de transactions (SOL ch.~6 ex.~2).}
+On considère les dix transactions suivantes, faites par cinq clients (SOL ch.~6 ex.~2) :
+\begin{center}\small
+\begin{tabular}{@{}ccl@{\hspace{1.5cm}}ccl@{}}
+\toprule
+\textbf{Client} & \textbf{TID} & \textbf{Articles} & \textbf{Client} & \textbf{TID} & \textbf{Articles} \\
+\midrule
+1 & 0001 & $\{a,d,e\}$ & 3 & 0022 & $\{b,d,e\}$ \\
+1 & 0024 & $\{a,b,c,e\}$ & 4 & 0029 & $\{c,d\}$ \\
+2 & 0012 & $\{a,b,d,e\}$ & 4 & 0040 & $\{a,b,c\}$ \\
+2 & 0031 & $\{a,c,d,e\}$ & 5 & 0033 & $\{a,d,e\}$ \\
+3 & 0015 & $\{b,c,e\}$ & 5 & 0038 & $\{a,b,e\}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+(a) En prenant chaque transaction comme un panier, calculez le support de $\{e\}$, $\{b,d\}$ et $\{b,d,e\}$. (b) Déduisez-en la
+confiance de $\{b,d\}\rightarrow\{e\}$ et de $\{e\}\rightarrow\{b,d\}$. La confiance est-elle symétrique ? (c) Reprenez (a) et (b)
+en prenant chaque \emph{client} comme un panier : un article est présent si le client l'a acheté dans au moins une de ses
+transactions.
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : calculs détaillés.}
+(a) $e$ apparaît dans 8 transactions sur 10 (toutes sauf 0029 et 0040) : $s(\{e\})=0{,}8$. $\{b,d\}$ n'apparaît que dans 0012 et
+0022 : $s(\{b,d\})=0{,}2$, et ces deux transactions contiennent aussi $e$ : $s(\{b,d,e\})=0{,}2$.
+(b) $c(\{b,d\}\rightarrow\{e\})=0{,}2/0{,}2=100\,\%$ et $c(\{e\}\rightarrow\{b,d\})=0{,}2/0{,}8=25\,\%$ : la confiance n'est pas
+symétrique.
+(c) Les paniers des clients sont $\{a,b,c,d,e\}$ (clients 1 et 2), $\{b,c,d,e\}$, $\{a,b,c,d\}$ et $\{a,b,d,e\}$. Alors
+$s(\{e\})=4/5=0{,}8$, $s(\{b,d\})=5/5=1$ et $s(\{b,d,e\})=4/5=0{,}8$, d'où $c(\{b,d\}\rightarrow\{e\})=0{,}8$ et
+$c(\{e\}\rightarrow\{b,d\})=1$. Le choix de ce qu'on appelle « transaction » change complètement les résultats : il n'y a pas de
+relation générale entre les deux supports, ni entre les deux confiances.
 \end{correction}
 
 \begin{exercice}{Donner des exemples de règles}\label{ex:as-exemples}
-\aredi{Règles d'association dans différents domaines (SOL ch.~6 ex.~1).}
+Pour un supermarché, donnez un exemple de règle qui a (a) un support et une confiance élevés, (b) un support raisonnable mais une
+confiance faible, (c) un support et une confiance faibles, (d) un support faible mais une confiance élevée. Lesquelles sont
+intéressantes pour le magasin ? (SOL ch.~6 ex.~1.)
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : exemples et commentaires.}
+(a) $\{\text{Milk}\}\rightarrow\{\text{Bread}\}$ : très fréquente et fiable, mais évidente, donc peu intéressante. (b)
+$\{\text{Milk}\}\rightarrow\{\text{Tuna}\}$ : les deux articles sont souvent achetés ensemble parce que le lait est acheté par presque
+tout le monde, mais la plupart des acheteurs de lait n'achètent pas de thon ; la règle n'est pas fiable. (c)
+$\{\text{Cooking oil}\}\rightarrow\{\text{Laundry detergent}\}$ : rare et peu fiable, sans intérêt. (d) $\{\text{Vodka}\}\rightarrow
+\{\text{Caviar}\}$ : rare, mais très fiable ; c'est souvent la plus intéressante (clientèle à fort pouvoir d'achat), et un seuil
+\texttt{minsup} trop élevé la ferait disparaître (section~\ref{sec:ae-supports}).
 \end{correction}
 
-\begin{exercice}{Nombre de règles possibles}\label{ex:as-nombre}
-\aredi{Nombre maximal d'itemsets et de règles pour $d$ articles (SOL ch.~6 ex.~5 et 6).}
+\begin{exercice}{Dénombrer les itemsets et les règles}\label{ex:as-nombre}
+On considère les dix transactions suivantes (SOL ch.~6 ex.~6) :
+\begin{center}\small
+\begin{tabular}{@{}cl@{\hspace{1.2cm}}cl@{}}
+\toprule
+\textbf{TID} & \textbf{Articles} & \textbf{TID} & \textbf{Articles} \\
+\midrule
+1 & Milk, Beer, Diapers & 6 & Milk, Diapers, Bread, Butter \\
+2 & Bread, Butter, Milk & 7 & Bread, Butter, Diapers \\
+3 & Milk, Diapers, Cookies & 8 & Beer, Diapers \\
+4 & Bread, Butter, Cookies & 9 & Milk, Diapers, Bread, Butter \\
+5 & Beer, Cookies, Diapers & 10 & Beer, Cookies \\
+\bottomrule
+\end{tabular}
+\end{center}
+(a) Combien de règles peut-on écrire avec ces articles (y compris les règles de support nul) ? (b) Quelle est la taille maximale
+d'un itemset fréquent, pour un \texttt{minsup} strictement positif ? (c) Combien de 3-itemsets peut-on former ? (d) Quel itemset de
+taille au moins 2 a le plus grand support ? (e) Trouvez les paires d'articles $\{a,b\}$ telles que $a\rightarrow b$ et $b\rightarrow
+a$ aient la même confiance (non nulle).
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : dénombrement.}
+(a) Il y a $d=6$ articles (Beer, Bread, Butter, Cookies, Diapers, Milk) : $R=3^6-2^7+1=602$ règles.
+(b) La plus longue transaction contient 4 articles : aucun itemset de plus de 4 articles n'a un support non nul, donc la taille
+maximale est 4.
+(c) $\binom{6}{3}=20$.
+(d) $\{\text{Bread},\text{Butter}\}$, présent dans 5 transactions (2, 4, 6, 7 et 9).
+(e) $c(a\rightarrow b)=\sigma(\{a,b\})/\sigma(a)$ et $c(b\rightarrow a)=\sigma(\{a,b\})/\sigma(b)$ : les deux confiances sont égales
+dès que $\sigma(a)=\sigma(b)$. Les supports sont Beer 4, Cookies 4, Bread 5, Butter 5, Milk 5 et Diapers 7 ; les paires de support
+non nul qui conviennent sont $\{\text{Beer},\text{Cookies}\}$, $\{\text{Bread},\text{Butter}\}$, $\{\text{Bread},\text{Milk}\}$ et
+$\{\text{Butter},\text{Milk}\}$ (SOL ne cite que les deux premières).
 \end{correction}
 
 % ---------------------------------------------------------------------
@@ -101,18 +352,39 @@
 
 \begin{aretenir}
 \begin{itemize}
-  \item \aredil{Itemset, support, itemset fréquent.}
-  \item \aredil{Règle d'association, support, confiance.}
-  \item \aredil{La tâche en deux étapes.}
+  \item Une transaction est un ensemble d'articles ; un itemset est un ensemble d'articles, et un $k$-itemset en contient $k$.
+  \item Le support d'un itemset est la fraction des transactions qui le contiennent ; il est fréquent si son support atteint
+        \texttt{minsup}.
+  \item Une règle $X\rightarrow Y$ (itemsets disjoints) a pour support $s(X\cup Y)$ et pour confiance
+        $\sigma(X\cup Y)/\sigma(X)$ ; elle exprime une co-occurrence, pas une causalité.
+  \item Avec $d$ articles, il y a $2^d-1$ itemsets et $3^d-2^{d+1}+1$ règles : on ne peut pas tout énumérer.
+  \item On procède en deux étapes : itemsets fréquents (la plus coûteuse), puis règles de confiance suffisante.
 \end{itemize}
 \end{aretenir}
 
-\aredi{Tableau récapitulatif : notations, définitions et formules.}
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{7.0cm}@{}}
+\toprule
+\textbf{Notion} & \textbf{Formule} & \textbf{Exemple (tableau~\ref{tab:as-transactions})} \\
+\midrule
+Support count & $\sigma(X)=|\{t\in T : X\subseteq t\}|$ & $\sigma(\{\text{Milk},\text{Bread},\text{Diaper}\})=2$ \\
+Support & $s(X)=\sigma(X)/N$ & $s(\{\text{Milk},\text{Bread},\text{Diaper}\})=0{,}4$ \\
+Itemset fréquent & $s(X)\geq\mathit{minsup}$ & Beer ($s=0{,}6$) est fréquent pour $\mathit{minsup}=0{,}6$ \\
+Support d'une règle & $s(X\rightarrow Y)=\sigma(X\cup Y)/N$ & $s(\{\text{Milk},\text{Diaper}\}\rightarrow\{\text{Beer}\})=0{,}4$ \\
+Confiance & $c(X\rightarrow Y)=\sigma(X\cup Y)/\sigma(X)$ & $c(\{\text{Milk},\text{Diaper}\}\rightarrow\{\text{Beer}\})=2/3$ \\
+Nombre de règles & $3^d-2^{d+1}+1$ & 602 pour les 6 articles \\
+\bottomrule
+\end{tabular}
+\caption{Notations et formules du chapitre.}
+\label{tab:as-recap}
+\end{table}
 
 \begin{savoirfaire}
 \begin{itemize}
-  \item \aredil{Calculer support et confiance (exercice~\ref{ex:as-support}).}
-  \item \aredil{Formuler des règles d'association pertinentes (exercice~\ref{ex:as-exemples}).}
-  \item \aredil{Dénombrer les itemsets et règles possibles (exercice~\ref{ex:as-nombre}).}
+  \item Calculer le support d'un itemset, le support et la confiance d'une règle (exercice~\ref{ex:as-support}).
+  \item Formuler des règles et juger de leur intérêt selon leur support et leur confiance (exercice~\ref{ex:as-exemples}).
+  \item Dénombrer les itemsets et les règles possibles, et justifier la démarche en deux étapes (exercice~\ref{ex:as-nombre}).
 \end{itemize}
 \end{savoirfaire}

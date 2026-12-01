@@ -1,92 +1,479 @@
 % =====================================================================
 %  Chapitre « Représentations compactes et génération des règles »
 %  Fichier importé par main.tex avec \include{chap_regles}.
-%  Il ne contient ni préambule ni \begin{document} : les environnements
-%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
-%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
-%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
-%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
-%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
-%  Un chapitre = une \section.
-%  Sources : Diapos 112--121 ; TSK1 §6.3--6.4 ; TSK2 §5.4--5.5 ; HKP §6.2.6 ; ZM ch.~9 ; SOL ch.~6 ex.~11.
-%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+%  Il ne contient ni préambule ni \begin{document} : les environnements, styles TikZ/pgfplots, couleurs,
+%  algorithmes et listings (style pycode) sont définis dans main.tex. Un chapitre = une \section.
+%  Sources : Diapos 112--121 ; TSK1 §6.3--6.4 ; TSK2 §5.3--5.4 ; HKP §6.2.6 ; ZM ch.~9 ; SOL ch.~6 ex.~3.
+%  Exemples : jeux de transactions des diapos 114 et 115 ; transactions du tableau as-transactions pour les bibliothèques.
 % =====================================================================
 
 % =====================================================================
 \section{Représentations compactes et génération des règles}\label{chap:regles}
 % =====================================================================
 
-\sourcesredac{Diapos 112--121 ; TSK1 §6.3--6.4 ; TSK2 §5.4--5.5 ; HKP §6.2.6 ; ZM ch.~9 ; SOL ch.~6 ex.~11.}
-\aredi{Transition : les itemsets fréquents sont nombreux et redondants. Annoncer le plan : représentations compactes (maximaux, fermés), puis génération des règles à partir des itemsets fréquents.}
+Le chapitre~\ref{chap:apriori} a produit les itemsets fréquents et leurs supports. Deux questions restent : comment résumer ces
+itemsets, souvent très nombreux et redondants, et comment en tirer les règles d'association, deuxième étape de la démarche
+(section~\ref{sec:as-tache}). Ce chapitre présente d'abord deux représentations compactes, les itemsets fréquents maximaux et les
+itemsets fermés, puis la génération des règles, qui repose sur une propriété d'anti-monotonie de la confiance. Le deuxième TD
+s'arrête aux itemsets fréquents ; MLxtend et Spark savent toutefois générer les règles (section~\ref{sec:rg-generation}).
 
 % ---------------------------------------------------------------------
 \subsection{Pourquoi une représentation compacte ?}\label{sec:rg-compact}
 % ---------------------------------------------------------------------
 
-\aredi{Diapo 112 ; TSK1 §6.4 : certains itemsets sont redondants (même support que leurs sur-ensembles) ; réduire la taille de la sortie.}
+Le nombre d'itemsets fréquents peut être énorme, alors que beaucoup d'entre eux n'apportent aucune information nouvelle (diapo 112 ;
+TSK1 §6.4). Prenons 15 transactions sur 30 articles : les articles $A_1,\dots,A_{10}$ apparaissent dans les transactions 1 à 5 et
+nulle part ailleurs, $B_1,\dots,B_{10}$ dans les transactions 6 à 10, et $C_1,\dots,C_{10}$ dans les transactions 11 à 15. Pour tout
+support minimum compris entre 1 et 5 transactions, chaque sous-ensemble non vide de $\{A_1,\dots,A_{10}\}$ est fréquent, de même pour
+les $B$ et les $C$ : il y a
+\[ 3\times\sum_{k=1}^{10}\binom{10}{k}=3\times(2^{10}-1)=3\,069 \]
+itemsets fréquents. Or tous les sous-ensembles de $\{A_1,\dots,A_{10}\}$ ont le même support, 5, que $\{A_1,\dots,A_{10}\}$
+lui-même : les trois itemsets $\{A_1,\dots,A_{10}\}$, $\{B_1,\dots,B_{10}\}$ et $\{C_1,\dots,C_{10}\}$ suffisent à tout décrire. On
+cherche donc une représentation plus petite, à partir de laquelle on peut retrouver tous les itemsets fréquents, et si possible leurs
+supports.
 
 % ---------------------------------------------------------------------
 \subsection{Itemsets fréquents maximaux}\label{sec:rg-maximaux}
 % ---------------------------------------------------------------------
 
 \begin{definition}{Itemset fréquent maximal}
-\aredi{Diapo 113 : itemset fréquent dont aucun sur-ensemble immédiat n'est fréquent.}
+Un \gls{maximal} est un itemset fréquent dont aucun sur-ensemble immédiat (obtenu en ajoutant un article) n'est fréquent (diapo 113 ;
+TSK1 §6.4.1).
 \end{definition}
 
-\aredi{Figure à prévoir : frontière des itemsets fréquents dans le treillis (diapo 113).}
+Dans le treillis, une \emph{bordure} sépare les itemsets fréquents des itemsets infréquents ; les itemsets maximaux sont les itemsets
+fréquents situés juste au-dessus de cette bordure. D'après le principe d'Apriori, les itemsets fréquents sont exactement les
+sous-ensembles des itemsets maximaux : dans l'exemple précédent, les 3 itemsets maximaux résument les 3\,069 itemsets fréquents.
+
+\begin{itemize}
+  \item \textbf{Avantage.} C'est la représentation la plus compacte. Des algorithmes les trouvent directement, sans énumérer tous
+        les itemsets fréquents (parcours en profondeur ou du particulier au général, section~\ref{sec:ap-alternatives}), ce qui est
+        précieux quand les itemsets fréquents sont longs : un itemset fréquent de $k$ articles a $2^k-1$ sous-ensembles fréquents.
+  \item \textbf{Limite.} Les supports des sous-ensembles sont perdus : $\{A_1,A_2\}$ est fréquent, mais on ne connaît pas son
+        support. Pour calculer la confiance des règles, il faut relire les données.
+\end{itemize}
 
 % ---------------------------------------------------------------------
 \subsection{Itemsets fermés}\label{sec:rg-fermes}
 % ---------------------------------------------------------------------
 
 \begin{definition}{Itemset fermé}
-\aredi{Diapo 114 : itemset dont aucun sur-ensemble immédiat n'a le même support.}
+Un itemset $X$ est \gls{ferme} si aucun de ses sur-ensembles immédiats n'a le même support que lui (diapo 114 ; TSK1 §6.4.2). Un
+\emph{itemset fermé fréquent} est un itemset fermé dont le support atteint \texttt{minsup}.
 \end{definition}
 
-\aredi{Diapos 115--117 : comparaison maximaux et fermés sur un exemple ; relations d'inclusion entre ensembles (maximaux, fermés fréquents, fréquents). SOL ch.~6 ex.~11.}
+Si $\sigma(X\cup\{i\})=\sigma(X)$, toutes les transactions qui contiennent $X$ contiennent aussi $i$. Un itemset est donc fermé
+quand il est égal à l'intersection des transactions qui le contiennent, appelée sa \emph{fermeture}. Pour savoir si $X$ est fermé, on
+calcule cette intersection : si elle contient d'autres articles que ceux de $X$, $X$ n'est pas fermé.
 
-\aredi{Figure à prévoir : diagramme d'inclusion des trois ensembles.}
+\paragraph{Exemple} (diapo 114). Le tableau~\ref{tab:rg-diapo114} donne cinq transactions et le support de chaque itemset. $\{A\}$
+n'est pas fermé : les quatre transactions qui contiennent $A$ (1, 3, 4, 5) contiennent aussi $B$, et $\sigma(\{A,B\})=\sigma(\{A\})=4$
+; la fermeture de $\{A\}$ est $\{A,B\}$. En revanche $\{B\}$ est fermé : il apparaît dans les cinq transactions, et chacun de ses
+sur-ensembles immédiats a un support plus petit. Les itemsets fermés sont $\{B\}$, $\{A,B\}$, $\{B,D\}$, $\{A,B,D\}$, $\{B,C,D\}$ et
+$\{A,B,C,D\}$.
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}cl@{\hspace{1.2cm}}lc@{\hspace{8mm}}lc@{\hspace{8mm}}lc@{}}
+\toprule
+\textbf{TID} & \textbf{Articles} & \textbf{Itemset} & $\sigma$ & \textbf{Itemset} & $\sigma$ & \textbf{Itemset} & $\sigma$ \\
+\midrule
+1 & $\{A,B\}$ & $\{A\}$ & 4 & $\{A,C\}$ & 2 & $\{A,B,C\}$ & 2 \\
+2 & $\{B,C,D\}$ & \textcolor{insarouge}{$\{B\}$} & 5 & $\{A,D\}$ & 3 & \textcolor{insarouge}{$\{A,B,D\}$} & 3 \\
+3 & $\{A,B,C,D\}$ & $\{C\}$ & 3 & $\{B,C\}$ & 3 & $\{A,C,D\}$ & 2 \\
+4 & $\{A,B,D\}$ & $\{D\}$ & 4 & \textcolor{insarouge}{$\{B,D\}$} & 4 & \textcolor{insarouge}{$\{B,C,D\}$} & 3 \\
+5 & $\{A,B,C,D\}$ & \textcolor{insarouge}{$\{A,B\}$} & 4 & $\{C,D\}$ & 3 & \textcolor{insarouge}{$\{A,B,C,D\}$} & 2 \\
+\bottomrule
+\end{tabular}
+\caption{Cinq transactions et le support de leurs itemsets (diapo 114). En rouge, les itemsets fermés.}
+\label{tab:rg-diapo114}
+\end{table}
+
+\paragraph{Retrouver les supports.} Les itemsets fermés fréquents forment une représentation \emph{sans perte} : le support de
+n'importe quel itemset fréquent $X$ est le plus grand support de ses sur-ensembles fermés fréquents (TSK1 §6.4.2). En effet, si $X$
+n'est pas fermé, l'un de ses sur-ensembles immédiats a le même support ; on recommence à partir de lui jusqu'à atteindre un itemset
+fermé de même support, donc fréquent. Comme aucun sur-ensemble de $X$ n'a un support plus grand que $X$, c'est bien le maximum. Sur
+le tableau~\ref{tab:rg-diapo114}, $\sigma(\{A\})=\max\bigl(\sigma(\{A,B\}),\sigma(\{A,B,D\}),\sigma(\{A,B,C,D\})\bigr)=4$ et
+$\sigma(\{C\})=\max\bigl(\sigma(\{B,C,D\}),\sigma(\{A,B,C,D\})\bigr)=3$.
+
+\paragraph{Règles redondantes.} Les itemsets fermés évitent aussi des règles redondantes. Sur le même exemple, $\{A\}\rightarrow\{D\}$
+et $\{A,B\}\rightarrow\{D\}$ ont le même support ($3/5$) et la même confiance ($3/4$), parce que $A$ et $\{A,B\}$ apparaissent dans les
+mêmes transactions : la seconde n'apporte rien. En ne formant les règles qu'à partir des itemsets fermés, on écarte ce genre de
+doublons.
+
+\paragraph{Maximaux et fermés sur un même exemple} (diapos 115 et 116). La figure~\ref{fig:rg-treillis} montre le treillis de cinq
+transactions sur les articles $A$ à $E$, avec sous chaque itemset la liste des transactions qui le contiennent. Avec un support minimum
+de 2 : 14 itemsets sont fréquents, dont 9 fermés ($\{C\}$, $\{D\}$, $\{E\}$, $\{A,C\}$, $\{B,C\}$, $\{C,E\}$, $\{D,E\}$, $\{A,B,C\}$ et
+$\{A,C,D\}$), et 4 maximaux ($\{C,E\}$, $\{D,E\}$, $\{A,B,C\}$ et $\{A,C,D\}$). Deux itemsets qui ont la même liste de transactions ont
+le même support : seul le plus grand peut être fermé (par exemple $\{A\}$ et $\{A,C\}$, tous deux dans les transactions 1, 2 et 4).
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[
+  lbase/.style={rounded corners=2pt, minimum width=10.5mm, minimum height=7mm, inner sep=1pt, align=center,
+                font=\scriptsize, line width=0.6pt},
+  lvide/.style={lbase, draw=insagris, fill=white},
+  lzero/.style={lbase, draw=insagris!40, dotted, text=insagris!60},
+  linf/.style={lbase, draw=insagris!70, dashed, text=insagris},
+  lfreq/.style={lbase, draw=insarouge, fill=white},
+  lferm/.style={lbase, draw=insarouge, fill=insarouge!18, line width=1.1pt},
+  lmax/.style={lbase, draw=insarouge!80!black, fill=insarouge!50, line width=1.1pt},
+  ar/.style={insagris!45, thin}]
+  \node[lvide] (nvide) at (0.000,-0.00) {null};
+  \node[lfreq] (nA) at (-5.800,-1.30) {A\\[-2pt]{\tiny 1,2,4}};
+  \node[lfreq] (nB) at (-2.900,-1.30) {B\\[-2pt]{\tiny 1,2,3}};
+  \node[lferm] (nC) at (0.000,-1.30) {C\\[-2pt]{\tiny 1,2,3,4}};
+  \node[lferm] (nD) at (2.900,-1.30) {D\\[-2pt]{\tiny 2,4,5}};
+  \node[lferm] (nE) at (5.800,-1.30) {E\\[-2pt]{\tiny 3,4,5}};
+  \node[lfreq] (nAB) at (-6.525,-2.60) {AB\\[-2pt]{\tiny 1,2}};
+  \node[lferm] (nAC) at (-5.075,-2.60) {AC\\[-2pt]{\tiny 1,2,4}};
+  \node[lfreq] (nAD) at (-3.625,-2.60) {AD\\[-2pt]{\tiny 2,4}};
+  \node[linf] (nAE) at (-2.175,-2.60) {AE\\[-2pt]{\tiny 4}};
+  \node[lferm] (nBC) at (-0.725,-2.60) {BC\\[-2pt]{\tiny 1,2,3}};
+  \node[linf] (nBD) at (0.725,-2.60) {BD\\[-2pt]{\tiny 2}};
+  \node[linf] (nBE) at (2.175,-2.60) {BE\\[-2pt]{\tiny 3}};
+  \node[lfreq] (nCD) at (3.625,-2.60) {CD\\[-2pt]{\tiny 2,4}};
+  \node[lmax] (nCE) at (5.075,-2.60) {CE\\[-2pt]{\tiny 3,4}};
+  \node[lmax] (nDE) at (6.525,-2.60) {DE\\[-2pt]{\tiny 4,5}};
+  \node[lmax] (nABC) at (-6.525,-3.90) {ABC\\[-2pt]{\tiny 1,2}};
+  \node[linf] (nABD) at (-5.075,-3.90) {ABD\\[-2pt]{\tiny 2}};
+  \node[lzero] (nABE) at (-3.625,-3.90) {ABE};
+  \node[lmax] (nACD) at (-2.175,-3.90) {ACD\\[-2pt]{\tiny 2,4}};
+  \node[linf] (nACE) at (-0.725,-3.90) {ACE\\[-2pt]{\tiny 4}};
+  \node[linf] (nADE) at (0.725,-3.90) {ADE\\[-2pt]{\tiny 4}};
+  \node[linf] (nBCD) at (2.175,-3.90) {BCD\\[-2pt]{\tiny 2}};
+  \node[linf] (nBCE) at (3.625,-3.90) {BCE\\[-2pt]{\tiny 3}};
+  \node[lzero] (nBDE) at (5.075,-3.90) {BDE};
+  \node[linf] (nCDE) at (6.525,-3.90) {CDE\\[-2pt]{\tiny 4}};
+  \node[linf] (nABCD) at (-5.800,-5.20) {ABCD\\[-2pt]{\tiny 2}};
+  \node[lzero] (nABCE) at (-2.900,-5.20) {ABCE};
+  \node[lzero] (nABDE) at (0.000,-5.20) {ABDE};
+  \node[linf] (nACDE) at (2.900,-5.20) {ACDE\\[-2pt]{\tiny 4}};
+  \node[lzero] (nBCDE) at (5.800,-5.20) {BCDE};
+  \node[lzero] (nABCDE) at (0.000,-6.50) {ABCDE};
+  \begin{scope}[on background layer]
+    \draw[ar] (nvide)--(nA);
+    \draw[ar] (nvide)--(nB);
+    \draw[ar] (nvide)--(nC);
+    \draw[ar] (nvide)--(nD);
+    \draw[ar] (nvide)--(nE);
+    \draw[ar] (nA)--(nAB);
+    \draw[ar] (nA)--(nAC);
+    \draw[ar] (nA)--(nAD);
+    \draw[ar] (nA)--(nAE);
+    \draw[ar] (nB)--(nAB);
+    \draw[ar] (nB)--(nBC);
+    \draw[ar] (nB)--(nBD);
+    \draw[ar] (nB)--(nBE);
+    \draw[ar] (nC)--(nAC);
+    \draw[ar] (nC)--(nBC);
+    \draw[ar] (nC)--(nCD);
+    \draw[ar] (nC)--(nCE);
+    \draw[ar] (nD)--(nAD);
+    \draw[ar] (nD)--(nBD);
+    \draw[ar] (nD)--(nCD);
+    \draw[ar] (nD)--(nDE);
+    \draw[ar] (nE)--(nAE);
+    \draw[ar] (nE)--(nBE);
+    \draw[ar] (nE)--(nCE);
+    \draw[ar] (nE)--(nDE);
+    \draw[ar] (nAB)--(nABC);
+    \draw[ar] (nAB)--(nABD);
+    \draw[ar] (nAB)--(nABE);
+    \draw[ar] (nAC)--(nABC);
+    \draw[ar] (nAC)--(nACD);
+    \draw[ar] (nAC)--(nACE);
+    \draw[ar] (nAD)--(nABD);
+    \draw[ar] (nAD)--(nACD);
+    \draw[ar] (nAD)--(nADE);
+    \draw[ar] (nAE)--(nABE);
+    \draw[ar] (nAE)--(nACE);
+    \draw[ar] (nAE)--(nADE);
+    \draw[ar] (nBC)--(nABC);
+    \draw[ar] (nBC)--(nBCD);
+    \draw[ar] (nBC)--(nBCE);
+    \draw[ar] (nBD)--(nABD);
+    \draw[ar] (nBD)--(nBCD);
+    \draw[ar] (nBD)--(nBDE);
+    \draw[ar] (nBE)--(nABE);
+    \draw[ar] (nBE)--(nBCE);
+    \draw[ar] (nBE)--(nBDE);
+    \draw[ar] (nCD)--(nACD);
+    \draw[ar] (nCD)--(nBCD);
+    \draw[ar] (nCD)--(nCDE);
+    \draw[ar] (nCE)--(nACE);
+    \draw[ar] (nCE)--(nBCE);
+    \draw[ar] (nCE)--(nCDE);
+    \draw[ar] (nDE)--(nADE);
+    \draw[ar] (nDE)--(nBDE);
+    \draw[ar] (nDE)--(nCDE);
+    \draw[ar] (nABC)--(nABCD);
+    \draw[ar] (nABC)--(nABCE);
+    \draw[ar] (nABD)--(nABCD);
+    \draw[ar] (nABD)--(nABDE);
+    \draw[ar] (nABE)--(nABCE);
+    \draw[ar] (nABE)--(nABDE);
+    \draw[ar] (nACD)--(nABCD);
+    \draw[ar] (nACD)--(nACDE);
+    \draw[ar] (nACE)--(nABCE);
+    \draw[ar] (nACE)--(nACDE);
+    \draw[ar] (nADE)--(nABDE);
+    \draw[ar] (nADE)--(nACDE);
+    \draw[ar] (nBCD)--(nABCD);
+    \draw[ar] (nBCD)--(nBCDE);
+    \draw[ar] (nBCE)--(nABCE);
+    \draw[ar] (nBCE)--(nBCDE);
+    \draw[ar] (nBDE)--(nABDE);
+    \draw[ar] (nBDE)--(nBCDE);
+    \draw[ar] (nCDE)--(nACDE);
+    \draw[ar] (nCDE)--(nBCDE);
+    \draw[ar] (nABCD)--(nABCDE);
+    \draw[ar] (nABCE)--(nABCDE);
+    \draw[ar] (nABDE)--(nABCDE);
+    \draw[ar] (nACDE)--(nABCDE);
+    \draw[ar] (nBCDE)--(nABCDE);
+  \end{scope}
+\end{tikzpicture}
+\caption{Treillis des itemsets des transactions $\{A,B,C\}$, $\{A,B,C,D\}$, $\{B,C,E\}$, $\{A,C,D,E\}$ et $\{D,E\}$ (diapo 115), avec
+la liste des transactions qui contiennent chaque itemset, pour un support minimum de 2. Cadre rouge : itemset fréquent ; fond rose :
+fermé fréquent non maximal ; fond rouge : maximal ; tirets : infréquent ; pointillés : contenu dans aucune transaction.}
+\label{fig:rg-treillis}
+\end{figure}
+
+\begin{resultat}{Inclusions entre les trois ensembles}
+Tout itemset maximal est un itemset fermé fréquent, et tout itemset fermé fréquent est fréquent (diapo 117) :
+\[ \text{itemsets maximaux}\ \subseteq\ \text{itemsets fermés fréquents}\ \subseteq\ \text{itemsets fréquents}. \]
+\end{resultat}
+
+\paragraph{Preuve.} Si $X$ est maximal, ses sur-ensembles immédiats sont infréquents : leur support est inférieur à \texttt{minsup},
+donc à $\sigma(X)$, et aucun n'a le même support que $X$, qui est donc fermé. La réciproque est fausse : $\{C\}$ est fermé (support 4,
+ses sur-ensembles immédiats en ont au plus 3), mais pas maximal, puisque $\{A,C\}$ est fréquent. La figure~\ref{fig:rg-inclusions}
+résume ces inclusions et ce que chaque représentation conserve.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  \draw[insagris, thick, rounded corners=8pt, fill=insagris!6] (-5.2,-1.7) rectangle (5.2,1.7);
+  \draw[insarouge, thick, rounded corners=8pt, fill=insarouge!8] (-3.6,-1.25) rectangle (3.6,1.15);
+  \draw[insarouge!80!black, thick, rounded corners=8pt, fill=insarouge!30] (-1.9,-0.8) rectangle (1.9,0.6);
+  \node[anchor=north west, align=left, text=insagris] at (-5.1,1.65) {\textbf{itemsets fréquents} (14)};
+  \node[anchor=north west, align=left, text=insarouge] at (-3.5,1.1) {\textbf{fermés fréquents} (9) : supports conservés};
+  \node[align=center] at (0,-0.1) {\textbf{maximaux} (4)\\supports perdus};
+\end{tikzpicture}
+\caption{Inclusions entre itemsets fréquents, fermés fréquents et maximaux ; entre parenthèses, leur nombre pour la
+figure~\ref{fig:rg-treillis}.}
+\label{fig:rg-inclusions}
+\end{figure}
 
 % ---------------------------------------------------------------------
-\subsection{Génération des règles à partir des itemsets fréquents}\label{sec:rg-generation}
+\subsection{Générer les règles à partir des itemsets fréquents}\label{sec:rg-generation}
 % ---------------------------------------------------------------------
 
-\aredi{Diapos 118--119 ; TSK1 §6.3 : pour chaque itemset fréquent $L$, toutes les règles $f \rightarrow L - f$ de confiance au moins \texttt{minconf}.}
+\paragraph{Principe} (diapo 118 ; TSK1 §6.3). Pour chaque itemset fréquent $L$ d'au moins deux articles, on cherche les
+sous-ensembles non vides $f\subset L$ tels que la règle $f\rightarrow L\setminus f$ ait une confiance au moins égale à
+\texttt{minconf}. Un itemset de $k$ articles donne $2^k-2$ règles candidates (on écarte $L\rightarrow\emptyset$ et
+$\emptyset\rightarrow L$). Pour $L=\{A,B,C,D\}$, ce sont les 14 règles
+\begin{center}
+$ABC\rightarrow D$, $ABD\rightarrow C$, $ACD\rightarrow B$, $BCD\rightarrow A$,\quad
+$AB\rightarrow CD$, $AC\rightarrow BD$, $AD\rightarrow BC$, $BC\rightarrow AD$, $BD\rightarrow AC$, $CD\rightarrow AB$,\\
+$A\rightarrow BCD$, $B\rightarrow ACD$, $C\rightarrow ABD$, $D\rightarrow ABC$
+\end{center}
+(on écrit $AB$ pour $\{A,B\}$). Ces règles ont toutes le support de $L$, déjà au moins \texttt{minsup}. Leur confiance
+$c(f\rightarrow L\setminus f)=\sigma(L)/\sigma(f)$ ne demande aucune lecture des données : $f$ est fréquent, comme sous-ensemble de
+$L$, et son support a été compté à la première étape.
 
-\aredi{Diapos 120--121 ; TSK1 §6.3.1--6.3.2 : la confiance n'est pas anti-monotone en général, mais elle l'est selon le déplacement d'articles vers le conséquent ; treillis des règles, élagage, génération par fusion de règles de même préfixe de conséquent.}
+\paragraph{La confiance n'est pas anti-monotone} (diapo 119). Ajouter un article à l'antécédent peut faire monter ou baisser la
+confiance. Sur le tableau~\ref{tab:rg-diapo114} : $c(B\rightarrow D)=4/5=0{,}8$, $c(AB\rightarrow D)=3/4=0{,}75$, mais
+$c(ABC\rightarrow D)=2/2=1$. En revanche, les règles issues d'un \emph{même} itemset vérifient une propriété d'anti-monotonie.
+
+\begin{resultat}{Élagage par la confiance}
+Soit $L$ un itemset et $X'\subset X\subset L$. Alors $c(X'\rightarrow L\setminus X')\leq c(X\rightarrow L\setminus X)$. Autrement
+dit, faire passer des articles de l'antécédent au conséquent ne peut que diminuer la confiance : pour $L=\{A,B,C,D\}$,
+$c(ABC\rightarrow D)\geq c(AB\rightarrow CD)\geq c(A\rightarrow BCD)$. Si $X\rightarrow L\setminus X$ n'atteint pas \texttt{minconf},
+aucune règle $X'\rightarrow L\setminus X'$ avec $X'\subset X$ ne l'atteint (TSK1 théorème~6.2).
+\end{resultat}
+
+\paragraph{Preuve.} Les deux règles ont le même numérateur $\sigma(L)$. Comme $X'\subseteq X$, l'anti-monotonie du support donne
+$\sigma(X')\geq\sigma(X)$, d'où $\sigma(L)/\sigma(X')\leq\sigma(L)/\sigma(X)$.
+
+\paragraph{Le treillis des règles} (diapo 120). On range les règles issues de $L$ selon la taille de leur conséquent
+(figure~\ref{fig:rg-treillis-regles}). Si une règle a une confiance trop faible, toutes les règles placées sous elle, dont le
+conséquent contient le sien, peuvent être écartées sans calculer leur confiance.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[
+  rg/.style={draw=insarouge, fill=white, rounded corners=2pt, font=\scriptsize, inner sep=2pt, minimum width=14mm, minimum height=5mm},
+  rgb/.style={rg, fill=insarouge!40, draw=insarouge!80!black, line width=1pt},
+  rge/.style={rg, draw=insagris, fill=insagris!8, text=insagris, dashed},
+  ar/.style={insagris!70, thin}, are/.style={insagris!50, thin, dashed}]
+  \node[rg] (r0) at (0,0) {$ABCD\Rightarrow\emptyset$};
+  \node[rgb] (rA) at (-4.5,-1.2) {$BCD\Rightarrow A$};
+  \node[rg] (rB) at (-1.5,-1.2) {$ACD\Rightarrow B$};
+  \node[rg] (rC) at (1.5,-1.2) {$ABD\Rightarrow C$};
+  \node[rg] (rD) at (4.5,-1.2) {$ABC\Rightarrow D$};
+  \node[rge] (rAB) at (-6.25,-2.4) {$CD\Rightarrow AB$};
+  \node[rge] (rAC) at (-3.75,-2.4) {$BD\Rightarrow AC$};
+  \node[rge] (rAD) at (-1.25,-2.4) {$BC\Rightarrow AD$};
+  \node[rg] (rBC) at (1.25,-2.4) {$AD\Rightarrow BC$};
+  \node[rg] (rBD) at (3.75,-2.4) {$AC\Rightarrow BD$};
+  \node[rg] (rCD) at (6.25,-2.4) {$AB\Rightarrow CD$};
+  \node[rge] (rABC) at (-4.5,-3.6) {$D\Rightarrow ABC$};
+  \node[rge] (rABD) at (-1.5,-3.6) {$C\Rightarrow ABD$};
+  \node[rge] (rACD) at (1.5,-3.6) {$B\Rightarrow ACD$};
+  \node[rg] (rBCD) at (4.5,-3.6) {$A\Rightarrow BCD$};
+  \foreach \u/\v in {r0/rA,r0/rB,r0/rC,r0/rD,rB/rBC,rB/rBD,rC/rBC,rC/rCD,rD/rBD,rD/rCD,rBC/rBCD,rBD/rBCD,rCD/rBCD}
+    \draw[ar] (\u) -- (\v);
+  \foreach \u/\v in {rA/rAB,rA/rAC,rA/rAD,rB/rAB,rC/rAC,rD/rAD,rAB/rABC,rAC/rABC,rBC/rABC,rAB/rABD,rAD/rABD,rBD/rABD,
+                     rAC/rACD,rAD/rACD,rCD/rACD}
+    \draw[are] (\u) -- (\v);
+  \node[etiqf, anchor=east] at (-6.3,-1.2) {confiance\\trop faible};
+  \node[etiqf, anchor=east] at (-5.4,-3.6) {règles\\élaguées};
+\end{tikzpicture}
+\caption{Treillis des règles issues de $\{A,B,C,D\}$, rangées selon la taille du conséquent. Si $BCD\Rightarrow A$ n'atteint pas
+\texttt{minconf}, toutes les règles dont le conséquent contient $A$ sont élaguées (diapo 120).}
+\label{fig:rg-treillis-regles}
+\end{figure}
+
+\paragraph{L'algorithme} (diapo 121 ; TSK1 §6.3.2). On parcourt le treillis des règles par niveaux, comme Apriori parcourt celui des
+itemsets : les conséquents de taille $m+1$ sont produits par la méthode $F_{k-1}\times F_{k-1}$ appliquée aux conséquents de taille
+$m$ des règles retenues, c'est-à-dire en fusionnant deux règles dont les conséquents ont le même préfixe. Par exemple, la fusion de
+$CD\Rightarrow AB$ et $BD\Rightarrow AC$ (préfixe $A$) donne $D\Rightarrow ABC$ ; on élague ensuite cette règle si $AD\Rightarrow BC$,
+dont le conséquent $BC$ est inclus dans $ABC$, n'a pas été retenue. L'algorithme~\ref{alg:rg-regles} commence par évaluer les règles à
+conséquent d'un seul article ; l'algorithme~6.3 de TSK1, tel qu'il est écrit, fusionne ces conséquents sans tester leurs règles.
 
 \begin{algorithm}[!ht]
-\caption{Génération des règles (Apriori)}\label{alg:rg-regles}
+\caption{Génération des règles issues d'un itemset fréquent (d'après TSK1, algorithmes 6.2 et 6.3)}\label{alg:rg-regles}
 \begin{algorithmic}[1]
-\State \aredil{Pseudo-code : pour chaque itemset fréquent, générer les règles à conséquent de taille croissante.}
+\Require itemset fréquent $L$ de $k\geq2$ articles, supports des itemsets fréquents, seuil \texttt{minconf}
+\Ensure règles $f\rightarrow L\setminus f$ de confiance au moins \texttt{minconf}
+\State $H\gets\bigl\{\{i\} : i\in L\bigr\}$ \Comment{conséquents d'un article}
+\State $m\gets1$
+\While{$H\neq\emptyset$ \textbf{et} $m<k$}
+  \ForAll{conséquent $h\in H$}
+    \State $c\gets\sigma(L)/\sigma(L\setminus h)$ \Comment{supports déjà connus}
+    \If{$c\geq\mathit{minconf}$}
+      \State produire la règle $L\setminus h\rightarrow h$
+    \Else
+      \State retirer $h$ de $H$
+    \EndIf
+  \EndFor
+  \State $H\gets$ \textsc{Générer}$(H)$, puis \textsc{Élaguer} \Comment{fusion $F_{m}\times F_{m}$ des conséquents}
+  \State $m\gets m+1$
+\EndWhile
 \end{algorithmic}
 \end{algorithm}
 
-\aredi{Exemple complet à prévoir ; TSK1 §6.3.3 propose les votes du Congrès américain.}
+On applique l'algorithme~\ref{alg:rg-regles} à chaque itemset fréquent d'au moins deux articles. La condition $m<k$ arrête le parcours
+avant le conséquent $L$ lui-même, qui laisserait un antécédent vide.
+
+\paragraph{Exemple.} Le tableau~\ref{tab:rg-exemple} applique l'algorithme à $L=\{A,B,C,D\}$ ($\sigma=2$) sur les transactions du
+tableau~\ref{tab:rg-diapo114}, avec $\mathit{minconf}=0{,}6$. Au niveau 1, les quatre règles sont retenues. Au niveau 2, les six
+conséquents de deux articles sont produits ; $BD\rightarrow AC$ et $AB\rightarrow CD$ sont rejetées. Au niveau 3, les conséquents
+restants $AB$, $AD$, $BC$ et $BD$ ne fusionnent qu'en $ABD$ (préfixe $A$) et $BCD$ (préfixe $B$) ; $BCD$ est élagué, car son
+sous-ensemble $CD$ a été rejeté. On retient 9 règles en ne calculant que 11 confiances sur 14 ; $D\rightarrow ABC$ et
+$B\rightarrow ACD$ ne sont même pas générées, car $AC$ a été rejeté.
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}clcl@{}}
+\toprule
+\textbf{Niveau} & \textbf{Règle} & \textbf{Confiance} & \textbf{Décision} \\
+\midrule
+1 & $ABC\rightarrow D$, $ACD\rightarrow B$ & $2/2=1$ & retenues \\
+1 & $ABD\rightarrow C$, $BCD\rightarrow A$ & $2/3\approx0{,}67$ & retenues \\
+\midrule
+2 & $AC\rightarrow BD$ & $2/2=1$ & retenue \\
+2 & $CD\rightarrow AB$, $BC\rightarrow AD$, $AD\rightarrow BC$ & $2/3\approx0{,}67$ & retenues \\
+2 & $BD\rightarrow AC$, $AB\rightarrow CD$ & $2/4=0{,}5$ & rejetées \\
+\midrule
+3 & $C\rightarrow ABD$ & $2/3\approx0{,}67$ & retenue \\
+3 & $A\rightarrow BCD$ & -- & élaguée ($CD$ rejeté) \\
+3 & $D\rightarrow ABC$, $B\rightarrow ACD$ & -- & non générées \\
+\bottomrule
+\end{tabular}
+\caption{Règles issues de $\{A,B,C,D\}$ avec $\mathit{minconf}=0{,}6$ (transactions du tableau~\ref{tab:rg-diapo114}).}
+\label{tab:rg-exemple}
+\end{table}
+
+\begin{remarque}[Les règles dans MLxtend et Spark]
+Sur les transactions du tableau~\ref{tab:as-transactions} avec $\mathit{minsup}=0{,}6$, les quatre 2-itemsets fréquents donnent huit
+règles d'un article vers un article ; toutes ont une confiance de $3/4$, sauf $\{\text{Beer}\}\rightarrow\{\text{Diaper}\}$, de
+confiance $3/3=1$. Avec $\mathit{minconf}=0{,}8$, elle est la seule retenue. Les deux bibliothèques du TD produisent ces règles :
+\begin{lstlisting}[style=pycode]
+from mlxtend.frequent_patterns import association_rules
+regles = association_rules(resultat, metric="confidence", min_threshold=0.8)
+
+modele = FPGrowth(itemsCol="items", minSupport=0.6, minConfidence=0.8).fit(df)
+modele.associationRules.show()
+\end{lstlisting}
+MLxtend part du résultat de son Apriori et calcule aussi d'autres mesures, dont le lift (chapitre~\ref{chap:evalmotifs}). Spark ne
+produit que des règles dont le conséquent contient un seul article.
+\end{remarque}
 
 % ---------------------------------------------------------------------
 \subsection{Exercices corrigés}\label{sec:rg-exercices}
 % ---------------------------------------------------------------------
 
 \begin{exercice}{Maximal ou fermé ?}\label{ex:rg-maximal-ferme}
-\aredi{Étiqueter chaque nœud d'un treillis : maximal, fermé, fréquent (SOL ch.~6 ex.~11).}
+On reprend les transactions du tableau~\ref{tab:rg-diapo114} avec un support minimum de 3. (a) Quels itemsets sont fréquents ? (b)
+Lesquels sont fermés fréquents ? maximaux ? (c) Retrouvez $\sigma(\{A\})$ et $\sigma(\{C,D\})$ à partir des seuls itemsets fermés
+fréquents. (d) Peut-on les retrouver à partir des seuls itemsets maximaux ?
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : étiquettes et justification.}
+(a) Les 11 itemsets de support au moins 3 : $\{A\}$ (4), $\{B\}$ (5), $\{C\}$ (3), $\{D\}$ (4), $\{A,B\}$ (4), $\{A,D\}$ (3),
+$\{B,C\}$ (3), $\{B,D\}$ (4), $\{C,D\}$ (3), $\{A,B,D\}$ (3) et $\{B,C,D\}$ (3).
+(b) Fermés fréquents : $\{B\}$, $\{A,B\}$, $\{B,D\}$, $\{A,B,D\}$ et $\{B,C,D\}$. Par exemple $\{C,D\}$ n'est pas fermé, car
+$\sigma(\{B,C,D\})=3$, et $\{A,B,D\}$ l'est, car son seul sur-ensemble $\{A,B,C,D\}$ a un support de 2 (le fait que ce sur-ensemble
+soit infréquent ne change rien). Maximaux : $\{A,B,D\}$ et $\{B,C,D\}$, dont le seul sur-ensemble immédiat, $\{A,B,C,D\}$, est
+infréquent. On a bien maximaux $\subseteq$ fermés fréquents $\subseteq$ fréquents (2, 5 et 11 itemsets).
+(c) $\sigma(\{A\})=\max\bigl(\sigma(\{A,B\}),\sigma(\{A,B,D\})\bigr)=4$ ; $\sigma(\{C,D\})=\sigma(\{B,C,D\})=3$, seul sur-ensemble
+fermé fréquent de $\{C,D\}$.
+(d) Non : les maximaux indiquent que $\{A\}$ et $\{C,D\}$ sont fréquents (ce sont des sous-ensembles de $\{A,B,D\}$ et de
+$\{B,C,D\}$), mais pas leur support.
 \end{correction}
 
-\begin{exercice}{Générer les règles}\label{ex:rg-generer}
-\aredi{Toutes les règles issues d'un itemset fréquent, filtrées par \texttt{minconf}.}
+\begin{exercice}{Générer les règles d'un itemset}\label{ex:rg-generer}
+Toujours avec les transactions du tableau~\ref{tab:rg-diapo114}, écrivez toutes les règles issues de l'itemset $\{A,B,D\}$, calculez
+leur confiance et indiquez celles qui sont retenues pour $\mathit{minconf}=0{,}7$. Combien de confiances l'algorithme~\ref{alg:rg-regles}
+calcule-t-il ?
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : règles retenues et confiances.}
+$\sigma(\{A,B,D\})=3$. Règles à conséquent d'un article : $AB\rightarrow D$ ($3/4=0{,}75$), $AD\rightarrow B$ ($3/3=1$),
+$BD\rightarrow A$ ($3/4=0{,}75$), toutes retenues. Règles à conséquent de deux articles : $D\rightarrow AB$ ($3/4=0{,}75$, retenue),
+$B\rightarrow AD$ ($3/5=0{,}6$, rejetée), $A\rightarrow BD$ ($3/4=0{,}75$, retenue). Cinq règles sont retenues. Comme les trois
+règles du premier niveau passent, les trois conséquents de deux articles sont générés et l'algorithme calcule les $2^3-2=6$
+confiances : l'élagage ne fait rien gagner ici.
 \end{correction}
 
 \begin{exercice}{Élagage par la confiance}\label{ex:rg-elagage}
-\aredi{Utiliser la propriété d'anti-monotonie sur le treillis des règles.}
+Reprenez l'exemple du tableau~\ref{tab:rg-exemple} ($L=\{A,B,C,D\}$) avec $\mathit{minconf}=0{,}7$. Déroulez
+l'algorithme~\ref{alg:rg-regles} : quelles règles sont retenues, et combien de confiances sont calculées ?
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : règles élaguées.}
+\textbf{Niveau 1.} $ABC\rightarrow D$ (1) et $ACD\rightarrow B$ (1) sont retenues ; $ABD\rightarrow C$ et $BCD\rightarrow A$
+($0{,}67$) sont rejetées, donc $H=\{\{B\},\{D\}\}$. \textbf{Niveau 2.} La fusion de $\{B\}$ et $\{D\}$ donne le seul conséquent
+$\{B,D\}$ : $AC\rightarrow BD$, de confiance $2/2=1$, est retenue. \textbf{Niveau 3.} Un seul conséquent de taille 2 : aucune fusion,
+l'algorithme s'arrête. On retient trois règles, $ABC\rightarrow D$, $ACD\rightarrow B$ et $AC\rightarrow BD$, en calculant 5
+confiances au lieu de 14. Les règles écartées sans calcul ont toutes un conséquent qui contient $A$ ou $C$.
+\end{correction}
+
+\begin{exercice}{Propriétés de la confiance}\label{ex:rg-confiance}
+(a) Quelle est la confiance des règles $\emptyset\rightarrow A$ et $A\rightarrow\emptyset$ ? (b) Soit $c_1$, $c_2$ et $c_3$ les
+confiances de $\{p\}\rightarrow\{q\}$, $\{p\}\rightarrow\{q,r\}$ et $\{p,r\}\rightarrow\{q\}$, supposées différentes. Comment se
+comparent-elles ? Laquelle est la plus faible ? (c) Même question si les trois règles ont le même support. (d) Si $A\rightarrow B$ et
+$B\rightarrow C$ ont une confiance au moins égale à \texttt{minconf}, est-ce forcément le cas de $A\rightarrow C$ ? (SOL ch.~6 ex.~3.)
+\end{exercice}
+\begin{correction}
+(a) $c(\emptyset\rightarrow A)=s(A)$, car toute transaction contient $\emptyset$ ; $c(A\rightarrow\emptyset)=1$.
+(b) $c_1=s(pq)/s(p)$, $c_2=s(pqr)/s(p)$ et $c_3=s(pqr)/s(pr)$. Comme $s(pq)\geq s(pqr)$, $c_1\geq c_2$ ; comme $s(p)\geq s(pr)$,
+$c_3\geq c_2$. Les valeurs étant différentes, $c_2$ est la plus faible ; $c_1$ et $c_3$ ne se comparent pas en général.
+(c) Les supports des règles sont $s(pq)$, $s(pqr)$ et $s(pqr)$ ; s'ils sont égaux, $c_1=c_2$, et $c_3\geq c_2$ : $c_3$ est la plus
+grande.
+(d) Non, la confiance n'est pas transitive. Avec 3 transactions $\{A,B\}$ et 7 transactions $\{B,C\}$ : $c(A\rightarrow B)=1$,
+$c(B\rightarrow C)=0{,}7$, mais $c(A\rightarrow C)=0$.
 \end{correction}
 
 % ---------------------------------------------------------------------
@@ -95,17 +482,39 @@
 
 \begin{aretenir}
 \begin{itemize}
-  \item \aredil{Itemsets maximaux et fermés : définitions et inclusions.}
-  \item \aredil{Génération des règles et propriété d'élagage par la confiance.}
+  \item Un itemset fréquent est maximal si aucun sur-ensemble immédiat n'est fréquent ; un itemset est fermé si aucun sur-ensemble
+        immédiat n'a le même support.
+  \item Maximaux $\subseteq$ fermés fréquents $\subseteq$ fréquents. Les maximaux sont les plus compacts mais perdent les supports ;
+        les fermés fréquents permettent de retrouver le support de tout itemset fréquent.
+  \item Les règles issues d'un itemset fréquent $L$ ont toutes le support de $L$ ; leur confiance $\sigma(L)/\sigma(f)$ se calcule sans
+        relire les données.
+  \item La confiance n'est pas anti-monotone en général, mais elle l'est pour les règles d'un même itemset : faire passer des articles
+        de l'antécédent au conséquent ne peut que la diminuer.
+  \item On génère les règles par niveaux de taille du conséquent, en fusionnant les conséquents des règles retenues et en élaguant.
 \end{itemize}
 \end{aretenir}
 
-\aredi{Tableau récapitulatif : fréquents, maximaux et fermés (définition, usage).}
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{3.8cm}c@{}}
+\toprule
+\textbf{Ensemble} & \textbf{Définition} & \textbf{Ce qu'il permet de retrouver} & \textbf{Figure~\ref{fig:rg-treillis}} \\
+\midrule
+Itemsets fréquents & support au moins \texttt{minsup} & tout & 14 \\
+Fermés fréquents & fréquents, aucun sur-ensemble immédiat de même support & les fréquents et leurs supports & 9 \\
+Maximaux & fréquents, aucun sur-ensemble immédiat fréquent & les fréquents, sans leurs supports & 4 \\
+\bottomrule
+\end{tabular}
+\caption{Les trois représentations des itemsets fréquents.}
+\label{tab:rg-recap}
+\end{table}
 
 \begin{savoirfaire}
 \begin{itemize}
-  \item \aredil{Classer des itemsets (exercice~\ref{ex:rg-maximal-ferme}).}
-  \item \aredil{Générer les règles d'un itemset fréquent (exercice~\ref{ex:rg-generer}).}
-  \item \aredil{Appliquer l'élagage par la confiance (exercice~\ref{ex:rg-elagage}).}
+  \item Reconnaître les itemsets fermés et maximaux, et retrouver un support à partir des fermés (exercice~\ref{ex:rg-maximal-ferme}).
+  \item Générer les règles d'un itemset fréquent et calculer leur confiance (exercice~\ref{ex:rg-generer}).
+  \item Appliquer l'élagage par la confiance dans le treillis des règles (exercice~\ref{ex:rg-elagage}).
+  \item Raisonner sur les propriétés de la confiance (exercice~\ref{ex:rg-confiance}).
 \end{itemize}
 \end{savoirfaire}

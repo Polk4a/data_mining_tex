@@ -5,7 +5,7 @@
 %  dessin TikZ en place. Les numéros de chapitre sont des \ref : ils suivent
 %  l'ordre des \include de main.tex. La partie VII (QCM.tex, après la conclusion) est citée dans le
 %  plan, les objectifs et la lecture ; dans le dessin du plan, son numéro (VII) est écrit en clair, comme ceux des autres parties.
-%  Rédigée : les parties I (fondations) et II (analyse de clusters) sont complètes ; les chapitres des autres parties
+%  Rédigée : les parties I (fondations), II (analyse de clusters) et III (analyse d'associations) sont complètes ; les chapitres des autres parties
 %  restent des squelettes (repères « À rédiger » masqués par \notesredacfalse dans main.tex).
 % =====================================================================
 
@@ -77,7 +77,8 @@ données elles-mêmes : types d'attributs, qualité, prétraitements (standardis
 de proximité (chapitre~\ref{chap:donnees}). La \textbf{partie~II} regroupe des objets sans connaître de classe : notions de base
 (chapitre~\ref{chap:clusters}), K-means (chapitre~\ref{chap:kmeans}), clustering hiérarchique (chapitre~\ref{chap:hierarchique}),
 puis clustering par densité et évaluation (chapitre~\ref{chap:dbscan}). Elle suffit pour réaliser le premier TD. La \textbf{partie~III}
-cherche des règles d'association dans des transactions, avec l'algorithme Apriori. La \textbf{partie~IV} apprend à prédire une
+cherche des règles d'association dans des transactions : itemsets fréquents (Apriori, FP-growth), génération des règles et mesures
+d'intérêt ; ses chapitres~\ref{chap:associations} et~\ref{chap:apriori} suffisent pour réaliser le deuxième TD. La \textbf{partie~IV} apprend à prédire une
 classe : arbres de décision, surapprentissage, évaluation et autres classifieurs. La \textbf{partie~V} traite les cas atypiques.
 La \textbf{partie~VI} met en œuvre l'ensemble en Python sur un jeu de données réel. La conclusion et la \textbf{partie~VII}
 (questionnaires à choix multiples avec corrigés) ferment le document.
@@ -97,7 +98,7 @@ quatre parcours.
 \midrule
 Découvrir la fouille de données & \ref{chap:presentation}, puis la première section des chapitres \ref{chap:clusters}, \ref{chap:associations} et \ref{chap:classification} & Un lecteur qui découvre le sujet, en quelques heures. \\
 Préparer l'interrogation & \ref{chap:presentation}, \ref{chap:clusters} à \ref{chap:hierarchique}, \ref{chap:associations} à \ref{chap:regles}, \ref{chap:classification} à \ref{chap:surapprentissage} (contenu des diapos), puis la partie~\ref{part:qcm} & Un étudiant avant l'interrogation écrite. \\
-Réaliser les TD & \ref{chap:donnees}, \ref{chap:kmeans}, \ref{chap:hierarchique}, \ref{chap:outils} et \ref{chap:etudecas} & Un étudiant qui prépare un rendu de TD. \\
+Réaliser les TD & \ref{chap:donnees}, \ref{chap:kmeans}, \ref{chap:hierarchique}, \ref{chap:associations}, \ref{chap:apriori}, \ref{chap:outils} et \ref{chap:etudecas} & Un étudiant qui prépare un rendu de TD. \\
 Approfondir & \ref{chap:dbscan}, \ref{chap:evalmotifs}, \ref{chap:autresclassifieurs} et \ref{chap:anomalies} (compléments) & Un lecteur qui veut aller au-delà des supports. \\
 \bottomrule
 \end{tabular}
@@ -105,7 +106,9 @@ Approfondir & \ref{chap:dbscan}, \ref{chap:evalmotifs}, \ref{chap:autresclassifi
 
 \paragraph{Conventions.} Un jeu de données comprend $n$ objets décrits par $p$ attributs ; l'objet $i$ est le vecteur
 $\vect{x}_i=(x_{i1},\dots,x_{ip})$ et $d(\vect{x}_i,\vect{x}_j)$ désigne la distance entre deux objets. En clustering, $K$ est le nombre
-de clusters, $C_k$ le cluster $k$ et $\vect{m}_k$ son centroïde. Les extraits de code sont en Python (NumPy, SciPy, scikit-learn) ;
+de clusters, $C_k$ le cluster $k$ et $\vect{m}_k$ son centroïde. En analyse d'associations, $N$ est le nombre de transactions, $d$ le
+nombre d'articles et $w$ la largeur des transactions. Les extraits de code sont en Python (NumPy, SciPy, scikit-learn, MLxtend,
+PySpark) ;
 les nombres décimaux sont écrits avec une virgule dans le texte. Les termes imprimés en rouge sont définis dans le glossaire, en
 fin de document. Les références entre parenthèses renvoient à la bibliographie, qui rassemble le livre de référence, les articles
 fondateurs et la documentation des outils, consultés en octobre 2026. Les exercices sont corrigés, mais les questions notées des

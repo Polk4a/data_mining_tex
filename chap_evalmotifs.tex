@@ -1,77 +1,342 @@
 % =====================================================================
 %  Chapitre « Évaluation des motifs et extensions »
 %  Fichier importé par main.tex avec \include{chap_evalmotifs}.
-%  Il ne contient ni préambule ni \begin{document} : les environnements
-%  (definition, resultat, remarque, pointcle, aretenir, savoirfaire, exercice,
-%  correction), les styles TikZ (pcli, pfoc, psvc, pdat, pgris, fluxo, fluxr,
-%  fluxd, etiqf, callout, num, acteur, vie, msg, rep), les couleurs (insarouge,
-%  insagris, insaorange, insapeche), les algorithmes (algorithm, algorithmic) et
-%  les repères de rédaction (\aredi, \aredil, \sourcesredac) sont définis dans main.tex.
-%  Un chapitre = une \section.
-%  Sources : Chapitre de complément (hors diapos) : TSK1 §6.7--6.8 et ch.~7 ; TSK2 ch.~6 ; HKP §6.3 et ch.~7 ; ZM ch.~12 ; \parencite{brin-1997,agrawal-1995} ; SOL ch.~6 ex.~12 à 20 et ch.~7.
-%  SQUELETTE : aucun contenu rédigé ; chaque \aredi{...} indique quoi rédiger.
+%  Il ne contient ni préambule ni \begin{document} : les environnements, styles TikZ/pgfplots, couleurs,
+%  algorithmes et listings (style pycode) sont définis dans main.tex. Un chapitre = une \section.
+%  Sources : chapitre de complément (hors diapos) : TSK1 §6.7--6.8 et ch.~7 ; TSK2 ch.~5--6 ; HKP §6.3 et ch.~7 ; ZM ch.~12 ;
+%  \parencite{brin-1997,agrawal-1995} ; SOL ch.~6 ex.~12, 17 à 20.
+%  Les erreurs relevées dans SOL (lift de l'ex.~12, support de B dans l'ex.~19) sont corrigées dans les exercices.
 % =====================================================================
 
 % =====================================================================
 \section{Évaluation des motifs et extensions}\label{chap:evalmotifs}
 % =====================================================================
 
-\sourcesredac{Chapitre de complément (hors diapos) : TSK1 §6.7--6.8 et ch.~7 ; TSK2 ch.~6 ; HKP §6.3 et ch.~7 ; ZM ch.~12 ; \parencite{brin-1997,agrawal-1995} ; SOL ch.~6 ex.~12 à 20 et ch.~7.}
-\aredi{Transition : le support et la confiance ne suffisent pas à juger l'intérêt d'une règle. Annoncer le plan : mesures d'intérêt, paradoxe de Simpson, supports asymétriques, extensions du cadre (attributs, hiérarchies, séquences).}
+Un algorithme comme Apriori produit facilement des milliers de règles, et une confiance élevée ne garantit pas qu'une règle soit
+intéressante. Ce chapitre complète la partie~\ref{part:associations} : il présente les mesures d'intérêt qui comparent une règle à ce
+que donnerait le hasard, puis deux pièges, le paradoxe de Simpson et les supports très inégaux, et enfin les principales extensions du
+cadre des règles d'association. Il n'est pas nécessaire pour le deuxième TD.
 
 % ---------------------------------------------------------------------
 \subsection{Mesures d'intérêt objectives}\label{sec:ae-mesures}
 % ---------------------------------------------------------------------
 
+\paragraph{Les limites de la confiance.} On interroge 1\,000 personnes sur leur consommation de thé et de café (TSK1 §6.7.1) : 150
+boivent les deux, 50 seulement du thé, 650 seulement du café et 150 ni l'un ni l'autre. La règle $\{\text{Thé}\}\rightarrow
+\{\text{Café}\}$ a un support de $15\,\%$ et une confiance de $150/200=75\,\%$ : elle passerait les seuils usuels. Pourtant $80\,\%$
+des personnes boivent du café : savoir qu'une personne boit du thé \emph{diminue} la probabilité qu'elle boive du café. La confiance
+ignore le support du conséquent. On a la même situation sur les transactions du tableau~\ref{tab:as-transactions} :
+$c(\{\text{Bread}\}\rightarrow\{\text{Milk}\})=0{,}75$, alors que $s(\{\text{Milk}\})=0{,}8$.
+
+Une mesure \emph{objective} juge un motif d'après les données seules, en comparant sa fréquence à celle qu'il aurait si les articles
+étaient indépendants. Toutes celles de cette section se calculent à partir d'un tableau de contingence.
+
 \begin{definition}{Tableau de contingence}
-\aredi{TSK1 §6.7.1 : tableau $2\times 2$ des fréquences de $A$ et $B$ ; base de toutes les mesures.}
+Le \gls{contingence} de deux itemsets $A$ et $B$ compte les transactions selon la présence ($A$) ou l'absence ($\overline{A}$) de
+chacun :
+\begin{center}\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}c|cc|c@{}}
+ & $B$ & $\overline{B}$ & \\
+\hline
+$A$ & $f_{11}$ & $f_{10}$ & $f_{1+}$ \\
+$\overline{A}$ & $f_{01}$ & $f_{00}$ & $f_{0+}$ \\
+\hline
+ & $f_{+1}$ & $f_{+0}$ & $N$ \\
+\end{tabular}
+\end{center}
+$f_{11}$ est le nombre de transactions qui contiennent $A$ et $B$, $f_{10}$ celles qui contiennent $A$ sans $B$, etc. ; $f_{1+}$ et
+$f_{+1}$ sont les supports (en nombre) de $A$ et de $B$.
 \end{definition}
 
-\aredi{Lift (intérêt), coefficient $\phi$, cosinus, indice de Jaccard, rapport de cotes ; propriétés souhaitables d'une mesure ; SOL ch.~6 ex.~12 à 16 \parencite{brin-1997}.}
+\paragraph{Le lift.} Le \gls{lift} (ou facteur d'intérêt) compare le support observé de $\{A,B\}$ à celui qu'on attendrait si $A$ et
+$B$ étaient indépendants \parencite{brin-1997} :
+\[ I(A,B)=\frac{s(A,B)}{s(A)\times s(B)}=\frac{N\,f_{11}}{f_{1+}\,f_{+1}}=\frac{c(A\rightarrow B)}{s(B)}. \]
+$I=1$ si $A$ et $B$ sont indépendants, $I>1$ s'ils sont positivement corrélés (ils apparaissent ensemble plus souvent que par hasard),
+$I<1$ s'ils sont négativement corrélés. Pour le thé et le café, $I=0{,}75/0{,}8=0{,}9375$ ; pour Bread et Milk, on trouve la même
+valeur, $0{,}6/(0{,}8\times0{,}8)=0{,}9375$, alors que $I(\{\text{Beer}\},\{\text{Diaper}\})=0{,}6/(0{,}6\times0{,}8)=1{,}25$. Le lift a
+lui aussi ses limites. Deux paires de mots dans 1\,000 documents : $p$ et $q$ apparaissent ensemble dans 880 documents, chacun seul dans
+50, et aucun des deux dans 20 ; $r$ et $s$ apparaissent ensemble dans 20 documents, chacun seul dans 50, et aucun des deux dans 880.
+Alors $I(p,q)=1{,}02$ mais $I(r,s)=4{,}08$ : le lift juge plus intéressante la paire qui apparaît rarement ensemble.
 
-\aredi{Tableau à prévoir : mesures, formules, propriétés.}
+\paragraph{Le coefficient $\phi$.} C'est la corrélation de Pearson entre deux variables binaires :
+\[ \phi=\frac{f_{11}f_{00}-f_{01}f_{10}}{\sqrt{f_{1+}\,f_{+1}\,f_{0+}\,f_{+0}}}\in[-1,1], \]
+nul en cas d'indépendance. Il donne autant de poids à l'absence commune ($f_{00}$) qu'à la présence commune ($f_{11}$) : les deux paires
+de mots ci-dessus ont le même $\phi=0{,}232$. Il convient aux variables binaires symétriques, mais mal aux paniers d'achats, où
+l'absence d'un article n'apporte presque rien (attributs asymétriques, chapitre~\ref{chap:donnees}).
+
+\paragraph{Mesures fondées sur la présence.} La mesure IS, ou cosinus, $IS(A,B)=s(A,B)/\sqrt{s(A)\,s(B)}=\sqrt{I(A,B)\times s(A,B)}$,
+est le cosinus des vecteurs binaires de $A$ et de $B$ : elle vaut $0{,}95$ pour $\{p,q\}$ et $0{,}29$ pour $\{r,s\}$. L'indice de
+Jaccard $f_{11}/(f_{1+}+f_{+1}-f_{11})$ et la $h$-confiance (section~\ref{sec:ae-supports}) ignorent aussi $f_{00}$. Enfin le
+\emph{rapport de cotes} $\alpha=f_{11}f_{00}/(f_{10}f_{01})$ vaut 1 en cas d'indépendance. Le tableau~\ref{tab:ae-mesures} résume ces
+mesures.
+
+\paragraph{Propriétés d'une mesure} (TSK1 §6.7.1). Elles aident à choisir la mesure adaptée aux données :
+\begin{itemize}
+  \item \textbf{symétrie} : $M(A\rightarrow B)=M(B\rightarrow A)$. La confiance n'est pas symétrique ; le lift, $\phi$, IS, Jaccard
+        et le rapport de cotes le sont. Une mesure symétrique évalue un itemset, une mesure asymétrique une règle ;
+  \item \textbf{invariance par inversion} : la valeur ne change pas si l'on échange présences et absences ($f_{11}\leftrightarrow f_{00}$,
+        $f_{10}\leftrightarrow f_{01}$). $\phi$ et le rapport de cotes sont invariants ; c'est souhaitable pour des variables
+        symétriques, pas pour des paniers d'achats (exercice~\ref{ex:ae-inversion}) ;
+  \item \textbf{invariance par ajout de transactions nulles} : la valeur ne change pas si l'on ajoute des transactions qui ne
+        contiennent ni $A$ ni $B$ (seul $f_{00}$ augmente). C'est la propriété utile pour les paniers d'achats, où la plupart des
+        transactions ne contiennent pas les articles étudiés : la confiance, IS et Jaccard la vérifient ; le lift, $\phi$ et le
+        rapport de cotes non ;
+  \item \textbf{invariance par mise à l'échelle} : la valeur ne change pas si l'on multiplie une ligne ou une colonne du tableau par
+        une constante (par exemple si l'on interroge deux fois plus d'hommes). Seul le rapport de cotes la vérifie.
+\end{itemize}
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Mesure} & \textbf{Formule} & \textbf{Indépendance} & \textbf{Symétrique} & \textbf{Inversion} & \textbf{Ajout de nuls} \\
+\midrule
+Confiance & $f_{11}/f_{1+}$ & $s(B)$ & non & non & oui \\
+Lift & $N f_{11}/(f_{1+}f_{+1})$ & 1 & oui & non & non \\
+$\phi$ & $\dfrac{f_{11}f_{00}-f_{01}f_{10}}{\sqrt{f_{1+}f_{+1}f_{0+}f_{+0}}}$ & 0 & oui & oui & non \\
+IS (cosinus) & $f_{11}/\sqrt{f_{1+}f_{+1}}$ & $\sqrt{s(A)s(B)}$ & oui & non & oui \\
+Jaccard & $f_{11}/(f_{1+}+f_{+1}-f_{11})$ & variable & oui & non & oui \\
+Rapport de cotes & $f_{11}f_{00}/(f_{10}f_{01})$ & 1 & oui & oui & non \\
+\bottomrule
+\end{tabular}
+\caption{Principales mesures d'intérêt : valeur en cas d'indépendance et propriétés (TSK1 §6.7.1). Les colonnes « Inversion » et
+« Ajout de nuls » indiquent si la mesure est invariante.}
+\label{tab:ae-mesures}
+\end{table}
+
+\begin{pointcle}
+Aucune mesure n'est la meilleure partout : selon les données, les mesures classent les mêmes règles dans des ordres très différents.
+Pour des paniers d'achats, on combine en général un seuil de support et de confiance avec une mesure qui détecte la corrélation (lift)
+ou qui ignore les absences (IS, $h$-confiance).
+\end{pointcle}
 
 % ---------------------------------------------------------------------
 \subsection{Le paradoxe de Simpson}\label{sec:ae-simpson}
 % ---------------------------------------------------------------------
 
-\aredi{TSK1 §6.7.3 : une association qui s'inverse quand on stratifie les données ; SOL ch.~6 ex.~18 à 20.}
+Une association observée sur l'ensemble des données peut disparaître, ou s'inverser, quand on sépare les données selon une troisième
+variable : c'est le \gls{simpson} (TSK1 §6.7.3). Sur 300 clients, 180 ont acheté un téléviseur HD, dont 99 ont aussi acheté un appareil
+de musculation ; parmi les 120 autres, 54 ont acheté un appareil de musculation (tableau~\ref{tab:ae-simpson}). La règle
+$\{\text{TV HD}\}\rightarrow\{\text{Musculation}\}$ a une confiance de $99/180=55\,\%$, contre $54/120=45\,\%$ pour les clients sans
+téléviseur HD : les deux achats semblent liés ($I=1{,}08$).
+
+\begin{table}[!ht]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{Groupe} & \textbf{TV HD} & \textbf{Musculation : oui} & \textbf{non} & \textbf{Confiance} & \textbf{Lift} \\
+\midrule
+Étudiants & oui & 1 & 9 & $1/10=10\,\%$ & 0,88 \\
+ & non & 4 & 30 & $4/34=11{,}8\,\%$ & \\
+\midrule
+Actifs & oui & 98 & 72 & $98/170=57{,}6\,\%$ & 0,997 \\
+ & non & 50 & 36 & $50/86=58{,}1\,\%$ & \\
+\midrule
+Ensemble & oui & 99 & 81 & $99/180=55\,\%$ & 1,08 \\
+ & non & 54 & 66 & $54/120=45\,\%$ & \\
+\bottomrule
+\end{tabular}
+\caption{Achats de téléviseurs HD et d'appareils de musculation, par groupe et au total (TSK1 tableaux 6.19 et 6.20 ; SOL ch.~6
+ex.~20). La colonne « Confiance » est la proportion d'acheteurs d'un appareil de musculation.}
+\label{tab:ae-simpson}
+\end{table}
+
+Séparons maintenant étudiants et actifs. Dans chaque groupe, les acheteurs de téléviseurs HD achètent \emph{un peu moins} souvent un
+appareil de musculation que les autres ($10\,\%$ contre $11{,}8\,\%$ ; $57{,}6\,\%$ contre $58{,}1\,\%$), et le lift est inférieur à
+1. L'association apparente vient d'une variable cachée : les actifs achètent beaucoup plus les deux produits que les étudiants, et ils
+sont majoritaires parmi les acheteurs de téléviseurs HD (170 sur 180). Le rapport de cotes passe de $1{,}49$ au total à $0{,}83$ et
+$0{,}98$ par groupe ; $\phi$ passe de $0{,}098$ à $-0{,}023$ et $-0{,}005$.
+
+\begin{remarque}[Conséquence pratique]
+Avant d'interpréter une règle, il faut se demander si une variable de confusion (groupe de clients, période, magasin) peut expliquer
+l'association, et stratifier les données selon cette variable. C'est une autre raison de ne pas lire une règle comme une causalité
+(chapitre~\ref{chap:associations}).
+\end{remarque}
 
 % ---------------------------------------------------------------------
 \subsection{Distribution asymétrique des supports}\label{sec:ae-supports}
 % ---------------------------------------------------------------------
 
-\aredi{TSK1 §6.8 : effet d'un support très asymétrique sur le choix du seuil \texttt{minsup} ; articles rares et articles fréquents.}
+Dans les données réelles, les supports des articles sont très inégaux : quelques articles (le lait, le pain) apparaissent dans une
+grande partie des transactions, la plupart sont rares (le caviar, les bijoux de luxe). Le choix de \texttt{minsup} devient alors
+délicat (TSK1 §6.8) :
+\begin{itemize}
+  \item un seuil \textbf{élevé} écarte les articles rares, dont les règles sont parfois les plus intéressantes (exercice~\ref{ex:as-exemples}) ;
+  \item un seuil \textbf{bas} fait exploser le nombre d'itemsets fréquents et produit des \emph{motifs à support croisé}
+        (\emph{cross-support patterns}), qui associent un article très fréquent à un article rare sans lien réel entre eux.
+\end{itemize}
+
+Supposons que le lait apparaisse dans $90\,\%$ des transactions, le caviar dans $1\,\%$, et les deux ensemble dans $0{,}9\,\%$, la
+valeur attendue s'ils sont indépendants. La règle $\{\text{Caviar}\}\rightarrow\{\text{Lait}\}$ a une confiance de $90\,\%$ et passe
+les seuils usuels si \texttt{minsup} est assez bas, mais son lift vaut 1 : elle ne dit rien. Le \emph{rapport de support}
+$r(X)=\min_{i\in X}s(i)/\max_{i\in X}s(i)$ mesure ce déséquilibre : ici $0{,}01/0{,}9\approx0{,}011$.
+
+\begin{definition}{$h$-confiance}
+La $h$-confiance d'un itemset $X$ est la plus petite confiance des règles qu'on en tire avec un seul article en antécédent :
+\[ \mathit{hconf}(X)=\frac{s(X)}{\max_{i\in X}s(i)}. \]
+Un itemset dont la $h$-confiance atteint un seuil $h_c$ est un \emph{hyperclique} (TSK1 §6.8).
+\end{definition}
+
+La $h$-confiance a trois propriétés utiles. Elle est anti-monotone, comme le support : on peut l'utiliser pour élaguer dans un
+algorithme de type Apriori. Elle est majorée par le rapport de support, puisque $s(X)\leq\min_{i\in X}s(i)$ : un seuil $h_c$ élimine
+tous les motifs à support croisé de rapport $r(X)<h_c$ ; pour le lait et le caviar, $\mathit{hconf}=0{,}009/0{,}9=0{,}01$. Enfin, toute
+règle tirée d'un hyperclique a une confiance au moins égale à $h_c$, car le support de son antécédent ne dépasse pas
+$\max_{i\in X}s(i)$. Une autre approche fixe un support minimum différent pour chaque article, plus bas pour les articles rares, au prix
+de la perte de l'anti-monotonie du support.
+
+\begin{remarque}[Lien avec le deuxième TD]
+Un générateur où tous les articles sont équiprobables produit des supports presque égaux, à l'opposé des données réelles. Donner aux
+articles des popularités différentes rapproche les transactions synthétiques de vrais paniers, et fait apparaître la différence entre
+les méthodes de génération des candidats (section~\ref{sec:ap-python}).
+\end{remarque}
 
 % ---------------------------------------------------------------------
 \subsection{Extensions du cadre des règles d'association}\label{sec:ae-extensions}
 % ---------------------------------------------------------------------
 
-\aredi{TSK1 ch.~7 ; HKP ch.~7. Attributs catégoriels et continus (discrétisation), hiérarchies de concepts (règles multi-niveaux), motifs séquentiels \parencite{agrawal-1995}, motifs de sous-graphes, motifs peu fréquents et négatifs. Un paragraphe par extension, avec son exemple.}
+Le cadre des chapitres précédents suppose des transactions formées d'articles. Il s'étend à d'autres données (TSK1 ch.~7 ; HKP ch.~7).
+
+\paragraph{Attributs catégoriels.} On transforme chaque couple (attribut, valeur) en un article binaire, par exemple
+« Niveau d'études = master » ou « Banque en ligne = oui » ; une règle s'écrit alors $\{\text{Niveau d'études}=\text{master},
+\text{Banque en ligne}=\text{oui}\}\rightarrow\{\text{Inquiet pour sa vie privée}=\text{oui}\}$. On regroupe les valeurs trop rares,
+on écarte les valeurs trop fréquentes, qui produiraient beaucoup de règles sans intérêt, et on évite de générer des candidats qui
+contiennent deux valeurs d'un même attribut, dont le support est nul.
+
+\paragraph{Attributs continus.} On discrétise (chapitre~\ref{chap:donnees}) : l'âge devient des intervalles comme
+$\text{Âge}\in[21,30[$. La largeur des intervalles est un compromis : trop larges, ils diluent l'association et font baisser la
+confiance ; trop étroits, ils n'ont plus assez de support. Des règles d'un autre type décrivent directement la distribution d'une
+variable continue dans un sous-groupe, par exemple $\{\text{Revenu}>100\,\text{k€}, \text{Achats en ligne}=\text{oui}\}\rightarrow
+\text{Âge moyen}=38$ ans.
+
+\paragraph{Hiérarchies de concepts.} Les articles sont souvent organisés en taxonomie : « lait écrémé » et « lait demi-écrémé » sont
+des laits, eux-mêmes des produits alimentaires. On ajoute à chaque transaction les ancêtres de ses articles et on cherche des règles à
+plusieurs niveaux. Un article générique a plus de support : une règle peut n'être fréquente qu'à un niveau élevé, comme
+$\{\text{Lait}\}\rightarrow\{\text{Pain}\}$. En contrepartie, les transactions s'allongent, des règles redondantes apparaissent, et il
+faut parfois un \texttt{minsup} par niveau (exercice~\ref{ex:ae-multiniveaux}).
+
+\paragraph{Motifs séquentiels.} Quand les transactions sont datées et rattachées à un client, on cherche des \emph{séquences}
+fréquentes d'itemsets, par exemple $\langle\{\text{Ordinateur}\},\{\text{Imprimante}\},\{\text{Cartouches}\}\rangle$
+\parencite{agrawal-1995}. Le support d'une séquence est la fraction des clients dont l'historique la contient, dans le même ordre. Le
+principe d'Apriori s'applique encore (algorithme GSP), et on peut imposer des contraintes de temps : écart maximal entre deux éléments,
+durée maximale de la séquence.
+
+\paragraph{Sous-graphes fréquents.} Dans une base de graphes (molécules, pages web et leurs liens), on cherche les sous-graphes
+présents dans une fraction suffisante des graphes, par exemple un groupe d'atomes commun à de nombreux composés actifs. Les candidats
+se construisent en ajoutant un sommet ou une arête, mais il faut tester l'isomorphisme de graphes, ce qui coûte cher.
+
+\paragraph{Motifs négatifs et peu fréquents.} On peut aussi chercher des itemsets dont le support est nettement inférieur à celui
+qu'on attendrait en cas d'indépendance ($I\ll1$) : deux produits concurrents, comme deux marques de lecteurs, sont rarement achetés
+ensemble. On les représente avec des articles négatifs ($\overline{A}$ : « ne contient pas $A$ »), mais le nombre d'itemsets possibles
+explose, et il faut des contraintes fortes pour les rechercher.
 
 % ---------------------------------------------------------------------
 \subsection{Exercices corrigés}\label{sec:ae-exercices}
 % ---------------------------------------------------------------------
 
-\begin{exercice}{Lift et corrélation}\label{ex:ae-lift}
-\aredi{Calculer lift et $\phi$ à partir d'un tableau de contingence (SOL ch.~6 ex.~12).}
+\begin{exercice}{Confiance élevée, corrélation négative}\label{ex:ae-lift}
+On dispose de 100 transactions. Le support de l'article $a$ est $25\,\%$, celui de $b$ est $90\,\%$, et celui de $\{a,b\}$ est
+$20\,\%$ ; les seuils sont $\mathit{minsup}=10\,\%$ et $\mathit{minconf}=60\,\%$ (SOL ch.~6 ex.~17). (a) Calculez la confiance de
+$\{a\}\rightarrow\{b\}$. La règle est-elle retenue ? (b) Calculez le lift de $\{a,b\}$ et interprétez-le. (c) Que concluez-vous ? (d)
+Montrez que si $c(\{a\}\rightarrow\{b\})<s(\{b\})$, alors $c(\{\overline{a}\}\rightarrow\{b\})>c(\{a\}\rightarrow\{b\})$, et
+vérifiez-le ici.
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : calculs et interprétation.}
+(a) $c=0{,}2/0{,}25=80\,\%$, au-dessus de \texttt{minconf}, avec un support de $20\,\%$ : la règle est retenue.
+(b) $I=0{,}2/(0{,}25\times0{,}9)=0{,}89<1$ : $a$ et $b$ sont négativement corrélés ; acheter $a$ rend l'achat de $b$ un peu moins
+probable ($80\,\%$ contre $90\,\%$ en moyenne).
+(c) Une règle de confiance élevée n'est pas forcément intéressante : il faut comparer sa confiance au support du conséquent.
+(d) $c(\{\overline{a}\}\rightarrow\{b\})=\dfrac{s(b)-s(a,b)}{1-s(a)}$, d'où
+$c(\{\overline{a}\}\rightarrow\{b\})-c(\{a\}\rightarrow\{b\})=\dfrac{s(a)s(b)-s(a,b)}{s(a)(1-s(a))}$, positif puisque
+$c(\{a\}\rightarrow\{b\})<s(b)$ équivaut à $s(a,b)<s(a)s(b)$. Ici $c(\{\overline{a}\}\rightarrow\{b\})=0{,}7/0{,}75\approx0{,}93>0{,}8$.
+\end{correction}
+
+\begin{exercice}{Classer des règles selon plusieurs mesures}\label{ex:ae-classement}
+Avec les dix transactions $\{a,b,d,e\}$, $\{b,c,d\}$, $\{a,b,d,e\}$, $\{a,c,d,e\}$, $\{b,c,d,e\}$, $\{b,d,e\}$, $\{c,d\}$,
+$\{a,b,c\}$, $\{a,d,e\}$ et $\{b,d\}$ (SOL ch.~6 ex.~12), calculez le support, la confiance, le lift et IS des règles
+$b\rightarrow c$, $a\rightarrow d$, $b\rightarrow d$, $e\rightarrow c$ et $c\rightarrow a$, puis classez-les.
+\end{exercice}
+\begin{correction}
+Supports des articles : $a$ 0,5, $b$ 0,7, $c$ 0,5, $d$ 0,9, $e$ 0,6.
+\begin{center}\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Règle} & \textbf{Support} & \textbf{Confiance} & \textbf{Lift} & \textbf{IS} \\
+\midrule
+$b\rightarrow d$ & 0,6 & $6/7\approx0{,}857$ & 0,952 & 0,756 \\
+$a\rightarrow d$ & 0,4 & $4/5=0{,}8$ & 0,889 & 0,596 \\
+$b\rightarrow c$ & 0,3 & $3/7\approx0{,}429$ & 0,857 & 0,507 \\
+$c\rightarrow a$ & 0,2 & $2/5=0{,}4$ & 0,8 & 0,4 \\
+$e\rightarrow c$ & 0,2 & $2/6\approx0{,}333$ & 0,667 & 0,365 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Ici confiance, lift et IS donnent le même classement, mais tous les lifts sont inférieurs à 1 : les cinq paires sont négativement
+corrélées, y compris $b\rightarrow d$, de confiance $0{,}857$. C'est que $d$ apparaît dans $90\,\%$ des transactions. (Le corrigé de SOL
+donne des valeurs de lift erronées, par exemple $0{,}214$ au lieu de $0{,}857$ pour $b\rightarrow c$ ; le classement est le même.)
 \end{correction}
 
 \begin{exercice}{Un cas de paradoxe de Simpson}\label{ex:ae-simpson}
-\aredi{Tableaux stratifiés (SOL ch.~6 ex.~18).}
+Le tableau suivant croise deux variables binaires $A$ et $B$ selon une troisième variable $C$ (SOL ch.~6 ex.~18). Calculez $\phi(A,B)$
+pour $C=0$, pour $C=1$, puis sur l'ensemble des données. Que concluez-vous ?
+\begin{center}\small
+\begin{tabular}{@{}cccc@{}}
+\toprule
+ & & $A=1$ & $A=0$ \\
+\midrule
+$C=0$ & $B=1$ & 0 & 15 \\
+ & $B=0$ & 15 & 30 \\
+\midrule
+$C=1$ & $B=1$ & 5 & 0 \\
+ & $B=0$ & 0 & 15 \\
+\bottomrule
+\end{tabular}
+\end{center}
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : calculs et explication.}
+$C=0$ : $N=60$, $f_{11}=0$, $f_{10}=f_{01}=15$, $f_{00}=30$ ; $\phi=(0\times30-15\times15)/\sqrt{15\times15\times45\times45}=-1/3$.
+$C=1$ : $N=20$, $f_{11}=5$, $f_{10}=f_{01}=0$, $f_{00}=15$ ; $\phi=(5\times15)/\sqrt{5\times5\times15\times15}=1$.
+Ensemble : $f_{11}=5$, $f_{10}=f_{01}=15$, $f_{00}=45$ ; $\phi=(5\times45-15\times15)/\sqrt{20\times20\times60\times60}=0$.
+Une corrélation négative dans un groupe et parfaite dans l'autre disparaît complètement quand on regroupe les données : sans tenir compte
+de $C$, on conclurait à tort que $A$ et $B$ sont indépendants.
+\end{correction}
+
+\begin{exercice}{Invariance par inversion}\label{ex:ae-inversion}
+Deux tableaux de contingence sur 100 transactions (SOL ch.~6 ex.~19) : dans le tableau I, $f_{11}=9$, $f_{10}=f_{01}=1$,
+$f_{00}=89$ ; dans le tableau II, $f_{11}=89$, $f_{10}=f_{01}=1$, $f_{00}=9$. Pour chacun, calculez $s(A)$, $s(B)$, $s(A,B)$, le
+lift, $\phi$ et la confiance de $A\rightarrow B$. Que concluez-vous ?
+\end{exercice}
+\begin{correction}
+Tableau I : $s(A)=s(B)=0{,}1$ (SOL écrit par erreur $s(B)=0{,}9$), $s(A,B)=0{,}09$, $I=0{,}09/0{,}01=9$,
+$\phi=(9\times89-1)/\sqrt{10\times10\times90\times90}=0{,}89$, $c(A\rightarrow B)=0{,}9$.
+Tableau II : $s(A)=s(B)=0{,}9$, $s(A,B)=0{,}89$, $I=0{,}89/0{,}81\approx1{,}10$, $\phi=0{,}89$, $c(A\rightarrow B)=89/90\approx0{,}99$.
+Le tableau II est le tableau I où l'on a échangé présences et absences. $\phi$ ne change pas : il est invariant par inversion. Le lift,
+le support et la confiance changent. Pour des paniers d'achats, c'est le comportement voulu : $A$ et $B$ presque toujours absents
+ensemble (tableau I) n'est pas la même information que presque toujours présents ensemble.
 \end{correction}
 
 \begin{exercice}{Règles multi-niveaux}\label{ex:ae-multiniveaux}
-\aredi{Règles à partir d'une hiérarchie de concepts (SOL ch.~7 ex.~7).}
+Une hiérarchie regroupe « lait écrémé » et « lait demi-écrémé » sous « lait », « pain blanc » et « pain complet » sous « pain ». On
+dispose de 8 transactions : $\{\text{écrémé},\text{blanc}\}$, $\{\text{demi-écrémé},\text{complet}\}$, $\{\text{écrémé},
+\text{complet}\}$, $\{\text{demi-écrémé},\text{œufs}\}$, $\{\text{blanc},\text{œufs}\}$, $\{\text{demi-écrémé},\text{blanc}\}$,
+$\{\text{œufs}\}$, $\{\text{œufs}\}$, avec $\mathit{minsup}=0{,}25$ (2 transactions). (a) Quelles paires d'articles du niveau le plus
+bas sont fréquentes ? (b) On ajoute à chaque transaction les ancêtres de ses articles. Quelles paires deviennent fréquentes ? (c)
+Calculez la confiance et le lift de $\{\text{lait}\}\rightarrow\{\text{pain}\}$ et de $\{\text{écrémé}\}\rightarrow\{\text{pain}\}$.
+(d) Pourquoi écarter les paires comme $\{\text{écrémé},\text{lait}\}$ ?
 \end{exercice}
 \begin{correction}
-\aredi{Corrigé : règles obtenues.}
+(a) Aucune : chaque paire d'articles du niveau le plus bas apparaît au plus une fois.
+(b) Lait et pain ont chacun un support de 5 transactions, et $\{\text{lait},\text{pain}\}$ apparaît dans 4 (les transactions 1, 2, 3
+et 6). Sont aussi fréquentes, avec 2 transactions chacune, les paires mixtes $\{\text{lait},\text{blanc}\}$, $\{\text{lait},
+\text{complet}\}$, $\{\text{écrémé},\text{pain}\}$ et $\{\text{demi-écrémé},\text{pain}\}$. Les paires avec les œufs restent
+infréquentes.
+(c) $c(\{\text{lait}\}\rightarrow\{\text{pain}\})=4/5=0{,}8$ et $I=0{,}5/(0{,}625\times0{,}625)=1{,}28$ ;
+$c(\{\text{écrémé}\}\rightarrow\{\text{pain}\})=2/2=1$ et $I=1/0{,}625=1{,}6$. L'association n'apparaît qu'en remontant dans la
+hiérarchie.
+(d) Un article et son ancêtre ont toujours le même support que l'article seul : $\{\text{écrémé}\}\rightarrow\{\text{lait}\}$ a une
+confiance de 1 par construction et n'apprend rien. On exclut ces paires des candidats.
 \end{correction}
 
 % ---------------------------------------------------------------------
@@ -80,18 +345,24 @@
 
 \begin{aretenir}
 \begin{itemize}
-  \item \aredil{Pourquoi le support et la confiance ne suffisent pas.}
-  \item \aredil{Lift, corrélation et autres mesures.}
-  \item \aredil{Paradoxe de Simpson et supports asymétriques.}
+  \item Une confiance élevée ne suffit pas : il faut la comparer au support du conséquent. Le lift $s(A,B)/(s(A)s(B))$ vaut 1 en cas
+        d'indépendance.
+  \item Toutes les mesures objectives se calculent à partir du tableau de contingence ; elles diffèrent par leurs propriétés
+        (symétrie, invariance par inversion, par ajout de transactions nulles, par mise à l'échelle).
+  \item Pour des paniers d'achats, on préfère des mesures qui ignorent les absences communes (IS, Jaccard, $h$-confiance).
+  \item Le paradoxe de Simpson : une association peut disparaître ou s'inverser quand on stratifie selon une variable cachée.
+  \item Avec des supports très inégaux, un \texttt{minsup} unique est mal adapté ; la $h$-confiance élimine les motifs à support
+        croisé.
+  \item Le cadre s'étend aux attributs catégoriels et continus, aux hiérarchies, aux séquences, aux graphes et aux motifs négatifs.
 \end{itemize}
 \end{aretenir}
 
-\aredi{Tableau récapitulatif : mesures d'intérêt et propriétés.}
-
 \begin{savoirfaire}
 \begin{itemize}
-  \item \aredil{Calculer une mesure d'intérêt (exercice~\ref{ex:ae-lift}).}
-  \item \aredil{Détecter un paradoxe de Simpson (exercice~\ref{ex:ae-simpson}).}
-  \item \aredil{Adapter les règles à une hiérarchie de concepts (exercice~\ref{ex:ae-multiniveaux}).}
+  \item Calculer le lift d'une règle et détecter une corrélation négative malgré une confiance élevée (exercices~\ref{ex:ae-lift}
+        et~\ref{ex:ae-classement}).
+  \item Détecter un paradoxe de Simpson en stratifiant un tableau de contingence (exercice~\ref{ex:ae-simpson}).
+  \item Choisir une mesure selon ses propriétés (exercice~\ref{ex:ae-inversion}).
+  \item Chercher des règles dans une hiérarchie de concepts (exercice~\ref{ex:ae-multiniveaux}).
 \end{itemize}
 \end{savoirfaire}

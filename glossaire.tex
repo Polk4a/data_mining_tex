@@ -5,7 +5,7 @@
 %  Toutes les entrées sont imprimées en fin de document (\glsaddall dans main.tex).
 %  La clé sort={...} donne le texte brut utilisé pour le tri (accents, commandes).
 %  Compilation : deux passes de pdflatex suffisent (\makenoidxglossaries).
-%  Les définitions des chapitres 1 à 6 (parties I et II) sont rédigées ; les autres restent à rédiger (« À définir »).
+%  Les définitions des chapitres 1 à 10 (parties I à III) sont rédigées ; les autres restent à rédiger (« À définir »).
 %  Les clés text= et plural= donnent la forme imprimée par \gls{...} et \glspl{...} dans le texte (le nom complet n'apparaît que dans le glossaire).
 % =====================================================================
 
@@ -94,40 +94,40 @@
   description={Mesure externe : proportion de la classe majoritaire dans un cluster, pondérée par la taille des clusters pour l'ensemble du clustering.}}
 
 % ---- Analyse d'associations --------------------------------------
-\newglossaryentry{transaction}{name={transaction}, sort={transaction},
-  description={À définir}}
-\newglossaryentry{itemset}{name={itemset}, sort={itemset},
-  description={À définir}}
-\newglossaryentry{support}{name={support}, sort={support},
-  description={À définir}}
-\newglossaryentry{confiance}{name={confiance}, sort={confiance},
-  description={À définir}}
+\newglossaryentry{transaction}{name={transaction}, sort={transaction}, text={transaction}, plural={transactions},
+  description={Ensemble d'articles (\emph{items}) enregistrés ensemble, par exemple le contenu d'un ticket de caisse ; elle est identifiée par un numéro (TID), et l'ordre et la quantité des articles ne comptent pas.}}
+\newglossaryentry{itemset}{name={itemset}, sort={itemset}, text={itemset}, plural={itemsets},
+  description={Ensemble d'un ou plusieurs articles ; un $k$-itemset en contient $k$. Une transaction contient l'itemset $X$ si $X$ est inclus dans la transaction.}}
+\newglossaryentry{support}{name={support}, sort={support}, text={support},
+  description={Fraction $s(X)=\sigma(X)/N$ des transactions qui contiennent l'itemset $X$ ; $\sigma(X)$, le \emph{support count}, en est le nombre. Le support d'une règle $X\to Y$ est celui de $X\cup Y$.}}
+\newglossaryentry{confiance}{name={confiance}, sort={confiance}, text={confiance},
+  description={Pour une règle $X\to Y$, fraction des transactions qui contiennent $X$ et qui contiennent aussi $Y$ : $c=\sigma(X\cup Y)/\sigma(X)$, estimation de $P(Y\mid X)$.}}
 \newglossaryentry{regleassoc}{name={règle d'association}, sort={regle d'association}, text={règle d'association}, plural={règles d'association},
   description={Implication $X\to Y$ entre deux ensembles d'éléments disjoints, évaluée par son support et sa confiance.}}
-\newglossaryentry{itemsetfrequent}{name={itemset fréquent}, sort={itemset frequent},
-  description={À définir}}
+\newglossaryentry{itemsetfrequent}{name={itemset fréquent}, sort={itemset frequent}, text={itemset fréquent}, plural={itemsets fréquents},
+  description={Itemset dont le support est au moins égal au support minimum \texttt{minsup}.}}
 \newglossaryentry{minsup}{name={support minimum (minsup)}, sort={support minimum},
-  description={À définir}}
-\newglossaryentry{apriori}{name={algorithme Apriori}, sort={algorithme Apriori},
-  description={À définir}}
-\newglossaryentry{antimonotonie}{name={anti-monotonie}, sort={anti-monotonie},
-  description={À définir}}
+  description={Seuil de support fixé par l'utilisateur, en fraction des transactions ou en nombre de transactions ; un itemset est fréquent si son support l'atteint.}}
+\newglossaryentry{apriori}{name={algorithme Apriori}, sort={algorithme Apriori}, text={algorithme Apriori},
+  description={Algorithme qui trouve les itemsets fréquents niveau par niveau : il génère les candidats de taille $k$ à partir des itemsets fréquents de taille $k-1$, élague ceux qui contiennent un sous-ensemble infréquent, puis compte le support des autres.}}
+\newglossaryentry{antimonotonie}{name={anti-monotonie}, sort={anti-monotonie}, text={anti-monotonie},
+  description={Propriété d'une mesure $f$ telle que $X\subseteq Y\Rightarrow f(X)\geq f(Y)$. Le support est anti-monotone : c'est le principe d'Apriori.}}
 \newglossaryentry{treillis}{name={treillis (lattice)}, sort={treillis},
-  description={À définir}}
-\newglossaryentry{candidat}{name={itemset candidat}, sort={itemset candidat},
-  description={À définir}}
-\newglossaryentry{maximal}{name={itemset fréquent maximal}, sort={itemset frequent maximal},
-  description={À définir}}
-\newglossaryentry{ferme}{name={itemset fermé}, sort={itemset ferme},
-  description={À définir}}
-\newglossaryentry{fpgrowth}{name={FP-growth}, sort={FP-growth},
-  description={À définir}}
-\newglossaryentry{lift}{name={lift (intérêt)}, sort={lift},
-  description={À définir}}
-\newglossaryentry{simpson}{name={paradoxe de Simpson}, sort={paradoxe de Simpson},
-  description={À définir}}
-\newglossaryentry{contingence}{name={tableau de contingence}, sort={tableau de contingence},
-  description={À définir}}
+  description={Ensemble des itemsets possibles, ordonnés par inclusion ; avec $d$ articles, il contient $2^d-1$ itemsets non vides, dont $\binom{d}{k}$ au niveau $k$.}}
+\newglossaryentry{candidat}{name={itemset candidat}, sort={itemset candidat}, text={itemset candidat}, plural={itemsets candidats},
+  description={Itemset généré à une itération d'Apriori ; il est soit élagué sans comptage (N), soit compté puis déclaré fréquent (F) ou infréquent (I).}}
+\newglossaryentry{maximal}{name={itemset fréquent maximal}, sort={itemset frequent maximal}, text={itemset fréquent maximal}, plural={itemsets fréquents maximaux},
+  description={Itemset fréquent dont aucun sur-ensemble immédiat n'est fréquent ; les itemsets fréquents sont exactement les sous-ensembles des itemsets maximaux.}}
+\newglossaryentry{ferme}{name={itemset fermé}, sort={itemset ferme}, text={fermé},
+  description={Itemset dont aucun sur-ensemble immédiat n'a le même support ; les itemsets fermés fréquents permettent de retrouver le support de tout itemset fréquent.}}
+\newglossaryentry{fpgrowth}{name={FP-growth}, sort={FP-growth}, text={FP-growth},
+  description={Algorithme qui trouve les itemsets fréquents sans générer de candidats : il comprime les transactions dans un arbre FP, puis extrait les itemsets fréquents suffixe par suffixe.}}
+\newglossaryentry{lift}{name={lift (intérêt)}, sort={lift}, text={lift},
+  description={Rapport $s(A,B)/(s(A)\,s(B))$ entre le support observé d'un itemset et celui qu'on attendrait en cas d'indépendance ; il vaut 1 si $A$ et $B$ sont indépendants.}}
+\newglossaryentry{simpson}{name={paradoxe de Simpson}, sort={paradoxe de Simpson}, text={paradoxe de Simpson},
+  description={Situation où une association observée sur l'ensemble des données disparaît ou s'inverse quand on les sépare selon une troisième variable.}}
+\newglossaryentry{contingence}{name={tableau de contingence}, sort={tableau de contingence}, text={tableau de contingence},
+  description={Tableau $2\times2$ qui compte les transactions selon la présence ou l'absence de deux itemsets ; toutes les mesures d'intérêt objectives s'en déduisent.}}
 
 % ---- Classification ----------------------------------------------
 \newglossaryentry{jeuapprentissage}{name={jeu d'apprentissage (training set)}, sort={jeu d'apprentissage},

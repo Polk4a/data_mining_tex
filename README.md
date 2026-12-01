@@ -1,10 +1,11 @@
-# Data Mining : squelette de cours (INSA CVL)
+# Data Mining : notes de cours (INSA CVL)
 
 Squelette LaTeX d'un cours de data mining, basé sur le template INSA CVL (charte rouge/gris, en-tête
 avec logo, page de titre, sommaire, glossaire, bibliographie biblatex/APA, encadrés, QCM).
 **Un chapitre = un fichier `chap_<nom>.tex`.**
-**Avancement :** squelette seulement. Aucun contenu n'est rédigé : chaque section est remplie de repères gris
-« À rédiger : … » qui donnent les sources (diapos, livres, TD) et le contenu attendu.
+**Avancement :** les parties I à III (chapitres 1 à 10) sont rédigées, avec leurs entrées de glossaire et leurs références.
+Les parties IV à VII restent des squelettes : chaque section est remplie de repères gris « À rédiger : … » qui donnent les
+sources (diapos, livres, TD) et le contenu attendu ; les QCM sont encore des gabarits.
 
 ## Compilation
 
@@ -39,7 +40,7 @@ Abréviations des sources dans les repères :
 | HKP | Han, Kamber, Pei, *Data Mining: Concepts and Techniques*, 3e éd., 2012 |
 | ZM | Zaki, Meira, *Data Mining and Machine Learning*, 2e éd., 2020 |
 | SOL | manuel de solutions de TSK1 (« SOL ch. 8 ex. 16 » = exercice 16 du chapitre 8) |
-| TD | sujet « TD Clustering » |
+| TD | sujets « TD Clustering » (parties I et II) et « TD Règles d'association » (partie III) |
 
 ## Arborescence
 
@@ -77,7 +78,7 @@ conclusion.tex        Conclusion (non numérotée)
   Partie VII : Auto-évaluation
 QCM.tex               136 QCM (8 par chapitre, chapitres 1 à 17) à rédiger, imprimables + corrigés
 
-glossaire.tex         96 termes listés par chapitre (définitions « À définir »)
+glossaire.tex         96 termes listés par chapitre (définitions des chapitres 1 à 10 rédigées, les autres « À définir »)
 sources.bib           Bibliographie : livres de référence, supports du cours et articles fondateurs (à vérifier)
 images/               logo_insa.png
 ```
@@ -98,10 +99,10 @@ d'anomalies, annoncée à la diapo 14. La partie VI met en œuvre les méthodes 
 | 4 K-means | Diapos 41--67 ; TSK1 §8.2 ; TD §1 |
 | 5 Clustering hiérarchique | Diapos 68--95 ; TSK1 §8.3 ; TD §2 |
 | 6 DBSCAN et évaluation *(complément)* | TSK1 §8.4--8.5, ch. 9 ; HKP §10.4, 10.6 |
-| 7 Règles d'association : problème | Diapos 96--101 ; TSK1 §6.1 |
-| 8 Itemsets fréquents et Apriori | Diapos 102--111 ; TSK1 §6.2, 6.5--6.6 |
-| 9 Représentations compactes et règles | Diapos 112--121 ; TSK1 §6.3--6.4 |
-| 10 Évaluation des motifs et extensions *(complément)* | TSK1 §6.7--6.8, ch. 7 ; HKP §6.3, ch. 7 |
+| 7 Règles d'association : problème | Diapos 22--23, 96--102 ; TSK1 §6.1 ; SOL ch. 6 ex. 1, 2, 5, 6 ; TD2 |
+| 8 Itemsets fréquents et Apriori | Diapos 102--111 ; TSK1 §6.2, 6.5--6.6 ; SOL ch. 6 ex. 6, 7, 10 ; TD2 §1--3 (MLxtend, Spark) |
+| 9 Représentations compactes et règles | Diapos 112--121 ; TSK1 §6.3--6.4 ; SOL ch. 6 ex. 3 |
+| 10 Évaluation des motifs et extensions *(complément)* | TSK1 §6.7--6.8, ch. 7 ; HKP §6.3, ch. 7 ; SOL ch. 6 ex. 12, 17--20 |
 | 11 Classification : démarche | Diapos 9--13, 15--17, 122--126 ; TSK1 §4.1--4.2 |
 | 12 Arbres de décision | Diapos 127--167 ; TSK1 §4.3 |
 | 13 Surapprentissage et évaluation | Diapos 168--176 ; TSK1 §4.4--4.6 (la fin du chapitre dépasse les diapos) |
@@ -112,8 +113,9 @@ d'anomalies, annoncée à la diapo 14. La partie VI met en œuvre les méthodes 
 
 Les diapos s'arrêtent à la diapo 176 (post-élagage des arbres de décision) : tout ce qui suit dans le plan
 (évaluation des classifieurs, autres techniques, anomalies) est une extension fondée sur le livre et le web, à confirmer
-avec le programme réel du cours. De même, seul le TD de clustering est connu : les chapitres 12 (arbres de décision) et 8--9
-(règles d'association) ne renvoient à un TD qu'à titre d'hypothèse.
+avec le programme réel du cours. Les TD de clustering et de règles d'association sont connus : le second s'appuie sur les
+chapitres 7 et 8 (encadrés « Pour le TD » de la section 8.9). Le chapitre 12 (arbres de décision) ne renvoie à un TD qu'à titre
+d'hypothèse.
 
 ## Outils du template (inchangés)
 
@@ -132,6 +134,8 @@ avec le programme réel du cours. De même, seul le TD de clustering est connu :
   (« Algorithme 4.1 ») ; liste des algorithmes en option, commentée dans `main.tex`.
   Modèle : `\begin{algorithm}[!ht]\caption{Titre}\label{alg:nom}\begin{algorithmic}[1]\State …\end{algorithmic}\end{algorithm}`.
 - **Repères de rédaction** (`\aredi`, `\aredil`, `\sourcesredac`), décrits plus haut.
+- **Encadré « Pour le TD »** (`pourtd`) : méthode, pièges et valeurs de contrôle pour les TD, sans les réponses ;
+  code Python dans le style `listings` `pycode`.
 - **Page de titre** : motif adapté (tâches, prétraitement, données).
 - `\nocite{*}` avant la bibliographie : toutes les entrées de `sources.bib` sont imprimées tant que le texte ne les cite pas.
 
